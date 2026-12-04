@@ -2,6 +2,7 @@
 
 /* pamoq design tokens. Change colours here, not in components. */
 :root {
+  color-scheme: light dark;
   --background: #f7f7f5;
   --surface: #ffffff;
   --foreground: #1a1a1a;
@@ -23,7 +24,7 @@
   --series-8: #e34948;
   --chart-grid: #e1e0d9;
   --chart-axis: #c3c2b7;
-  --chart-muted: #898781;
+  --chart-muted: #75736d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,3 +71,39 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Long-form text (legal pages) */
+.legal-prose ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.legal-prose a { color: var(--accent); text-underline-offset: 2px; }
+.legal-prose a:hover { text-decoration: underline; }
+.legal-prose strong { font-weight: 600; }
+.docs-prose > ul, .docs-prose li > ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.docs-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.docs-prose h3 { font-weight: 600; font-size: 1rem; margin-top: 0.5rem; }
+.docs-prose table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.docs-prose th, .docs-prose td { border-bottom: 1px solid var(--line); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; }
+.docs-prose th { font-weight: 500; color: var(--muted); }
+
+/* Respect reduced-motion for CSS animations too */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+html { scroll-behavior: smooth; }
+
+/* Keyboard users: every focusable element shows where focus is (mouse clicks don't) */
+/* In the base layer so a component's own focus style (ring, outline-none) wins */
+@layer base {
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+}
+.skip-link {
+  position: fixed; left: 1rem; top: -4rem; z-index: 100; padding: 0.6rem 1rem; border-radius: 0.5rem;
+  background: var(--accent); color: #fff; font-weight: 500; transition: top 0.15s;
+}
+.skip-link:focus { top: 1rem; }
+
+/* Typography: headlines wrap evenly, paragraphs avoid lone last words, numbers line up */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+td, th, kbd, .tabular-nums, [data-numeric] { font-variant-numeric: tabular-nums; }

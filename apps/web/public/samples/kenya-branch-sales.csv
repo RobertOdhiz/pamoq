@@ -1,0 +1,2485 @@
+Date,Branch,Category,Payment method,Units,Sales (KES)
+2025-01-01,Nairobi CBD,Personal care,Card,30,28050
+2025-01-01,Mombasa,Beverages,M-Pesa,28,20990
+2025-01-01,Nakuru,Groceries,Cash,22,32400
+2025-01-01,Nakuru,Household,M-Pesa,11,10450
+2025-01-01,Nakuru,Personal care,M-Pesa,4,4620
+2025-01-01,Eldoret,Beverages,M-Pesa,12,5110
+2025-01-01,Eldoret,Personal care,M-Pesa,13,15930
+2025-01-02,Nairobi CBD,Beverages,Cash,36,15280
+2025-01-02,Nairobi CBD,Household,M-Pesa,26,17620
+2025-01-02,Nairobi CBD,Personal care,Cash,28,32400
+2025-01-02,Westlands,Beverages,Card,17,13710
+2025-01-02,Westlands,Household,Cash,24,30070
+2025-01-02,Mombasa,Household,Cash,22,28060
+2025-01-02,Mombasa,Personal care,M-Pesa,12,6500
+2025-01-02,Kisumu,Household,M-Pesa,8,18520
+2025-01-02,Kisumu,Personal care,Cash,13,11270
+2025-01-03,Mombasa,Beverages,M-Pesa,15,7540
+2025-01-03,Nakuru,Groceries,M-Pesa,5,2840
+2025-01-03,Nakuru,Beverages,M-Pesa,12,5380
+2025-01-03,Nakuru,Household,Cash,8,12120
+2025-01-03,Nakuru,Personal care,Card,13,13410
+2025-01-04,Mombasa,Groceries,Card,18,19790
+2025-01-04,Mombasa,Household,M-Pesa,22,14830
+2025-01-04,Nakuru,Groceries,Cash,12,14920
+2025-01-04,Nakuru,Personal care,M-Pesa,7,6160
+2025-01-04,Eldoret,Groceries,M-Pesa,17,27390
+2025-01-04,Eldoret,Beverages,M-Pesa,8,810
+2025-01-04,Eldoret,Household,M-Pesa,18,15550
+2025-01-04,Eldoret,Personal care,M-Pesa,18,23530
+2025-01-05,Nairobi CBD,Groceries,M-Pesa,29,19870
+2025-01-05,Nairobi CBD,Household,M-Pesa,28,64830
+2025-01-05,Mombasa,Beverages,Cash,26,17240
+2025-01-05,Mombasa,Household,Cash,10,13650
+2025-01-05,Mombasa,Personal care,M-Pesa,21,28700
+2025-01-05,Kisumu,Groceries,M-Pesa,21,14660
+2025-01-05,Kisumu,Beverages,M-Pesa,19,13680
+2025-01-05,Kisumu,Household,Card,14,6050
+2025-01-06,Nairobi CBD,Personal care,Cash,38,48450
+2025-01-06,Kisumu,Groceries,M-Pesa,8,8200
+2025-01-06,Nakuru,Groceries,M-Pesa,10,5700
+2025-01-06,Nakuru,Beverages,Card,11,2420
+2025-01-06,Eldoret,Household,M-Pesa,19,40240
+2025-01-06,Eldoret,Personal care,Cash,10,7170
+2025-01-07,Westlands,Groceries,M-Pesa,26,7330
+2025-01-07,Westlands,Beverages,M-Pesa,19,16100
+2025-01-07,Eldoret,Groceries,Cash,6,5380
+2025-01-08,Mombasa,Beverages,Card,19,1890
+2025-01-08,Mombasa,Household,Card,12,28820
+2025-01-08,Mombasa,Personal care,M-Pesa,20,29090
+2025-01-08,Kisumu,Household,M-Pesa,10,16050
+2025-01-08,Kisumu,Personal care,M-Pesa,10,10840
+2025-01-08,Eldoret,Groceries,M-Pesa,14,7310
+2025-01-08,Eldoret,Beverages,Cash,13,8090
+2025-01-08,Eldoret,Personal care,M-Pesa,13,6270
+2025-01-09,Nairobi CBD,Groceries,Cash,21,13620
+2025-01-09,Kisumu,Groceries,Card,14,16570
+2025-01-09,Kisumu,Beverages,M-Pesa,14,12350
+2025-01-10,Westlands,Household,M-Pesa,22,46160
+2025-01-10,Westlands,Personal care,M-Pesa,16,14770
+2025-01-10,Nakuru,Beverages,Cash,17,13820
+2025-01-11,Mombasa,Groceries,Cash,23,31340
+2025-01-11,Mombasa,Beverages,Cash,19,4900
+2025-01-11,Nakuru,Personal care,M-Pesa,12,14390
+2025-01-11,Eldoret,Groceries,Card,12,13390
+2025-01-11,Eldoret,Beverages,Cash,11,4100
+2025-01-11,Eldoret,Household,M-Pesa,18,34300
+2025-01-12,Nairobi CBD,Groceries,Cash,44,77650
+2025-01-12,Nairobi CBD,Beverages,M-Pesa,11,5540
+2025-01-12,Nairobi CBD,Personal care,Card,45,64060
+2025-01-12,Westlands,Groceries,M-Pesa,20,14760
+2025-01-12,Westlands,Beverages,M-Pesa,24,21310
+2025-01-12,Mombasa,Household,M-Pesa,21,48030
+2025-01-12,Eldoret,Beverages,M-Pesa,13,6310
+2025-01-12,Eldoret,Personal care,M-Pesa,11,6460
+2025-01-13,Nairobi CBD,Personal care,Card,36,15490
+2025-01-13,Westlands,Beverages,M-Pesa,36,26590
+2025-01-13,Westlands,Household,M-Pesa,22,9900
+2025-01-13,Mombasa,Beverages,Card,10,1990
+2025-01-13,Mombasa,Household,M-Pesa,28,12310
+2025-01-13,Mombasa,Personal care,M-Pesa,18,12630
+2025-01-14,Mombasa,Groceries,Card,16,26730
+2025-01-14,Mombasa,Beverages,M-Pesa,24,12920
+2025-01-14,Mombasa,Household,M-Pesa,15,29680
+2025-01-14,Kisumu,Groceries,M-Pesa,10,4890
+2025-01-14,Kisumu,Household,M-Pesa,17,20810
+2025-01-14,Nakuru,Household,M-Pesa,12,4500
+2025-01-14,Nakuru,Personal care,M-Pesa,7,2490
+2025-01-15,Kisumu,Groceries,M-Pesa,15,12370
+2025-01-16,Nairobi CBD,Groceries,Cash,23,36890
+2025-01-16,Nairobi CBD,Beverages,M-Pesa,24,11560
+2025-01-16,Nairobi CBD,Personal care,Cash,28,14290
+2025-01-16,Westlands,Groceries,M-Pesa,18,3800
+2025-01-16,Westlands,Beverages,Card,21,13430
+2025-01-16,Westlands,Household,M-Pesa,12,15410
+2025-01-16,Mombasa,Groceries,Cash,17,7210
+2025-01-16,Mombasa,Household,Cash,25,18880
+2025-01-16,Kisumu,Groceries,M-Pesa,19,9140
+2025-01-16,Kisumu,Beverages,M-Pesa,18,8940
+2025-01-16,Nakuru,Beverages,Cash,5,1740
+2025-01-16,Nakuru,Household,M-Pesa,9,14360
+2025-01-16,Nakuru,Personal care,M-Pesa,1,1190
+2025-01-17,Westlands,Beverages,Cash,16,11640
+2025-01-17,Westlands,Household,M-Pesa,22,21740
+2025-01-17,Westlands,Personal care,M-Pesa,33,5960
+2025-01-17,Mombasa,Beverages,M-Pesa,18,4700
+2025-01-17,Mombasa,Personal care,M-Pesa,19,23190
+2025-01-17,Kisumu,Beverages,Card,16,8970
+2025-01-17,Kisumu,Personal care,M-Pesa,14,17290
+2025-01-17,Nakuru,Beverages,M-Pesa,5,1100
+2025-01-17,Nakuru,Personal care,Cash,15,5070
+2025-01-17,Eldoret,Groceries,Card,14,24460
+2025-01-17,Eldoret,Beverages,M-Pesa,6,5140
+2025-01-17,Eldoret,Household,M-Pesa,15,6330
+2025-01-18,Westlands,Groceries,M-Pesa,18,21550
+2025-01-18,Westlands,Personal care,Card,41,60290
+2025-01-18,Mombasa,Groceries,M-Pesa,21,2860
+2025-01-18,Mombasa,Personal care,Cash,32,30060
+2025-01-18,Nakuru,Groceries,M-Pesa,21,26580
+2025-01-18,Nakuru,Beverages,M-Pesa,17,8750
+2025-01-18,Nakuru,Household,M-Pesa,9,2140
+2025-01-18,Nakuru,Personal care,Card,20,13590
+2025-01-19,Nairobi CBD,Groceries,Cash,27,4240
+2025-01-19,Nairobi CBD,Beverages,M-Pesa,38,19700
+2025-01-19,Westlands,Beverages,Cash,30,26110
+2025-01-19,Westlands,Personal care,Card,19,27450
+2025-01-19,Mombasa,Household,M-Pesa,25,32480
+2025-01-19,Mombasa,Personal care,M-Pesa,25,24650
+2025-01-19,Kisumu,Beverages,M-Pesa,9,970
+2025-01-19,Kisumu,Household,M-Pesa,17,13230
+2025-01-19,Nakuru,Personal care,M-Pesa,21,13710
+2025-01-19,Eldoret,Groceries,Cash,11,3270
+2025-01-19,Eldoret,Beverages,M-Pesa,14,1190
+2025-01-19,Eldoret,Household,M-Pesa,14,32110
+2025-01-19,Eldoret,Personal care,M-Pesa,7,10270
+2025-01-20,Nakuru,Groceries,Cash,23,29570
+2025-01-21,Kisumu,Groceries,M-Pesa,11,13370
+2025-01-21,Kisumu,Beverages,M-Pesa,13,10900
+2025-01-21,Nakuru,Household,M-Pesa,11,3030
+2025-01-21,Eldoret,Groceries,Card,14,3780
+2025-01-21,Eldoret,Beverages,M-Pesa,11,3020
+2025-01-21,Eldoret,Personal care,M-Pesa,9,3180
+2025-01-22,Nairobi CBD,Beverages,Cash,42,35740
+2025-01-22,Westlands,Household,M-Pesa,19,2920
+2025-01-22,Mombasa,Groceries,M-Pesa,19,20370
+2025-01-22,Mombasa,Beverages,M-Pesa,19,11650
+2025-01-22,Mombasa,Household,M-Pesa,10,7250
+2025-01-22,Eldoret,Household,M-Pesa,10,15360
+2025-01-22,Eldoret,Personal care,M-Pesa,5,7560
+2025-01-23,Nairobi CBD,Beverages,M-Pesa,38,12730
+2025-01-23,Nairobi CBD,Household,M-Pesa,38,45380
+2025-01-23,Nairobi CBD,Personal care,M-Pesa,28,27460
+2025-01-23,Mombasa,Groceries,M-Pesa,19,14580
+2025-01-23,Kisumu,Beverages,M-Pesa,13,2830
+2025-01-23,Kisumu,Household,Card,18,11720
+2025-01-23,Eldoret,Household,Card,13,20330
+2025-01-23,Eldoret,Personal care,M-Pesa,12,12300
+2025-01-24,Nairobi CBD,Household,M-Pesa,35,47090
+2025-01-24,Westlands,Groceries,M-Pesa,20,16870
+2025-01-24,Westlands,Beverages,M-Pesa,16,2060
+2025-01-24,Westlands,Household,M-Pesa,29,45010
+2025-01-24,Westlands,Personal care,M-Pesa,4,4180
+2025-01-24,Eldoret,Groceries,M-Pesa,16,7850
+2025-01-24,Eldoret,Beverages,Cash,5,3900
+2025-01-24,Eldoret,Personal care,Cash,5,6980
+2025-01-25,Nairobi CBD,Groceries,Cash,41,37490
+2025-01-25,Nairobi CBD,Beverages,M-Pesa,48,11300
+2025-01-25,Nairobi CBD,Household,M-Pesa,41,18010
+2025-01-25,Kisumu,Groceries,M-Pesa,19,30930
+2025-01-25,Kisumu,Beverages,M-Pesa,15,8920
+2025-01-25,Kisumu,Household,Cash,20,41460
+2025-01-25,Nakuru,Beverages,Cash,13,6010
+2025-01-25,Nakuru,Household,Card,17,42420
+2025-01-25,Nakuru,Personal care,M-Pesa,17,19190
+2025-01-26,Nairobi CBD,Groceries,Card,32,29410
+2025-01-26,Nairobi CBD,Household,M-Pesa,30,54760
+2025-01-26,Nairobi CBD,Personal care,M-Pesa,36,22500
+2025-01-26,Nakuru,Personal care,M-Pesa,15,15760
+2025-01-27,Nairobi CBD,Household,M-Pesa,18,34070
+2025-01-27,Nairobi CBD,Personal care,M-Pesa,26,26370
+2025-01-27,Westlands,Household,Card,24,56190
+2025-01-27,Westlands,Personal care,M-Pesa,17,25990
+2025-01-27,Kisumu,Household,Cash,18,16160
+2025-01-27,Eldoret,Groceries,M-Pesa,7,2090
+2025-01-27,Eldoret,Household,M-Pesa,11,19220
+2025-01-28,Nairobi CBD,Beverages,M-Pesa,24,11360
+2025-01-28,Nairobi CBD,Household,Cash,34,53290
+2025-01-28,Nairobi CBD,Personal care,M-Pesa,45,12340
+2025-01-28,Westlands,Groceries,Card,21,33030
+2025-01-28,Westlands,Beverages,Card,24,5390
+2025-01-28,Mombasa,Groceries,M-Pesa,22,25280
+2025-01-28,Mombasa,Household,Cash,25,10600
+2025-01-28,Nakuru,Household,Cash,15,7080
+2025-01-28,Eldoret,Beverages,M-Pesa,14,10700
+2025-01-28,Eldoret,Personal care,Card,8,2590
+2025-01-29,Westlands,Groceries,Cash,31,33620
+2025-01-29,Westlands,Beverages,Card,25,15040
+2025-01-29,Westlands,Household,M-Pesa,26,30160
+2025-01-29,Mombasa,Groceries,Card,8,5280
+2025-01-29,Mombasa,Household,M-Pesa,25,8280
+2025-01-29,Mombasa,Personal care,M-Pesa,24,38200
+2025-01-29,Nakuru,Groceries,M-Pesa,11,11280
+2025-01-29,Nakuru,Personal care,Card,14,8700
+2025-01-29,Eldoret,Groceries,M-Pesa,5,3880
+2025-01-29,Eldoret,Beverages,Card,9,2130
+2025-01-29,Eldoret,Personal care,M-Pesa,14,14490
+2025-01-30,Westlands,Beverages,Card,17,14400
+2025-01-30,Westlands,Household,M-Pesa,38,19260
+2025-01-30,Nakuru,Groceries,Cash,8,13960
+2025-01-30,Nakuru,Beverages,Card,11,9640
+2025-01-30,Eldoret,Groceries,Card,13,20690
+2025-01-30,Eldoret,Household,M-Pesa,13,21080
+2025-01-30,Eldoret,Personal care,Cash,10,15680
+2025-01-31,Westlands,Beverages,Card,28,13540
+2025-01-31,Westlands,Personal care,Cash,14,15070
+2025-01-31,Nakuru,Beverages,M-Pesa,8,6330
+2025-01-31,Nakuru,Household,Cash,9,20710
+2025-01-31,Eldoret,Groceries,M-Pesa,11,19550
+2025-01-31,Eldoret,Household,M-Pesa,13,24560
+2025-01-31,Eldoret,Personal care,Cash,5,5320
+2025-02-01,Westlands,Groceries,M-Pesa,38,32060
+2025-02-01,Westlands,Beverages,M-Pesa,24,9320
+2025-02-01,Westlands,Household,M-Pesa,29,41400
+2025-02-01,Kisumu,Groceries,Cash,15,22140
+2025-02-01,Kisumu,Beverages,M-Pesa,8,1220
+2025-02-01,Kisumu,Household,M-Pesa,20,36920
+2025-02-01,Kisumu,Personal care,Cash,18,12770
+2025-02-01,Nakuru,Groceries,M-Pesa,25,15190
+2025-02-01,Nakuru,Beverages,Card,12,9160
+2025-02-01,Nakuru,Household,M-Pesa,18,40300
+2025-02-01,Eldoret,Groceries,M-Pesa,6,7630
+2025-02-01,Eldoret,Beverages,M-Pesa,15,5210
+2025-02-01,Eldoret,Household,M-Pesa,10,6810
+2025-02-01,Eldoret,Personal care,M-Pesa,8,7590
+2025-02-02,Nairobi CBD,Groceries,Card,11,10890
+2025-02-02,Nairobi CBD,Personal care,Cash,38,14020
+2025-02-02,Mombasa,Beverages,M-Pesa,16,8620
+2025-02-02,Kisumu,Groceries,M-Pesa,18,3710
+2025-02-02,Kisumu,Household,Card,18,4850
+2025-02-02,Nakuru,Beverages,Cash,11,3690
+2025-02-02,Nakuru,Household,Card,16,28490
+2025-02-02,Nakuru,Personal care,Cash,8,11040
+2025-02-02,Eldoret,Groceries,M-Pesa,16,4170
+2025-02-02,Eldoret,Beverages,M-Pesa,2,240
+2025-02-02,Eldoret,Personal care,M-Pesa,12,1330
+2025-02-03,Nairobi CBD,Groceries,Cash,37,10570
+2025-02-03,Nairobi CBD,Beverages,Cash,34,19210
+2025-02-03,Nairobi CBD,Household,Card,38,9470
+2025-02-03,Kisumu,Groceries,M-Pesa,14,9660
+2025-02-03,Nakuru,Beverages,Cash,14,6760
+2025-02-03,Eldoret,Groceries,Cash,9,6640
+2025-02-03,Eldoret,Beverages,Cash,4,2280
+2025-02-04,Westlands,Groceries,Cash,15,8350
+2025-02-04,Westlands,Beverages,M-Pesa,7,5240
+2025-02-04,Westlands,Household,M-Pesa,35,69930
+2025-02-04,Nakuru,Beverages,Card,12,10650
+2025-02-04,Nakuru,Personal care,Cash,17,8470
+2025-02-05,Nairobi CBD,Household,Cash,42,66680
+2025-02-05,Nairobi CBD,Personal care,Card,30,35880
+2025-02-05,Westlands,Beverages,M-Pesa,30,5750
+2025-02-05,Westlands,Household,Cash,34,42420
+2025-02-05,Eldoret,Groceries,M-Pesa,12,21310
+2025-02-05,Eldoret,Household,M-Pesa,10,4370
+2025-02-06,Nairobi CBD,Groceries,M-Pesa,30,20880
+2025-02-06,Nairobi CBD,Personal care,Cash,42,63780
+2025-02-06,Westlands,Personal care,Cash,32,7780
+2025-02-06,Mombasa,Groceries,M-Pesa,21,5830
+2025-02-06,Mombasa,Beverages,M-Pesa,21,4550
+2025-02-06,Mombasa,Household,M-Pesa,20,38810
+2025-02-06,Kisumu,Groceries,M-Pesa,17,13330
+2025-02-06,Kisumu,Beverages,Cash,17,2280
+2025-02-06,Kisumu,Personal care,M-Pesa,12,2150
+2025-02-06,Eldoret,Groceries,Cash,1,1330
+2025-02-06,Eldoret,Beverages,Cash,12,8460
+2025-02-06,Eldoret,Household,M-Pesa,10,16300
+2025-02-06,Eldoret,Personal care,M-Pesa,7,6540
+2025-02-07,Nairobi CBD,Beverages,M-Pesa,38,9820
+2025-02-07,Nairobi CBD,Household,M-Pesa,48,23520
+2025-02-07,Nairobi CBD,Personal care,M-Pesa,17,10740
+2025-02-07,Westlands,Beverages,Cash,19,11670
+2025-02-07,Mombasa,Household,M-Pesa,19,12410
+2025-02-07,Kisumu,Groceries,M-Pesa,16,26230
+2025-02-07,Kisumu,Beverages,Cash,6,1540
+2025-02-07,Nakuru,Groceries,M-Pesa,18,16190
+2025-02-07,Nakuru,Beverages,M-Pesa,8,720
+2025-02-07,Nakuru,Household,Card,15,13710
+2025-02-07,Nakuru,Personal care,M-Pesa,8,9880
+2025-02-08,Westlands,Groceries,Cash,21,3910
+2025-02-08,Westlands,Household,M-Pesa,21,14200
+2025-02-08,Kisumu,Groceries,M-Pesa,6,830
+2025-02-08,Kisumu,Beverages,M-Pesa,25,7430
+2025-02-08,Kisumu,Household,M-Pesa,7,12120
+2025-02-08,Nakuru,Groceries,Cash,17,19860
+2025-02-08,Nakuru,Beverages,Cash,14,7980
+2025-02-08,Nakuru,Household,M-Pesa,20,14470
+2025-02-08,Nakuru,Personal care,Cash,6,8860
+2025-02-08,Eldoret,Beverages,M-Pesa,11,3940
+2025-02-08,Eldoret,Personal care,M-Pesa,9,1680
+2025-02-09,Nairobi CBD,Personal care,M-Pesa,39,14470
+2025-02-09,Westlands,Groceries,Card,21,34690
+2025-02-09,Westlands,Beverages,M-Pesa,24,4130
+2025-02-09,Mombasa,Beverages,M-Pesa,24,5210
+2025-02-09,Mombasa,Household,Card,9,21280
+2025-02-09,Nakuru,Beverages,Card,17,3360
+2025-02-09,Eldoret,Groceries,M-Pesa,17,3830
+2025-02-09,Eldoret,Beverages,M-Pesa,6,1820
+2025-02-09,Eldoret,Household,M-Pesa,16,18640
+2025-02-09,Eldoret,Personal care,M-Pesa,11,2610
+2025-02-10,Kisumu,Groceries,Cash,13,18810
+2025-02-10,Kisumu,Beverages,M-Pesa,17,3760
+2025-02-10,Kisumu,Personal care,M-Pesa,17,7060
+2025-02-10,Nakuru,Groceries,Cash,9,10000
+2025-02-10,Nakuru,Beverages,M-Pesa,15,11470
+2025-02-10,Nakuru,Household,Card,12,17740
+2025-02-10,Nakuru,Personal care,M-Pesa,10,6570
+2025-02-11,Nairobi CBD,Household,M-Pesa,33,18220
+2025-02-11,Nairobi CBD,Personal care,M-Pesa,38,36230
+2025-02-11,Westlands,Beverages,Card,19,13930
+2025-02-11,Westlands,Personal care,Cash,30,3170
+2025-02-11,Mombasa,Groceries,Cash,24,4200
+2025-02-11,Mombasa,Beverages,Card,18,6770
+2025-02-11,Mombasa,Household,Card,18,3880
+2025-02-11,Kisumu,Personal care,M-Pesa,3,3910
+2025-02-11,Eldoret,Groceries,Cash,8,12160
+2025-02-12,Kisumu,Beverages,M-Pesa,8,1050
+2025-02-13,Westlands,Groceries,Card,29,27260
+2025-02-13,Westlands,Beverages,M-Pesa,27,16160
+2025-02-13,Westlands,Household,Card,19,28370
+2025-02-14,Westlands,Household,M-Pesa,17,26670
+2025-02-14,Westlands,Personal care,M-Pesa,21,21830
+2025-02-14,Mombasa,Beverages,Cash,24,8200
+2025-02-14,Mombasa,Household,M-Pesa,12,5780
+2025-02-14,Mombasa,Personal care,M-Pesa,33,38880
+2025-02-14,Eldoret,Beverages,Cash,7,3070
+2025-02-14,Eldoret,Household,M-Pesa,10,9210
+2025-02-14,Eldoret,Personal care,Cash,11,9690
+2025-02-15,Westlands,Beverages,M-Pesa,24,6180
+2025-02-15,Westlands,Household,Card,15,7810
+2025-02-15,Mombasa,Groceries,M-Pesa,30,19070
+2025-02-15,Mombasa,Beverages,M-Pesa,10,8370
+2025-02-15,Mombasa,Household,M-Pesa,12,9520
+2025-02-15,Mombasa,Personal care,M-Pesa,17,14940
+2025-02-15,Nakuru,Groceries,Card,7,10200
+2025-02-15,Nakuru,Beverages,Card,13,9860
+2025-02-15,Nakuru,Personal care,M-Pesa,15,22020
+2025-02-16,Nairobi CBD,Groceries,Cash,41,45100
+2025-02-16,Nairobi CBD,Beverages,M-Pesa,33,10100
+2025-02-16,Kisumu,Groceries,M-Pesa,22,38170
+2025-02-16,Kisumu,Beverages,M-Pesa,21,6780
+2025-02-16,Kisumu,Household,Cash,30,17580
+2025-02-16,Nakuru,Household,M-Pesa,13,6750
+2025-02-17,Westlands,Groceries,M-Pesa,14,13290
+2025-02-17,Mombasa,Personal care,M-Pesa,20,16710
+2025-02-17,Kisumu,Groceries,Cash,18,18160
+2025-02-18,Nairobi CBD,Groceries,M-Pesa,27,28020
+2025-02-18,Nairobi CBD,Beverages,M-Pesa,47,13830
+2025-02-18,Nairobi CBD,Personal care,M-Pesa,37,28830
+2025-02-18,Mombasa,Groceries,M-Pesa,21,5040
+2025-02-18,Mombasa,Beverages,M-Pesa,16,3090
+2025-02-18,Mombasa,Personal care,M-Pesa,27,21950
+2025-02-18,Kisumu,Beverages,M-Pesa,15,4910
+2025-02-18,Kisumu,Household,Cash,23,24270
+2025-02-18,Kisumu,Personal care,Card,21,21360
+2025-02-18,Eldoret,Groceries,Card,17,10050
+2025-02-18,Eldoret,Household,M-Pesa,8,7210
+2025-02-18,Eldoret,Personal care,M-Pesa,12,9350
+2025-02-19,Nairobi CBD,Household,Cash,41,13440
+2025-02-19,Nairobi CBD,Personal care,M-Pesa,29,35780
+2025-02-19,Eldoret,Groceries,M-Pesa,12,4940
+2025-02-19,Eldoret,Beverages,M-Pesa,11,2890
+2025-02-19,Eldoret,Personal care,M-Pesa,10,8800
+2025-02-21,Westlands,Groceries,Cash,18,16510
+2025-02-21,Westlands,Household,Cash,18,35800
+2025-02-21,Westlands,Personal care,M-Pesa,28,5930
+2025-02-21,Kisumu,Personal care,M-Pesa,20,28680
+2025-02-22,Mombasa,Household,M-Pesa,20,49810
+2025-02-22,Nakuru,Beverages,M-Pesa,15,5180
+2025-02-22,Eldoret,Household,Cash,11,24100
+2025-02-22,Eldoret,Personal care,M-Pesa,16,5890
+2025-02-23,Westlands,Beverages,M-Pesa,33,13460
+2025-02-23,Westlands,Personal care,M-Pesa,25,24560
+2025-02-23,Mombasa,Beverages,Card,25,18610
+2025-02-23,Mombasa,Household,Cash,16,18370
+2025-02-23,Mombasa,Personal care,M-Pesa,26,11700
+2025-02-23,Nakuru,Groceries,M-Pesa,10,9570
+2025-02-23,Nakuru,Beverages,Cash,6,2050
+2025-02-23,Nakuru,Personal care,Card,8,8420
+2025-02-24,Mombasa,Groceries,Card,20,16070
+2025-02-24,Mombasa,Household,M-Pesa,15,2640
+2025-02-24,Mombasa,Personal care,M-Pesa,24,2660
+2025-02-24,Nakuru,Beverages,Card,9,5760
+2025-02-24,Nakuru,Household,M-Pesa,12,13250
+2025-02-24,Nakuru,Personal care,Cash,6,7860
+2025-02-25,Westlands,Beverages,M-Pesa,22,2240
+2025-02-25,Westlands,Household,M-Pesa,14,14740
+2025-02-25,Westlands,Personal care,M-Pesa,27,13950
+2025-02-25,Mombasa,Groceries,Card,23,27300
+2025-02-25,Mombasa,Beverages,M-Pesa,23,14890
+2025-02-25,Mombasa,Household,Card,23,18340
+2025-02-25,Mombasa,Personal care,Cash,22,12800
+2025-02-25,Kisumu,Beverages,Card,13,5810
+2025-02-25,Eldoret,Household,M-Pesa,16,22680
+2025-02-25,Eldoret,Personal care,M-Pesa,8,3430
+2025-02-26,Westlands,Beverages,M-Pesa,18,2710
+2025-02-26,Westlands,Household,M-Pesa,20,49160
+2025-02-26,Westlands,Personal care,M-Pesa,10,15560
+2025-02-26,Mombasa,Groceries,M-Pesa,12,10570
+2025-02-26,Mombasa,Beverages,M-Pesa,10,8370
+2025-02-26,Mombasa,Household,M-Pesa,19,22140
+2025-02-26,Nakuru,Groceries,M-Pesa,11,14310
+2025-02-26,Nakuru,Beverages,Cash,8,4240
+2025-02-26,Nakuru,Household,M-Pesa,12,11090
+2025-02-26,Nakuru,Personal care,Card,9,3430
+2025-02-26,Eldoret,Household,Cash,8,4760
+2025-02-27,Nairobi CBD,Groceries,M-Pesa,16,26880
+2025-02-27,Nairobi CBD,Personal care,M-Pesa,22,3930
+2025-02-27,Kisumu,Groceries,M-Pesa,14,6780
+2025-02-27,Kisumu,Household,Card,7,5780
+2025-02-28,Nairobi CBD,Groceries,M-Pesa,31,43110
+2025-02-28,Mombasa,Personal care,M-Pesa,9,2640
+2025-02-28,Kisumu,Beverages,M-Pesa,17,10510
+2025-02-28,Kisumu,Household,M-Pesa,16,10230
+2025-02-28,Kisumu,Personal care,M-Pesa,20,29030
+2025-02-28,Nakuru,Groceries,M-Pesa,8,1910
+2025-02-28,Nakuru,Household,M-Pesa,6,8120
+2025-03-01,Kisumu,Household,M-Pesa,8,3760
+2025-03-01,Nakuru,Groceries,Card,8,2490
+2025-03-01,Nakuru,Beverages,Cash,21,2200
+2025-03-01,Nakuru,Household,M-Pesa,5,10040
+2025-03-02,Westlands,Beverages,Cash,36,16990
+2025-03-02,Westlands,Personal care,M-Pesa,33,13970
+2025-03-02,Kisumu,Groceries,Cash,5,8780
+2025-03-02,Kisumu,Household,Cash,15,3810
+2025-03-03,Westlands,Beverages,M-Pesa,19,10350
+2025-03-03,Westlands,Household,M-Pesa,26,43320
+2025-03-04,Westlands,Groceries,M-Pesa,38,26430
+2025-03-04,Westlands,Beverages,M-Pesa,39,10540
+2025-03-04,Mombasa,Groceries,M-Pesa,21,5660
+2025-03-04,Mombasa,Household,M-Pesa,24,34310
+2025-03-04,Kisumu,Beverages,Cash,13,2930
+2025-03-04,Kisumu,Household,M-Pesa,9,3740
+2025-03-04,Kisumu,Personal care,M-Pesa,16,12410
+2025-03-04,Nakuru,Groceries,M-Pesa,17,26810
+2025-03-05,Nairobi CBD,Groceries,M-Pesa,17,3070
+2025-03-05,Nairobi CBD,Household,M-Pesa,26,63440
+2025-03-05,Mombasa,Groceries,M-Pesa,18,28620
+2025-03-05,Mombasa,Beverages,Card,34,9300
+2025-03-05,Mombasa,Household,Card,23,29880
+2025-03-05,Kisumu,Groceries,M-Pesa,9,14030
+2025-03-05,Kisumu,Household,Card,18,13820
+2025-03-05,Nakuru,Groceries,M-Pesa,16,24910
+2025-03-05,Nakuru,Beverages,Card,14,8310
+2025-03-05,Nakuru,Household,M-Pesa,14,16190
+2025-03-05,Nakuru,Personal care,Card,10,9470
+2025-03-05,Eldoret,Groceries,Cash,13,4440
+2025-03-05,Eldoret,Beverages,M-Pesa,7,1070
+2025-03-05,Eldoret,Household,Cash,5,1500
+2025-03-05,Eldoret,Personal care,Card,9,2110
+2025-03-06,Mombasa,Groceries,M-Pesa,15,21700
+2025-03-06,Nakuru,Groceries,M-Pesa,14,6470
+2025-03-06,Nakuru,Household,M-Pesa,5,12090
+2025-03-06,Nakuru,Personal care,Cash,1,550
+2025-03-07,Nairobi CBD,Beverages,M-Pesa,7,3270
+2025-03-07,Nairobi CBD,Household,Cash,40,82970
+2025-03-07,Mombasa,Household,M-Pesa,16,24900
+2025-03-07,Mombasa,Personal care,Card,26,32660
+2025-03-07,Kisumu,Groceries,Card,19,6750
+2025-03-07,Kisumu,Beverages,M-Pesa,17,7070
+2025-03-08,Mombasa,Groceries,Card,28,32790
+2025-03-08,Mombasa,Beverages,Card,30,3720
+2025-03-08,Mombasa,Household,M-Pesa,26,5670
+2025-03-08,Eldoret,Personal care,M-Pesa,11,1160
+2025-03-09,Westlands,Groceries,Card,24,35090
+2025-03-09,Westlands,Beverages,M-Pesa,40,28340
+2025-03-09,Westlands,Personal care,M-Pesa,14,12400
+2025-03-09,Kisumu,Beverages,M-Pesa,23,9170
+2025-03-09,Kisumu,Household,M-Pesa,21,34840
+2025-03-09,Kisumu,Personal care,M-Pesa,21,3130
+2025-03-09,Nakuru,Groceries,M-Pesa,15,9340
+2025-03-09,Nakuru,Beverages,M-Pesa,13,4550
+2025-03-09,Eldoret,Beverages,M-Pesa,15,11730
+2025-03-09,Eldoret,Household,M-Pesa,12,21250
+2025-03-10,Nairobi CBD,Beverages,Cash,28,22100
+2025-03-10,Nairobi CBD,Household,M-Pesa,9,3970
+2025-03-10,Nairobi CBD,Personal care,Cash,34,40880
+2025-03-10,Mombasa,Beverages,M-Pesa,13,3650
+2025-03-10,Mombasa,Household,Cash,25,15270
+2025-03-10,Mombasa,Personal care,M-Pesa,17,8530
+2025-03-10,Nakuru,Groceries,M-Pesa,10,6740
+2025-03-10,Nakuru,Beverages,M-Pesa,9,7820
+2025-03-11,Nairobi CBD,Groceries,M-Pesa,35,45140
+2025-03-11,Nairobi CBD,Household,M-Pesa,17,20890
+2025-03-11,Nairobi CBD,Personal care,M-Pesa,22,32640
+2025-03-11,Westlands,Household,M-Pesa,30,27320
+2025-03-11,Kisumu,Beverages,M-Pesa,6,5070
+2025-03-11,Kisumu,Household,M-Pesa,14,31580
+2025-03-11,Kisumu,Personal care,M-Pesa,17,14220
+2025-03-11,Eldoret,Beverages,M-Pesa,10,1640
+2025-03-11,Eldoret,Household,M-Pesa,13,23360
+2025-03-11,Eldoret,Personal care,M-Pesa,9,7260
+2025-03-12,Nairobi CBD,Personal care,Card,44,61150
+2025-03-12,Mombasa,Household,M-Pesa,15,7550
+2025-03-12,Kisumu,Household,M-Pesa,18,11530
+2025-03-12,Kisumu,Personal care,M-Pesa,21,14920
+2025-03-12,Nakuru,Groceries,M-Pesa,8,2900
+2025-03-12,Nakuru,Beverages,M-Pesa,9,5520
+2025-03-12,Eldoret,Beverages,M-Pesa,11,2100
+2025-03-12,Eldoret,Household,M-Pesa,8,17620
+2025-03-12,Eldoret,Personal care,Card,14,11830
+2025-03-13,Nairobi CBD,Groceries,M-Pesa,22,12010
+2025-03-13,Nairobi CBD,Household,M-Pesa,13,30620
+2025-03-13,Kisumu,Beverages,Cash,10,4780
+2025-03-13,Kisumu,Personal care,M-Pesa,14,14480
+2025-03-13,Nakuru,Beverages,Card,16,11760
+2025-03-13,Nakuru,Household,Cash,18,25160
+2025-03-14,Nairobi CBD,Household,M-Pesa,38,24870
+2025-03-14,Nairobi CBD,Personal care,M-Pesa,19,20770
+2025-03-14,Mombasa,Groceries,M-Pesa,13,20500
+2025-03-14,Mombasa,Beverages,M-Pesa,20,4250
+2025-03-14,Mombasa,Household,M-Pesa,15,31540
+2025-03-15,Nakuru,Household,M-Pesa,16,37110
+2025-03-15,Nakuru,Personal care,M-Pesa,13,18000
+2025-03-15,Eldoret,Groceries,Card,18,8800
+2025-03-15,Eldoret,Beverages,M-Pesa,6,2110
+2025-03-17,Nairobi CBD,Groceries,M-Pesa,37,65830
+2025-03-17,Nairobi CBD,Beverages,Card,31,12670
+2025-03-17,Westlands,Groceries,M-Pesa,15,4770
+2025-03-17,Westlands,Personal care,M-Pesa,18,20940
+2025-03-17,Mombasa,Beverages,Card,24,20320
+2025-03-17,Mombasa,Household,M-Pesa,8,3170
+2025-03-17,Nakuru,Groceries,Card,13,11790
+2025-03-17,Nakuru,Beverages,M-Pesa,17,1760
+2025-03-17,Nakuru,Personal care,M-Pesa,9,8490
+2025-03-17,Eldoret,Beverages,M-Pesa,19,7540
+2025-03-18,Nairobi CBD,Groceries,M-Pesa,17,25350
+2025-03-18,Nairobi CBD,Beverages,Card,21,5940
+2025-03-18,Nairobi CBD,Personal care,M-Pesa,27,11910
+2025-03-18,Westlands,Groceries,Card,21,5960
+2025-03-18,Westlands,Beverages,M-Pesa,21,8040
+2025-03-18,Westlands,Personal care,M-Pesa,28,4450
+2025-03-18,Mombasa,Beverages,M-Pesa,20,13840
+2025-03-18,Mombasa,Household,Card,23,49880
+2025-03-18,Eldoret,Beverages,M-Pesa,7,5180
+2025-03-19,Mombasa,Groceries,M-Pesa,19,3700
+2025-03-19,Nakuru,Groceries,M-Pesa,11,7910
+2025-03-19,Nakuru,Personal care,Card,9,13390
+2025-03-19,Eldoret,Groceries,M-Pesa,14,6350
+2025-03-19,Eldoret,Beverages,M-Pesa,13,4530
+2025-03-20,Westlands,Groceries,M-Pesa,30,34970
+2025-03-20,Westlands,Beverages,Cash,19,3320
+2025-03-20,Westlands,Household,M-Pesa,5,11910
+2025-03-20,Kisumu,Household,Cash,18,36950
+2025-03-20,Eldoret,Beverages,M-Pesa,10,4160
+2025-03-20,Eldoret,Household,Cash,11,20740
+2025-03-20,Eldoret,Personal care,M-Pesa,11,2470
+2025-03-21,Nairobi CBD,Personal care,Card,41,36050
+2025-03-21,Kisumu,Groceries,Card,13,6700
+2025-03-21,Kisumu,Beverages,M-Pesa,14,6740
+2025-03-21,Kisumu,Household,Cash,13,18240
+2025-03-22,Nairobi CBD,Beverages,M-Pesa,37,20480
+2025-03-22,Nairobi CBD,Personal care,Cash,28,4470
+2025-03-22,Westlands,Beverages,M-Pesa,45,21500
+2025-03-22,Westlands,Household,M-Pesa,23,26000
+2025-03-22,Westlands,Personal care,Cash,20,2110
+2025-03-22,Mombasa,Household,M-Pesa,16,3110
+2025-03-22,Mombasa,Personal care,M-Pesa,11,7030
+2025-03-22,Nakuru,Groceries,Card,17,6870
+2025-03-22,Nakuru,Beverages,M-Pesa,15,6440
+2025-03-22,Nakuru,Household,Card,8,10430
+2025-03-23,Nairobi CBD,Beverages,M-Pesa,29,11230
+2025-03-23,Nairobi CBD,Household,M-Pesa,19,6650
+2025-03-23,Nairobi CBD,Personal care,Card,41,10210
+2025-03-23,Mombasa,Beverages,M-Pesa,27,17480
+2025-03-23,Mombasa,Personal care,Card,38,54720
+2025-03-24,Nairobi CBD,Beverages,M-Pesa,24,19260
+2025-03-24,Nairobi CBD,Household,M-Pesa,27,23470
+2025-03-24,Nairobi CBD,Personal care,M-Pesa,44,68030
+2025-03-24,Nakuru,Beverages,Card,9,2780
+2025-03-24,Nakuru,Household,M-Pesa,5,10500
+2025-03-25,Nairobi CBD,Beverages,M-Pesa,49,23540
+2025-03-25,Nairobi CBD,Personal care,M-Pesa,21,28400
+2025-03-25,Westlands,Groceries,M-Pesa,27,28350
+2025-03-25,Westlands,Household,Card,18,39810
+2025-03-25,Westlands,Personal care,M-Pesa,23,8880
+2025-03-25,Kisumu,Beverages,M-Pesa,15,1750
+2025-03-25,Kisumu,Household,M-Pesa,14,9890
+2025-03-25,Kisumu,Personal care,M-Pesa,20,26150
+2025-03-25,Nakuru,Household,M-Pesa,10,1800
+2025-03-25,Eldoret,Groceries,M-Pesa,2,1230
+2025-03-25,Eldoret,Personal care,M-Pesa,12,15480
+2025-03-26,Nairobi CBD,Beverages,M-Pesa,22,18390
+2025-03-26,Nairobi CBD,Household,M-Pesa,13,7860
+2025-03-26,Eldoret,Beverages,M-Pesa,10,6050
+2025-03-26,Eldoret,Household,Cash,12,3610
+2025-03-26,Eldoret,Personal care,M-Pesa,9,9300
+2025-03-27,Nairobi CBD,Household,M-Pesa,18,21550
+2025-03-27,Nairobi CBD,Personal care,M-Pesa,26,24090
+2025-03-27,Westlands,Groceries,M-Pesa,21,11480
+2025-03-27,Westlands,Household,M-Pesa,17,15800
+2025-03-27,Mombasa,Household,Cash,19,7350
+2025-03-27,Mombasa,Personal care,M-Pesa,16,9870
+2025-03-27,Eldoret,Personal care,Cash,9,14390
+2025-03-28,Nakuru,Groceries,M-Pesa,2,3270
+2025-03-28,Nakuru,Household,Cash,8,13540
+2025-03-28,Eldoret,Groceries,M-Pesa,10,6580
+2025-03-28,Eldoret,Beverages,Card,10,6360
+2025-03-28,Eldoret,Household,M-Pesa,14,27370
+2025-03-29,Nairobi CBD,Groceries,M-Pesa,38,54870
+2025-03-29,Nairobi CBD,Household,Cash,41,58120
+2025-03-29,Nairobi CBD,Personal care,M-Pesa,27,19850
+2025-03-29,Mombasa,Groceries,M-Pesa,28,17250
+2025-03-29,Mombasa,Beverages,Cash,33,26640
+2025-03-29,Mombasa,Personal care,M-Pesa,27,42870
+2025-03-29,Kisumu,Beverages,Cash,19,2510
+2025-03-29,Kisumu,Household,M-Pesa,16,36710
+2025-03-30,Westlands,Groceries,Card,25,35820
+2025-03-30,Nakuru,Groceries,M-Pesa,19,8170
+2025-03-30,Nakuru,Personal care,M-Pesa,23,29670
+2025-03-30,Eldoret,Groceries,Card,18,24870
+2025-03-30,Eldoret,Household,M-Pesa,15,35640
+2025-04-01,Nairobi CBD,Beverages,M-Pesa,30,15160
+2025-04-01,Nairobi CBD,Household,Cash,48,115790
+2025-04-01,Eldoret,Groceries,M-Pesa,9,7310
+2025-04-01,Eldoret,Beverages,Cash,9,6480
+2025-04-01,Eldoret,Household,Card,11,16030
+2025-04-02,Nairobi CBD,Groceries,M-Pesa,25,9930
+2025-04-02,Nairobi CBD,Beverages,Cash,20,10110
+2025-04-02,Westlands,Beverages,Card,23,11090
+2025-04-02,Westlands,Household,Card,19,23560
+2025-04-02,Mombasa,Groceries,M-Pesa,28,13940
+2025-04-02,Mombasa,Beverages,Cash,7,2690
+2025-04-02,Mombasa,Household,Cash,23,54110
+2025-04-02,Kisumu,Groceries,Cash,3,3440
+2025-04-02,Kisumu,Beverages,M-Pesa,12,2500
+2025-04-02,Kisumu,Household,M-Pesa,13,27890
+2025-04-02,Nakuru,Personal care,Card,7,2430
+2025-04-03,Westlands,Household,Card,36,19850
+2025-04-03,Kisumu,Groceries,M-Pesa,15,5680
+2025-04-03,Kisumu,Household,M-Pesa,14,11950
+2025-04-03,Kisumu,Personal care,Card,15,1810
+2025-04-03,Nakuru,Household,M-Pesa,15,23080
+2025-04-03,Eldoret,Groceries,Card,18,22140
+2025-04-03,Eldoret,Beverages,M-Pesa,8,2840
+2025-04-04,Westlands,Beverages,M-Pesa,21,3910
+2025-04-04,Westlands,Personal care,M-Pesa,24,28290
+2025-04-04,Mombasa,Beverages,Card,20,11020
+2025-04-04,Mombasa,Household,M-Pesa,21,6980
+2025-04-04,Kisumu,Beverages,Card,3,580
+2025-04-04,Kisumu,Personal care,Card,6,5640
+2025-04-04,Eldoret,Household,M-Pesa,14,13930
+2025-04-05,Nairobi CBD,Groceries,Card,29,18810
+2025-04-05,Nairobi CBD,Beverages,M-Pesa,44,37080
+2025-04-05,Westlands,Groceries,Cash,33,29670
+2025-04-05,Westlands,Beverages,M-Pesa,34,12310
+2025-04-05,Westlands,Personal care,M-Pesa,22,18850
+2025-04-05,Mombasa,Groceries,Cash,26,40300
+2025-04-05,Mombasa,Beverages,M-Pesa,32,20180
+2025-04-05,Mombasa,Household,Card,6,11730
+2025-04-05,Eldoret,Groceries,Cash,6,6560
+2025-04-05,Eldoret,Beverages,M-Pesa,16,5420
+2025-04-05,Eldoret,Household,M-Pesa,2,650
+2025-04-05,Eldoret,Personal care,Card,10,9510
+2025-04-06,Westlands,Beverages,Card,44,16410
+2025-04-06,Westlands,Personal care,M-Pesa,32,29260
+2025-04-06,Nakuru,Groceries,Card,13,16890
+2025-04-06,Nakuru,Beverages,M-Pesa,19,6930
+2025-04-07,Mombasa,Groceries,M-Pesa,30,40750
+2025-04-07,Mombasa,Household,Card,14,11290
+2025-04-07,Mombasa,Personal care,M-Pesa,22,30750
+2025-04-07,Nakuru,Groceries,M-Pesa,17,12040
+2025-04-07,Nakuru,Personal care,M-Pesa,11,4020
+2025-04-07,Eldoret,Personal care,M-Pesa,14,19960
+2025-04-08,Mombasa,Beverages,Cash,15,11190
+2025-04-08,Mombasa,Personal care,M-Pesa,20,23210
+2025-04-08,Nakuru,Groceries,M-Pesa,10,13130
+2025-04-08,Nakuru,Personal care,M-Pesa,14,22130
+2025-04-09,Westlands,Groceries,Card,21,34440
+2025-04-09,Westlands,Beverages,M-Pesa,24,17280
+2025-04-09,Westlands,Household,M-Pesa,20,7010
+2025-04-09,Mombasa,Groceries,Cash,33,47490
+2025-04-09,Eldoret,Groceries,M-Pesa,7,5300
+2025-04-09,Eldoret,Beverages,M-Pesa,13,7810
+2025-04-09,Eldoret,Household,M-Pesa,8,7760
+2025-04-09,Eldoret,Personal care,M-Pesa,11,13070
+2025-04-10,Nairobi CBD,Household,M-Pesa,18,27610
+2025-04-10,Nairobi CBD,Personal care,Cash,36,5770
+2025-04-10,Westlands,Beverages,M-Pesa,28,18960
+2025-04-10,Westlands,Household,M-Pesa,34,78160
+2025-04-10,Mombasa,Groceries,M-Pesa,20,8650
+2025-04-10,Mombasa,Beverages,M-Pesa,27,7680
+2025-04-10,Mombasa,Household,Cash,35,47830
+2025-04-10,Mombasa,Personal care,M-Pesa,19,2360
+2025-04-10,Nakuru,Groceries,M-Pesa,18,19140
+2025-04-10,Nakuru,Beverages,M-Pesa,15,4100
+2025-04-10,Eldoret,Groceries,Cash,16,9510
+2025-04-10,Eldoret,Beverages,M-Pesa,8,6520
+2025-04-10,Eldoret,Household,M-Pesa,15,24710
+2025-04-11,Nairobi CBD,Groceries,M-Pesa,33,6470
+2025-04-11,Nairobi CBD,Beverages,M-Pesa,26,19470
+2025-04-11,Nairobi CBD,Household,M-Pesa,23,26220
+2025-04-11,Nairobi CBD,Personal care,M-Pesa,16,9890
+2025-04-11,Westlands,Household,M-Pesa,36,81170
+2025-04-11,Westlands,Personal care,M-Pesa,36,42740
+2025-04-11,Mombasa,Groceries,M-Pesa,17,7000
+2025-04-11,Mombasa,Beverages,M-Pesa,15,3300
+2025-04-11,Mombasa,Household,M-Pesa,20,43980
+2025-04-11,Kisumu,Beverages,M-Pesa,12,5440
+2025-04-11,Kisumu,Household,Cash,3,4970
+2025-04-11,Kisumu,Personal care,M-Pesa,20,9780
+2025-04-11,Nakuru,Groceries,M-Pesa,3,1050
+2025-04-11,Nakuru,Beverages,M-Pesa,1,790
+2025-04-11,Nakuru,Household,M-Pesa,12,7500
+2025-04-11,Eldoret,Beverages,Card,11,1000
+2025-04-11,Eldoret,Household,M-Pesa,13,31120
+2025-04-11,Eldoret,Personal care,M-Pesa,11,13390
+2025-04-12,Nairobi CBD,Personal care,Cash,41,26590
+2025-04-12,Nakuru,Groceries,M-Pesa,18,29640
+2025-04-12,Nakuru,Household,M-Pesa,20,5730
+2025-04-12,Nakuru,Personal care,M-Pesa,14,2170
+2025-04-12,Eldoret,Groceries,M-Pesa,8,10290
+2025-04-12,Eldoret,Beverages,M-Pesa,20,9740
+2025-04-12,Eldoret,Personal care,M-Pesa,11,7310
+2025-04-13,Kisumu,Groceries,M-Pesa,25,39080
+2025-04-13,Kisumu,Personal care,Cash,19,20150
+2025-04-14,Nairobi CBD,Beverages,M-Pesa,24,20500
+2025-04-14,Mombasa,Groceries,Cash,24,13030
+2025-04-14,Mombasa,Beverages,M-Pesa,27,17270
+2025-04-14,Mombasa,Household,M-Pesa,17,35580
+2025-04-14,Nakuru,Groceries,M-Pesa,17,7370
+2025-04-14,Eldoret,Groceries,Card,12,16920
+2025-04-14,Eldoret,Beverages,Cash,12,7340
+2025-04-14,Eldoret,Household,Cash,13,16510
+2025-04-15,Nairobi CBD,Groceries,Card,32,41350
+2025-04-15,Nairobi CBD,Beverages,Card,46,39040
+2025-04-15,Nairobi CBD,Household,Card,33,75780
+2025-04-15,Mombasa,Groceries,M-Pesa,22,11130
+2025-04-15,Mombasa,Beverages,M-Pesa,13,9050
+2025-04-15,Mombasa,Personal care,Card,22,31630
+2025-04-15,Kisumu,Household,M-Pesa,13,15710
+2025-04-15,Kisumu,Personal care,M-Pesa,11,13940
+2025-04-16,Nairobi CBD,Beverages,Cash,47,37960
+2025-04-16,Nairobi CBD,Personal care,Card,60,22280
+2025-04-16,Westlands,Groceries,Cash,19,18180
+2025-04-16,Westlands,Household,M-Pesa,25,14050
+2025-04-16,Nakuru,Beverages,M-Pesa,17,10280
+2025-04-16,Eldoret,Household,M-Pesa,9,17440
+2025-04-17,Nairobi CBD,Personal care,Card,43,26830
+2025-04-17,Westlands,Groceries,Card,15,21950
+2025-04-17,Westlands,Beverages,M-Pesa,20,13580
+2025-04-18,Mombasa,Beverages,M-Pesa,12,2100
+2025-04-18,Mombasa,Household,M-Pesa,21,23320
+2025-04-18,Kisumu,Groceries,M-Pesa,26,46110
+2025-04-18,Eldoret,Beverages,M-Pesa,14,9770
+2025-04-18,Eldoret,Personal care,M-Pesa,6,9370
+2025-04-19,Westlands,Beverages,Card,54,23650
+2025-04-19,Westlands,Personal care,M-Pesa,21,21870
+2025-04-19,Kisumu,Groceries,M-Pesa,25,18050
+2025-04-19,Kisumu,Beverages,M-Pesa,28,10360
+2025-04-19,Kisumu,Household,M-Pesa,11,18110
+2025-04-19,Kisumu,Personal care,M-Pesa,15,21140
+2025-04-19,Nakuru,Household,M-Pesa,22,20780
+2025-04-19,Nakuru,Personal care,M-Pesa,19,21620
+2025-04-19,Eldoret,Household,Card,5,1430
+2025-04-19,Eldoret,Personal care,M-Pesa,17,18290
+2025-04-20,Westlands,Beverages,Cash,36,22000
+2025-04-20,Westlands,Personal care,M-Pesa,37,41650
+2025-04-20,Mombasa,Groceries,M-Pesa,9,3380
+2025-04-20,Mombasa,Beverages,Card,22,17850
+2025-04-20,Mombasa,Personal care,M-Pesa,35,49870
+2025-04-20,Nakuru,Household,M-Pesa,12,13290
+2025-04-20,Eldoret,Groceries,Card,10,3200
+2025-04-20,Eldoret,Beverages,M-Pesa,14,10050
+2025-04-20,Eldoret,Personal care,Card,10,13110
+2025-04-22,Mombasa,Groceries,M-Pesa,1,620
+2025-04-22,Mombasa,Beverages,M-Pesa,15,9410
+2025-04-22,Mombasa,Household,M-Pesa,14,13720
+2025-04-23,Nairobi CBD,Household,Card,40,52700
+2025-04-23,Nairobi CBD,Personal care,Card,27,28680
+2025-04-23,Westlands,Groceries,M-Pesa,8,5520
+2025-04-23,Westlands,Beverages,M-Pesa,11,8200
+2025-04-23,Westlands,Household,M-Pesa,4,8680
+2025-04-23,Westlands,Personal care,M-Pesa,20,16780
+2025-04-23,Mombasa,Groceries,Cash,26,18010
+2025-04-23,Mombasa,Beverages,Card,23,12920
+2025-04-23,Mombasa,Personal care,M-Pesa,30,9970
+2025-04-23,Kisumu,Household,M-Pesa,12,17770
+2025-04-24,Westlands,Groceries,M-Pesa,32,45180
+2025-04-24,Westlands,Household,Card,44,13290
+2025-04-24,Mombasa,Groceries,Card,27,3280
+2025-04-24,Mombasa,Beverages,M-Pesa,27,5100
+2025-04-24,Kisumu,Groceries,M-Pesa,21,13880
+2025-04-24,Nakuru,Groceries,M-Pesa,5,6570
+2025-04-24,Nakuru,Beverages,M-Pesa,11,8140
+2025-04-24,Nakuru,Household,Card,11,20820
+2025-04-24,Nakuru,Personal care,M-Pesa,14,9610
+2025-04-24,Eldoret,Beverages,M-Pesa,19,9160
+2025-04-25,Nairobi CBD,Beverages,M-Pesa,34,26400
+2025-04-25,Nairobi CBD,Household,M-Pesa,52,12680
+2025-04-25,Nakuru,Groceries,M-Pesa,12,9870
+2025-04-25,Nakuru,Beverages,M-Pesa,12,3850
+2025-04-25,Nakuru,Household,Card,13,11080
+2025-04-25,Nakuru,Personal care,M-Pesa,15,7660
+2025-04-26,Nairobi CBD,Groceries,Cash,57,60900
+2025-04-26,Westlands,Household,Card,34,15700
+2025-04-26,Westlands,Personal care,Card,25,32700
+2025-04-27,Mombasa,Groceries,M-Pesa,26,18790
+2025-04-27,Mombasa,Beverages,Card,45,32480
+2025-04-27,Kisumu,Beverages,Card,18,15230
+2025-04-27,Kisumu,Household,M-Pesa,19,6330
+2025-04-27,Kisumu,Personal care,M-Pesa,24,8700
+2025-04-27,Eldoret,Household,Cash,16,15180
+2025-04-27,Eldoret,Personal care,Cash,15,11110
+2025-04-28,Mombasa,Beverages,Cash,23,13630
+2025-04-28,Mombasa,Household,M-Pesa,13,11710
+2025-04-28,Mombasa,Personal care,M-Pesa,33,29900
+2025-04-28,Nakuru,Beverages,Card,16,5290
+2025-04-28,Nakuru,Personal care,Cash,17,7720
+2025-04-29,Westlands,Groceries,M-Pesa,26,19670
+2025-04-29,Westlands,Household,M-Pesa,6,3990
+2025-04-29,Westlands,Personal care,M-Pesa,25,38150
+2025-04-29,Mombasa,Groceries,M-Pesa,22,28310
+2025-04-29,Mombasa,Beverages,M-Pesa,14,7880
+2025-04-29,Kisumu,Household,Cash,13,23980
+2025-04-29,Kisumu,Personal care,Card,11,9980
+2025-04-29,Nakuru,Household,M-Pesa,15,21590
+2025-04-29,Nakuru,Personal care,Cash,14,15620
+2025-04-30,Nairobi CBD,Household,M-Pesa,25,52370
+2025-04-30,Nairobi CBD,Personal care,M-Pesa,24,23410
+2025-04-30,Westlands,Beverages,M-Pesa,13,2580
+2025-04-30,Westlands,Household,M-Pesa,12,26180
+2025-04-30,Westlands,Personal care,M-Pesa,8,7300
+2025-04-30,Nakuru,Beverages,Card,13,6510
+2025-04-30,Nakuru,Household,M-Pesa,11,14010
+2025-04-30,Nakuru,Personal care,M-Pesa,16,5120
+2025-05-01,Mombasa,Groceries,M-Pesa,19,18430
+2025-05-01,Mombasa,Household,M-Pesa,20,22980
+2025-05-01,Mombasa,Personal care,M-Pesa,25,21980
+2025-05-01,Eldoret,Groceries,Cash,5,7500
+2025-05-01,Eldoret,Beverages,Cash,12,8590
+2025-05-01,Eldoret,Household,Cash,12,15860
+2025-05-01,Eldoret,Personal care,M-Pesa,8,2220
+2025-05-02,Nairobi CBD,Personal care,M-Pesa,33,40080
+2025-05-02,Mombasa,Groceries,M-Pesa,16,21870
+2025-05-02,Mombasa,Beverages,M-Pesa,25,18240
+2025-05-02,Mombasa,Personal care,M-Pesa,28,40940
+2025-05-02,Eldoret,Groceries,M-Pesa,11,14080
+2025-05-02,Eldoret,Household,Card,9,13710
+2025-05-03,Westlands,Household,Cash,32,77380
+2025-05-03,Mombasa,Beverages,M-Pesa,23,12930
+2025-05-03,Kisumu,Beverages,M-Pesa,21,9750
+2025-05-03,Kisumu,Household,Cash,14,29220
+2025-05-03,Nakuru,Beverages,Cash,8,5530
+2025-05-03,Nakuru,Household,Cash,21,49990
+2025-05-03,Nakuru,Personal care,M-Pesa,15,10200
+2025-05-03,Eldoret,Groceries,M-Pesa,22,19390
+2025-05-03,Eldoret,Household,Cash,9,3240
+2025-05-03,Eldoret,Personal care,Card,11,15920
+2025-05-04,Nairobi CBD,Household,Cash,47,93720
+2025-05-04,Nakuru,Groceries,Card,14,16210
+2025-05-04,Nakuru,Household,M-Pesa,15,4990
+2025-05-04,Nakuru,Personal care,Card,11,3520
+2025-05-05,Westlands,Groceries,M-Pesa,24,37310
+2025-05-05,Westlands,Personal care,Cash,21,15640
+2025-05-05,Nakuru,Personal care,M-Pesa,12,7660
+2025-05-06,Nairobi CBD,Beverages,M-Pesa,38,4640
+2025-05-06,Kisumu,Groceries,M-Pesa,10,7280
+2025-05-06,Nakuru,Groceries,Cash,9,16140
+2025-05-06,Eldoret,Beverages,Cash,19,7820
+2025-05-06,Eldoret,Household,Cash,12,23120
+2025-05-06,Eldoret,Personal care,M-Pesa,11,6060
+2025-05-07,Nairobi CBD,Groceries,M-Pesa,17,20780
+2025-05-07,Nairobi CBD,Beverages,M-Pesa,34,17270
+2025-05-07,Nairobi CBD,Household,M-Pesa,26,17260
+2025-05-07,Nairobi CBD,Personal care,M-Pesa,26,28630
+2025-05-07,Westlands,Beverages,M-Pesa,22,9240
+2025-05-07,Westlands,Personal care,Card,23,17010
+2025-05-07,Kisumu,Beverages,Card,15,10970
+2025-05-07,Kisumu,Personal care,M-Pesa,13,1780
+2025-05-07,Nakuru,Beverages,Card,7,3120
+2025-05-07,Nakuru,Household,M-Pesa,8,3280
+2025-05-08,Nairobi CBD,Groceries,M-Pesa,33,21510
+2025-05-08,Nairobi CBD,Beverages,M-Pesa,35,15670
+2025-05-08,Nairobi CBD,Household,M-Pesa,32,50600
+2025-05-08,Nairobi CBD,Personal care,Cash,38,12070
+2025-05-08,Westlands,Personal care,M-Pesa,40,27640
+2025-05-08,Mombasa,Groceries,Card,17,25100
+2025-05-08,Mombasa,Beverages,M-Pesa,10,3410
+2025-05-08,Mombasa,Personal care,Cash,23,15550
+2025-05-08,Eldoret,Beverages,M-Pesa,8,2890
+2025-05-08,Eldoret,Personal care,M-Pesa,19,7080
+2025-05-09,Nairobi CBD,Groceries,M-Pesa,27,11830
+2025-05-09,Nairobi CBD,Household,M-Pesa,28,12680
+2025-05-09,Nairobi CBD,Personal care,M-Pesa,38,26220
+2025-05-09,Mombasa,Beverages,Cash,20,16130
+2025-05-09,Mombasa,Household,Cash,12,16620
+2025-05-09,Mombasa,Personal care,M-Pesa,10,13330
+2025-05-09,Nakuru,Groceries,Card,9,7580
+2025-05-09,Nakuru,Beverages,Card,3,2490
+2025-05-09,Nakuru,Personal care,M-Pesa,20,3090
+2025-05-09,Eldoret,Beverages,Card,7,3520
+2025-05-10,Kisumu,Beverages,M-Pesa,16,10960
+2025-05-11,Nairobi CBD,Groceries,M-Pesa,54,63930
+2025-05-11,Nairobi CBD,Household,Cash,29,69660
+2025-05-11,Nairobi CBD,Personal care,Cash,33,40520
+2025-05-11,Westlands,Groceries,M-Pesa,27,15670
+2025-05-11,Westlands,Beverages,M-Pesa,30,10490
+2025-05-11,Nakuru,Groceries,M-Pesa,17,15210
+2025-05-11,Eldoret,Groceries,M-Pesa,12,19960
+2025-05-11,Eldoret,Household,M-Pesa,10,8410
+2025-05-11,Eldoret,Personal care,M-Pesa,15,5780
+2025-05-12,Nairobi CBD,Beverages,Cash,54,19400
+2025-05-12,Nairobi CBD,Household,M-Pesa,28,29000
+2025-05-12,Nairobi CBD,Personal care,Cash,40,44380
+2025-05-12,Westlands,Groceries,Cash,12,18810
+2025-05-12,Westlands,Beverages,Cash,23,16260
+2025-05-12,Westlands,Household,M-Pesa,28,41240
+2025-05-12,Mombasa,Beverages,M-Pesa,31,19320
+2025-05-12,Nakuru,Beverages,M-Pesa,11,5820
+2025-05-13,Mombasa,Beverages,Cash,22,18920
+2025-05-13,Mombasa,Personal care,Card,20,27810
+2025-05-13,Kisumu,Groceries,M-Pesa,10,16770
+2025-05-13,Kisumu,Beverages,M-Pesa,18,13790
+2025-05-13,Kisumu,Household,M-Pesa,19,18410
+2025-05-13,Kisumu,Personal care,M-Pesa,22,13840
+2025-05-13,Nakuru,Groceries,M-Pesa,6,6780
+2025-05-13,Nakuru,Personal care,M-Pesa,16,21350
+2025-05-13,Eldoret,Groceries,M-Pesa,6,10690
+2025-05-13,Eldoret,Beverages,M-Pesa,6,3450
+2025-05-13,Eldoret,Personal care,M-Pesa,5,4410
+2025-05-14,Nairobi CBD,Groceries,M-Pesa,23,32990
+2025-05-14,Mombasa,Beverages,M-Pesa,23,7600
+2025-05-14,Mombasa,Personal care,Cash,18,8050
+2025-05-14,Kisumu,Groceries,M-Pesa,15,15460
+2025-05-14,Kisumu,Beverages,Cash,12,2910
+2025-05-14,Eldoret,Groceries,M-Pesa,4,4510
+2025-05-14,Eldoret,Personal care,M-Pesa,14,17340
+2025-05-15,Westlands,Groceries,M-Pesa,21,2580
+2025-05-15,Mombasa,Beverages,Card,25,6190
+2025-05-15,Kisumu,Personal care,Card,15,11780
+2025-05-15,Eldoret,Household,M-Pesa,11,4440
+2025-05-15,Eldoret,Personal care,Card,9,9480
+2025-05-16,Nairobi CBD,Groceries,M-Pesa,9,8820
+2025-05-16,Nairobi CBD,Household,M-Pesa,39,90230
+2025-05-16,Nairobi CBD,Personal care,M-Pesa,35,28340
+2025-05-16,Mombasa,Household,M-Pesa,16,38120
+2025-05-16,Nakuru,Groceries,M-Pesa,10,1700
+2025-05-16,Nakuru,Beverages,Card,11,2610
+2025-05-16,Eldoret,Groceries,M-Pesa,7,2610
+2025-05-16,Eldoret,Beverages,Cash,11,7850
+2025-05-16,Eldoret,Household,M-Pesa,17,23270
+2025-05-16,Eldoret,Personal care,Cash,3,680
+2025-05-17,Westlands,Groceries,M-Pesa,30,53010
+2025-05-17,Westlands,Household,Card,33,34680
+2025-05-17,Westlands,Personal care,M-Pesa,37,27270
+2025-05-18,Kisumu,Personal care,M-Pesa,17,16460
+2025-05-18,Nakuru,Groceries,Card,14,3870
+2025-05-18,Nakuru,Beverages,M-Pesa,14,6280
+2025-05-18,Nakuru,Personal care,Cash,17,9730
+2025-05-18,Eldoret,Groceries,M-Pesa,7,11520
+2025-05-19,Westlands,Groceries,Card,15,10990
+2025-05-19,Westlands,Personal care,M-Pesa,31,39430
+2025-05-20,Nakuru,Beverages,M-Pesa,15,9520
+2025-05-20,Nakuru,Household,Cash,15,26280
+2025-05-21,Nairobi CBD,Groceries,M-Pesa,29,23710
+2025-05-21,Westlands,Groceries,M-Pesa,4,2100
+2025-05-21,Westlands,Beverages,M-Pesa,23,15350
+2025-05-21,Westlands,Personal care,Cash,19,29360
+2025-05-22,Nairobi CBD,Beverages,M-Pesa,33,11860
+2025-05-22,Nairobi CBD,Household,M-Pesa,32,59630
+2025-05-22,Nairobi CBD,Personal care,Cash,40,36220
+2025-05-22,Westlands,Groceries,Cash,24,38950
+2025-05-22,Westlands,Beverages,M-Pesa,25,6830
+2025-05-22,Westlands,Household,M-Pesa,31,39010
+2025-05-22,Mombasa,Household,M-Pesa,26,41490
+2025-05-22,Mombasa,Personal care,M-Pesa,25,33640
+2025-05-22,Kisumu,Beverages,M-Pesa,4,2070
+2025-05-22,Kisumu,Household,M-Pesa,18,44780
+2025-05-22,Kisumu,Personal care,Card,7,10560
+2025-05-23,Mombasa,Beverages,M-Pesa,1,540
+2025-05-23,Mombasa,Personal care,M-Pesa,15,5790
+2025-05-23,Kisumu,Beverages,M-Pesa,14,2980
+2025-05-23,Kisumu,Household,Cash,16,35840
+2025-05-23,Kisumu,Personal care,M-Pesa,18,14450
+2025-05-23,Nakuru,Beverages,Cash,12,2120
+2025-05-23,Nakuru,Household,Card,16,38580
+2025-05-24,Nairobi CBD,Groceries,Card,59,77360
+2025-05-24,Nairobi CBD,Beverages,Cash,32,22410
+2025-05-24,Nairobi CBD,Household,Card,21,6400
+2025-05-24,Nairobi CBD,Personal care,Card,32,8240
+2025-05-24,Mombasa,Groceries,M-Pesa,20,28160
+2025-05-24,Mombasa,Household,M-Pesa,13,6290
+2025-05-24,Kisumu,Beverages,M-Pesa,22,9610
+2025-05-24,Kisumu,Household,M-Pesa,21,6620
+2025-05-25,Kisumu,Beverages,M-Pesa,24,7900
+2025-05-25,Nakuru,Groceries,Cash,11,17060
+2025-05-25,Nakuru,Household,M-Pesa,13,13510
+2025-05-25,Nakuru,Personal care,M-Pesa,28,41520
+2025-05-26,Westlands,Groceries,Cash,8,9090
+2025-05-26,Westlands,Beverages,Cash,27,22430
+2025-05-26,Westlands,Household,M-Pesa,25,26200
+2025-05-26,Mombasa,Groceries,M-Pesa,10,11930
+2025-05-26,Nakuru,Groceries,M-Pesa,6,1950
+2025-05-26,Nakuru,Beverages,M-Pesa,18,10830
+2025-05-26,Nakuru,Household,M-Pesa,11,9230
+2025-05-26,Eldoret,Groceries,M-Pesa,7,12220
+2025-05-26,Eldoret,Household,Card,15,7830
+2025-05-27,Nakuru,Groceries,M-Pesa,20,10170
+2025-05-27,Nakuru,Beverages,M-Pesa,15,2660
+2025-05-27,Nakuru,Household,Card,16,24320
+2025-05-27,Nakuru,Personal care,Cash,16,9760
+2025-05-27,Eldoret,Household,M-Pesa,7,7170
+2025-05-28,Nairobi CBD,Groceries,M-Pesa,22,22940
+2025-05-28,Nairobi CBD,Beverages,M-Pesa,41,10940
+2025-05-28,Kisumu,Beverages,M-Pesa,15,3210
+2025-05-28,Kisumu,Household,M-Pesa,14,17900
+2025-05-28,Eldoret,Groceries,M-Pesa,7,10890
+2025-05-28,Eldoret,Personal care,M-Pesa,12,17050
+2025-05-29,Nairobi CBD,Groceries,M-Pesa,19,32660
+2025-05-29,Nairobi CBD,Beverages,M-Pesa,41,4500
+2025-05-29,Mombasa,Groceries,Cash,24,28360
+2025-05-29,Mombasa,Household,M-Pesa,22,6830
+2025-05-29,Kisumu,Beverages,M-Pesa,8,3780
+2025-05-29,Kisumu,Household,Cash,19,27000
+2025-05-29,Kisumu,Personal care,Cash,24,15040
+2025-05-29,Nakuru,Groceries,Card,12,13730
+2025-05-29,Eldoret,Beverages,Card,14,10830
+2025-05-29,Eldoret,Personal care,M-Pesa,4,590
+2025-05-30,Nairobi CBD,Groceries,Cash,25,4200
+2025-05-30,Nairobi CBD,Household,Card,39,19500
+2025-05-30,Nairobi CBD,Personal care,Cash,28,3950
+2025-05-30,Mombasa,Beverages,M-Pesa,16,8760
+2025-05-30,Nakuru,Groceries,M-Pesa,5,2870
+2025-05-31,Nairobi CBD,Beverages,M-Pesa,14,2810
+2025-05-31,Nairobi CBD,Household,Cash,26,26130
+2025-05-31,Nakuru,Groceries,Card,23,27750
+2025-05-31,Nakuru,Beverages,M-Pesa,11,8760
+2025-05-31,Nakuru,Personal care,M-Pesa,18,10260
+2025-05-31,Eldoret,Groceries,M-Pesa,16,23870
+2025-05-31,Eldoret,Personal care,Card,7,2370
+2025-06-01,Mombasa,Groceries,M-Pesa,9,13110
+2025-06-01,Mombasa,Household,Card,17,36650
+2025-06-01,Mombasa,Personal care,M-Pesa,27,24990
+2025-06-02,Mombasa,Groceries,M-Pesa,21,6210
+2025-06-02,Mombasa,Household,M-Pesa,26,43400
+2025-06-02,Kisumu,Groceries,M-Pesa,8,14010
+2025-06-02,Kisumu,Household,M-Pesa,21,44720
+2025-06-02,Eldoret,Groceries,M-Pesa,14,23230
+2025-06-02,Eldoret,Household,M-Pesa,8,17150
+2025-06-02,Eldoret,Personal care,M-Pesa,6,9430
+2025-06-03,Nakuru,Beverages,M-Pesa,14,7870
+2025-06-03,Nakuru,Household,M-Pesa,8,9290
+2025-06-03,Nakuru,Personal care,M-Pesa,14,14220
+2025-06-03,Eldoret,Household,M-Pesa,14,14980
+2025-06-04,Nairobi CBD,Groceries,M-Pesa,24,27250
+2025-06-04,Nairobi CBD,Household,M-Pesa,34,84820
+2025-06-04,Nairobi CBD,Personal care,M-Pesa,38,19750
+2025-06-04,Kisumu,Beverages,M-Pesa,24,9990
+2025-06-04,Kisumu,Household,M-Pesa,12,20370
+2025-06-04,Kisumu,Personal care,Card,8,6150
+2025-06-04,Nakuru,Groceries,M-Pesa,7,6470
+2025-06-04,Nakuru,Beverages,M-Pesa,19,13510
+2025-06-04,Nakuru,Personal care,Cash,15,17290
+2025-06-05,Nairobi CBD,Groceries,Cash,20,18340
+2025-06-05,Nairobi CBD,Household,Cash,36,42630
+2025-06-05,Nairobi CBD,Personal care,Card,27,8280
+2025-06-05,Westlands,Household,Card,37,51120
+2025-06-05,Westlands,Personal care,M-Pesa,27,4090
+2025-06-05,Mombasa,Groceries,M-Pesa,12,19520
+2025-06-05,Mombasa,Household,Cash,14,32680
+2025-06-05,Kisumu,Groceries,M-Pesa,12,7980
+2025-06-05,Nakuru,Groceries,M-Pesa,10,16190
+2025-06-05,Nakuru,Beverages,Card,14,11480
+2025-06-05,Nakuru,Household,M-Pesa,12,21430
+2025-06-06,Westlands,Groceries,M-Pesa,26,20820
+2025-06-06,Westlands,Beverages,Cash,26,16970
+2025-06-06,Westlands,Household,Cash,13,16140
+2025-06-06,Westlands,Personal care,M-Pesa,26,34150
+2025-06-06,Mombasa,Household,M-Pesa,20,25200
+2025-06-06,Nakuru,Groceries,M-Pesa,15,26030
+2025-06-06,Nakuru,Beverages,Card,5,3350
+2025-06-06,Nakuru,Household,Card,14,11450
+2025-06-06,Nakuru,Personal care,M-Pesa,16,2580
+2025-06-06,Eldoret,Beverages,Card,10,8410
+2025-06-07,Nairobi CBD,Groceries,M-Pesa,22,34750
+2025-06-07,Westlands,Groceries,M-Pesa,37,63240
+2025-06-07,Westlands,Beverages,M-Pesa,32,10360
+2025-06-07,Westlands,Personal care,Card,28,21170
+2025-06-08,Nairobi CBD,Beverages,M-Pesa,43,31380
+2025-06-08,Nairobi CBD,Household,M-Pesa,22,38670
+2025-06-08,Nairobi CBD,Personal care,M-Pesa,25,29470
+2025-06-08,Kisumu,Groceries,Card,13,1910
+2025-06-08,Kisumu,Personal care,M-Pesa,29,9250
+2025-06-09,Nairobi CBD,Groceries,M-Pesa,28,34350
+2025-06-09,Nairobi CBD,Beverages,M-Pesa,27,3170
+2025-06-09,Nairobi CBD,Household,M-Pesa,38,24990
+2025-06-09,Nairobi CBD,Personal care,Cash,39,14290
+2025-06-09,Westlands,Groceries,Cash,11,13990
+2025-06-09,Westlands,Household,M-Pesa,34,16390
+2025-06-09,Westlands,Personal care,M-Pesa,22,16510
+2025-06-09,Mombasa,Groceries,M-Pesa,19,34190
+2025-06-09,Mombasa,Beverages,M-Pesa,21,11290
+2025-06-09,Mombasa,Household,M-Pesa,26,7180
+2025-06-09,Kisumu,Groceries,Cash,20,35840
+2025-06-09,Kisumu,Beverages,M-Pesa,12,6830
+2025-06-09,Kisumu,Household,Cash,5,2820
+2025-06-09,Kisumu,Personal care,M-Pesa,11,12580
+2025-06-09,Nakuru,Groceries,M-Pesa,7,4350
+2025-06-09,Nakuru,Beverages,M-Pesa,16,7410
+2025-06-09,Nakuru,Household,Cash,20,20370
+2025-06-09,Eldoret,Beverages,M-Pesa,9,1670
+2025-06-09,Eldoret,Personal care,M-Pesa,7,9480
+2025-06-10,Westlands,Groceries,M-Pesa,24,18260
+2025-06-10,Mombasa,Household,M-Pesa,6,4580
+2025-06-10,Kisumu,Household,M-Pesa,12,3760
+2025-06-10,Kisumu,Personal care,Card,21,7270
+2025-06-10,Eldoret,Groceries,M-Pesa,7,4570
+2025-06-10,Eldoret,Household,Cash,9,13750
+2025-06-10,Eldoret,Personal care,M-Pesa,7,5070
+2025-06-11,Westlands,Household,Cash,33,72920
+2025-06-11,Westlands,Personal care,M-Pesa,13,10630
+2025-06-12,Nairobi CBD,Groceries,Cash,35,42900
+2025-06-12,Nairobi CBD,Beverages,M-Pesa,23,4650
+2025-06-12,Nairobi CBD,Household,M-Pesa,19,30440
+2025-06-13,Westlands,Beverages,Cash,37,18450
+2025-06-13,Mombasa,Personal care,Card,20,27490
+2025-06-13,Nakuru,Groceries,Card,6,5060
+2025-06-13,Eldoret,Groceries,Card,4,2470
+2025-06-14,Nairobi CBD,Groceries,M-Pesa,30,12960
+2025-06-14,Nairobi CBD,Household,Card,31,41280
+2025-06-14,Nairobi CBD,Personal care,Cash,60,76520
+2025-06-14,Kisumu,Beverages,Card,17,7390
+2025-06-14,Kisumu,Household,M-Pesa,24,17720
+2025-06-14,Nakuru,Groceries,M-Pesa,13,4160
+2025-06-14,Nakuru,Beverages,Card,16,8980
+2025-06-14,Eldoret,Groceries,Card,16,6390
+2025-06-14,Eldoret,Beverages,Card,7,2770
+2025-06-15,Westlands,Household,Cash,17,4390
+2025-06-15,Westlands,Personal care,M-Pesa,22,30960
+2025-06-15,Eldoret,Household,Card,11,11370
+2025-06-16,Westlands,Beverages,Cash,19,2610
+2025-06-16,Westlands,Household,Cash,8,12090
+2025-06-16,Westlands,Personal care,Card,28,8800
+2025-06-16,Mombasa,Household,M-Pesa,15,23080
+2025-06-17,Nairobi CBD,Beverages,Cash,22,3000
+2025-06-17,Mombasa,Beverages,Cash,21,18890
+2025-06-17,Mombasa,Household,M-Pesa,29,61820
+2025-06-17,Eldoret,Groceries,Cash,11,16680
+2025-06-17,Eldoret,Beverages,Cash,15,8620
+2025-06-17,Eldoret,Personal care,M-Pesa,10,11070
+2025-06-18,Nairobi CBD,Groceries,M-Pesa,30,20710
+2025-06-18,Nairobi CBD,Personal care,M-Pesa,20,14840
+2025-06-18,Westlands,Groceries,M-Pesa,26,25550
+2025-06-18,Westlands,Beverages,Card,8,2110
+2025-06-18,Westlands,Household,Card,35,48440
+2025-06-18,Westlands,Personal care,M-Pesa,22,33460
+2025-06-18,Mombasa,Groceries,M-Pesa,10,9760
+2025-06-18,Mombasa,Beverages,M-Pesa,10,5350
+2025-06-18,Mombasa,Household,M-Pesa,22,32830
+2025-06-18,Mombasa,Personal care,Cash,26,38120
+2025-06-18,Nakuru,Beverages,Card,17,6230
+2025-06-18,Nakuru,Household,Card,4,5550
+2025-06-18,Nakuru,Personal care,M-Pesa,10,6730
+2025-06-19,Nairobi CBD,Groceries,M-Pesa,19,17970
+2025-06-19,Nairobi CBD,Beverages,Cash,34,21580
+2025-06-19,Nairobi CBD,Personal care,M-Pesa,24,20110
+2025-06-19,Mombasa,Personal care,Card,15,16240
+2025-06-19,Eldoret,Beverages,Cash,14,2200
+2025-06-19,Eldoret,Personal care,M-Pesa,8,8130
+2025-06-20,Nairobi CBD,Beverages,M-Pesa,24,2730
+2025-06-20,Westlands,Groceries,M-Pesa,20,12080
+2025-06-20,Westlands,Beverages,Card,13,9830
+2025-06-20,Westlands,Household,M-Pesa,23,10660
+2025-06-20,Westlands,Personal care,M-Pesa,12,18320
+2025-06-20,Nakuru,Beverages,Cash,7,1180
+2025-06-20,Nakuru,Household,M-Pesa,17,26260
+2025-06-21,Nairobi CBD,Household,M-Pesa,41,30140
+2025-06-21,Westlands,Groceries,Card,14,22590
+2025-06-21,Kisumu,Groceries,Card,15,16970
+2025-06-21,Kisumu,Personal care,M-Pesa,16,20030
+2025-06-21,Nakuru,Groceries,M-Pesa,14,20590
+2025-06-21,Nakuru,Beverages,M-Pesa,18,7000
+2025-06-21,Eldoret,Beverages,M-Pesa,9,4880
+2025-06-21,Eldoret,Household,M-Pesa,17,3480
+2025-06-22,Westlands,Groceries,M-Pesa,32,32990
+2025-06-22,Westlands,Personal care,M-Pesa,16,12010
+2025-06-22,Kisumu,Household,M-Pesa,24,21720
+2025-06-22,Nakuru,Household,M-Pesa,10,10960
+2025-06-22,Nakuru,Personal care,M-Pesa,11,8570
+2025-06-23,Nairobi CBD,Groceries,Card,30,46090
+2025-06-23,Nairobi CBD,Beverages,M-Pesa,45,32210
+2025-06-23,Kisumu,Groceries,Cash,21,25460
+2025-06-23,Kisumu,Household,M-Pesa,18,31410
+2025-06-23,Kisumu,Personal care,Card,12,2220
+2025-06-23,Eldoret,Groceries,Cash,14,19900
+2025-06-23,Eldoret,Personal care,Cash,3,840
+2025-06-24,Nairobi CBD,Household,M-Pesa,18,5410
+2025-06-24,Westlands,Personal care,M-Pesa,29,5110
+2025-06-24,Nakuru,Groceries,M-Pesa,12,20130
+2025-06-24,Nakuru,Beverages,M-Pesa,8,6400
+2025-06-24,Nakuru,Household,M-Pesa,22,47910
+2025-06-24,Eldoret,Groceries,M-Pesa,10,16680
+2025-06-24,Eldoret,Beverages,M-Pesa,15,6770
+2025-06-24,Eldoret,Household,M-Pesa,12,15350
+2025-06-24,Eldoret,Personal care,Card,9,12820
+2025-06-25,Nairobi CBD,Beverages,M-Pesa,29,3330
+2025-06-25,Nairobi CBD,Personal care,M-Pesa,27,6440
+2025-06-25,Westlands,Groceries,Cash,23,18770
+2025-06-25,Westlands,Beverages,M-Pesa,27,17330
+2025-06-25,Westlands,Personal care,Cash,28,14380
+2025-06-25,Kisumu,Groceries,M-Pesa,15,8990
+2025-06-25,Kisumu,Household,Cash,12,8890
+2025-06-25,Kisumu,Personal care,M-Pesa,18,17970
+2025-06-25,Eldoret,Groceries,M-Pesa,5,5190
+2025-06-25,Eldoret,Household,M-Pesa,14,8620
+2025-06-25,Eldoret,Personal care,Cash,5,5480
+2025-06-26,Nairobi CBD,Beverages,M-Pesa,57,46820
+2025-06-26,Nairobi CBD,Household,M-Pesa,38,54860
+2025-06-26,Nairobi CBD,Personal care,M-Pesa,35,41050
+2025-06-26,Westlands,Groceries,Card,18,15420
+2025-06-26,Westlands,Household,Card,29,18090
+2025-06-26,Mombasa,Groceries,M-Pesa,31,41750
+2025-06-26,Mombasa,Beverages,Cash,23,18440
+2025-06-26,Mombasa,Household,M-Pesa,11,19400
+2025-06-26,Mombasa,Personal care,M-Pesa,15,11310
+2025-06-26,Eldoret,Groceries,M-Pesa,6,2620
+2025-06-26,Eldoret,Beverages,Cash,17,3850
+2025-06-26,Eldoret,Personal care,M-Pesa,13,9010
+2025-06-27,Nakuru,Groceries,Card,13,19760
+2025-06-27,Nakuru,Beverages,M-Pesa,12,6010
+2025-06-27,Nakuru,Personal care,M-Pesa,16,8230
+2025-06-28,Nairobi CBD,Groceries,M-Pesa,32,12240
+2025-06-28,Nairobi CBD,Beverages,M-Pesa,42,24580
+2025-06-28,Nairobi CBD,Personal care,M-Pesa,29,18910
+2025-06-28,Westlands,Beverages,M-Pesa,11,2890
+2025-06-28,Westlands,Household,M-Pesa,29,10500
+2025-06-28,Westlands,Personal care,Cash,11,5310
+2025-06-28,Mombasa,Personal care,M-Pesa,33,17000
+2025-06-28,Nakuru,Groceries,Cash,9,15740
+2025-06-28,Nakuru,Beverages,M-Pesa,9,5660
+2025-06-28,Nakuru,Personal care,Cash,18,9030
+2025-06-29,Nairobi CBD,Household,M-Pesa,34,72200
+2025-06-29,Nairobi CBD,Personal care,Card,35,38800
+2025-06-29,Westlands,Beverages,Card,33,5960
+2025-06-29,Westlands,Household,Card,31,50390
+2025-06-29,Westlands,Personal care,M-Pesa,25,25160
+2025-06-29,Kisumu,Beverages,M-Pesa,18,4910
+2025-06-29,Kisumu,Household,Cash,5,3980
+2025-06-29,Eldoret,Beverages,M-Pesa,8,5080
+2025-06-29,Eldoret,Personal care,Card,4,6120
+2025-06-30,Westlands,Groceries,Card,24,21600
+2025-06-30,Westlands,Beverages,M-Pesa,19,14810
+2025-06-30,Westlands,Household,Card,24,16620
+2025-06-30,Kisumu,Groceries,M-Pesa,21,22230
+2025-06-30,Kisumu,Beverages,M-Pesa,10,8060
+2025-06-30,Kisumu,Personal care,M-Pesa,16,10490
+2025-06-30,Nakuru,Groceries,Cash,15,2880
+2025-06-30,Nakuru,Household,M-Pesa,15,28700
+2025-06-30,Eldoret,Groceries,M-Pesa,15,16890
+2025-06-30,Eldoret,Household,M-Pesa,10,20670
+2025-07-01,Nairobi CBD,Beverages,M-Pesa,38,24240
+2025-07-01,Nairobi CBD,Household,M-Pesa,38,78260
+2025-07-01,Nairobi CBD,Personal care,M-Pesa,33,17610
+2025-07-01,Mombasa,Beverages,M-Pesa,22,10110
+2025-07-01,Mombasa,Personal care,M-Pesa,21,25050
+2025-07-01,Kisumu,Groceries,M-Pesa,9,12750
+2025-07-01,Kisumu,Beverages,M-Pesa,12,10290
+2025-07-01,Kisumu,Household,Cash,14,24640
+2025-07-01,Nakuru,Groceries,Card,3,2100
+2025-07-01,Nakuru,Beverages,M-Pesa,14,6360
+2025-07-01,Nakuru,Household,M-Pesa,17,4970
+2025-07-01,Nakuru,Personal care,Card,11,7870
+2025-07-01,Eldoret,Beverages,M-Pesa,9,2090
+2025-07-01,Eldoret,Household,M-Pesa,7,10710
+2025-07-01,Eldoret,Personal care,M-Pesa,10,9540
+2025-07-02,Nairobi CBD,Personal care,M-Pesa,25,13650
+2025-07-02,Mombasa,Household,Cash,9,14950
+2025-07-02,Kisumu,Groceries,M-Pesa,13,18910
+2025-07-02,Kisumu,Beverages,M-Pesa,16,5290
+2025-07-03,Nairobi CBD,Beverages,Card,34,19400
+2025-07-03,Nairobi CBD,Personal care,Cash,46,69210
+2025-07-03,Mombasa,Beverages,Card,21,17810
+2025-07-03,Mombasa,Personal care,Card,15,12570
+2025-07-03,Kisumu,Groceries,M-Pesa,11,19690
+2025-07-03,Kisumu,Beverages,Card,13,6410
+2025-07-03,Nakuru,Groceries,M-Pesa,13,13960
+2025-07-03,Nakuru,Household,Card,18,8640
+2025-07-03,Nakuru,Personal care,Cash,17,16960
+2025-07-04,Mombasa,Groceries,Cash,16,19000
+2025-07-04,Kisumu,Groceries,M-Pesa,12,15220
+2025-07-04,Kisumu,Beverages,Card,12,1800
+2025-07-04,Kisumu,Personal care,M-Pesa,24,12630
+2025-07-04,Eldoret,Personal care,M-Pesa,7,8300
+2025-07-05,Nairobi CBD,Groceries,Cash,33,33300
+2025-07-05,Nairobi CBD,Beverages,M-Pesa,50,10640
+2025-07-05,Kisumu,Groceries,Cash,16,7330
+2025-07-05,Kisumu,Beverages,M-Pesa,21,13470
+2025-07-05,Kisumu,Household,M-Pesa,23,19800
+2025-07-05,Nakuru,Groceries,M-Pesa,19,16200
+2025-07-05,Nakuru,Beverages,M-Pesa,10,6420
+2025-07-05,Nakuru,Personal care,Cash,17,18000
+2025-07-06,Westlands,Groceries,Card,39,49600
+2025-07-06,Westlands,Beverages,M-Pesa,8,970
+2025-07-06,Westlands,Household,M-Pesa,34,54490
+2025-07-06,Westlands,Personal care,Cash,24,17080
+2025-07-06,Kisumu,Groceries,Cash,27,38290
+2025-07-06,Kisumu,Beverages,Cash,20,2420
+2025-07-06,Kisumu,Personal care,M-Pesa,15,12550
+2025-07-06,Eldoret,Groceries,M-Pesa,15,24840
+2025-07-06,Eldoret,Beverages,M-Pesa,13,1400
+2025-07-06,Eldoret,Household,M-Pesa,6,5600
+2025-07-07,Nairobi CBD,Beverages,M-Pesa,28,3430
+2025-07-07,Nairobi CBD,Household,M-Pesa,34,79780
+2025-07-07,Mombasa,Groceries,M-Pesa,30,27460
+2025-07-07,Mombasa,Beverages,M-Pesa,10,6390
+2025-07-07,Mombasa,Personal care,M-Pesa,15,6220
+2025-07-09,Westlands,Groceries,Cash,8,4720
+2025-07-09,Westlands,Beverages,M-Pesa,47,20970
+2025-07-09,Westlands,Personal care,Card,9,1340
+2025-07-09,Eldoret,Household,M-Pesa,5,3390
+2025-07-10,Westlands,Groceries,Card,35,41300
+2025-07-10,Westlands,Household,Cash,33,65510
+2025-07-11,Nairobi CBD,Beverages,Card,21,2130
+2025-07-11,Westlands,Beverages,Card,26,2310
+2025-07-11,Westlands,Household,M-Pesa,3,2700
+2025-07-11,Westlands,Personal care,Card,15,23540
+2025-07-11,Mombasa,Groceries,Cash,6,1060
+2025-07-11,Mombasa,Household,Card,28,18470
+2025-07-12,Kisumu,Groceries,M-Pesa,17,8560
+2025-07-12,Nakuru,Beverages,Card,11,1710
+2025-07-12,Eldoret,Groceries,M-Pesa,11,12610
+2025-07-12,Eldoret,Beverages,M-Pesa,10,4650
+2025-07-12,Eldoret,Household,M-Pesa,19,18630
+2025-07-13,Nairobi CBD,Groceries,Cash,50,21060
+2025-07-13,Nairobi CBD,Beverages,M-Pesa,13,5740
+2025-07-13,Nairobi CBD,Household,M-Pesa,43,14910
+2025-07-13,Nairobi CBD,Personal care,M-Pesa,59,67530
+2025-07-13,Mombasa,Beverages,M-Pesa,29,11580
+2025-07-13,Mombasa,Household,Cash,22,6850
+2025-07-13,Kisumu,Groceries,M-Pesa,17,14470
+2025-07-13,Kisumu,Household,M-Pesa,16,2810
+2025-07-13,Kisumu,Personal care,M-Pesa,18,21200
+2025-07-13,Eldoret,Groceries,Cash,11,3080
+2025-07-13,Eldoret,Beverages,M-Pesa,15,1680
+2025-07-13,Eldoret,Household,Cash,15,9440
+2025-07-14,Westlands,Groceries,M-Pesa,32,53360
+2025-07-14,Westlands,Personal care,M-Pesa,29,33650
+2025-07-14,Nakuru,Beverages,M-Pesa,18,3580
+2025-07-14,Nakuru,Household,M-Pesa,10,6380
+2025-07-15,Westlands,Beverages,Cash,18,4070
+2025-07-15,Westlands,Personal care,Card,21,10750
+2025-07-15,Mombasa,Groceries,M-Pesa,6,1790
+2025-07-15,Mombasa,Beverages,Cash,23,8310
+2025-07-15,Eldoret,Beverages,Card,10,4020
+2025-07-16,Westlands,Groceries,Card,14,15980
+2025-07-16,Westlands,Household,M-Pesa,28,56170
+2025-07-16,Nakuru,Personal care,M-Pesa,14,19610
+2025-07-17,Nairobi CBD,Household,M-Pesa,23,8130
+2025-07-17,Nairobi CBD,Personal care,M-Pesa,29,44410
+2025-07-17,Eldoret,Groceries,M-Pesa,18,24130
+2025-07-17,Eldoret,Household,M-Pesa,7,3380
+2025-07-17,Eldoret,Personal care,M-Pesa,11,11810
+2025-07-18,Nairobi CBD,Beverages,M-Pesa,31,6850
+2025-07-18,Nairobi CBD,Personal care,M-Pesa,15,14890
+2025-07-18,Westlands,Household,M-Pesa,31,28590
+2025-07-18,Nakuru,Groceries,M-Pesa,16,12650
+2025-07-18,Nakuru,Beverages,M-Pesa,12,7210
+2025-07-18,Nakuru,Household,M-Pesa,14,4390
+2025-07-18,Eldoret,Groceries,Cash,12,9720
+2025-07-18,Eldoret,Beverages,Cash,15,6360
+2025-07-19,Westlands,Groceries,M-Pesa,31,50340
+2025-07-19,Westlands,Beverages,M-Pesa,20,9830
+2025-07-19,Westlands,Household,M-Pesa,31,53950
+2025-07-19,Mombasa,Household,Card,29,7360
+2025-07-19,Kisumu,Groceries,M-Pesa,12,9340
+2025-07-19,Nakuru,Beverages,M-Pesa,10,2710
+2025-07-19,Nakuru,Household,M-Pesa,18,26030
+2025-07-19,Nakuru,Personal care,M-Pesa,18,11150
+2025-07-20,Nairobi CBD,Beverages,M-Pesa,52,16980
+2025-07-20,Nairobi CBD,Household,M-Pesa,43,40410
+2025-07-20,Nairobi CBD,Personal care,M-Pesa,30,3330
+2025-07-20,Westlands,Beverages,M-Pesa,20,10060
+2025-07-20,Kisumu,Groceries,M-Pesa,16,17670
+2025-07-20,Kisumu,Beverages,M-Pesa,14,9070
+2025-07-20,Kisumu,Household,M-Pesa,19,13890
+2025-07-20,Nakuru,Groceries,M-Pesa,15,13310
+2025-07-20,Nakuru,Beverages,M-Pesa,19,3790
+2025-07-20,Nakuru,Personal care,M-Pesa,26,8600
+2025-07-21,Nairobi CBD,Groceries,M-Pesa,23,39390
+2025-07-21,Nairobi CBD,Personal care,M-Pesa,23,8110
+2025-07-21,Mombasa,Groceries,Card,12,9360
+2025-07-21,Mombasa,Household,M-Pesa,21,10110
+2025-07-21,Mombasa,Personal care,Card,22,7620
+2025-07-21,Kisumu,Beverages,Cash,19,5030
+2025-07-21,Kisumu,Personal care,M-Pesa,11,8110
+2025-07-21,Nakuru,Beverages,Cash,10,8680
+2025-07-21,Nakuru,Personal care,M-Pesa,6,8260
+2025-07-21,Eldoret,Groceries,Card,13,6120
+2025-07-22,Westlands,Beverages,M-Pesa,31,8320
+2025-07-22,Westlands,Household,M-Pesa,34,81080
+2025-07-22,Westlands,Personal care,M-Pesa,28,14870
+2025-07-23,Kisumu,Beverages,Cash,21,15210
+2025-07-23,Kisumu,Household,M-Pesa,18,26040
+2025-07-23,Kisumu,Personal care,Card,16,10680
+2025-07-24,Nairobi CBD,Groceries,M-Pesa,43,5640
+2025-07-24,Nairobi CBD,Household,M-Pesa,33,61040
+2025-07-24,Westlands,Beverages,M-Pesa,17,8040
+2025-07-24,Kisumu,Groceries,M-Pesa,14,20600
+2025-07-24,Kisumu,Personal care,Cash,10,2830
+2025-07-24,Eldoret,Personal care,M-Pesa,15,16040
+2025-07-25,Westlands,Groceries,Card,21,16690
+2025-07-25,Westlands,Beverages,M-Pesa,1,260
+2025-07-25,Westlands,Household,Card,25,53150
+2025-07-25,Mombasa,Groceries,Card,10,1350
+2025-07-25,Mombasa,Beverages,M-Pesa,30,3360
+2025-07-25,Mombasa,Household,M-Pesa,16,28650
+2025-07-25,Mombasa,Personal care,M-Pesa,21,29960
+2025-07-25,Nakuru,Household,M-Pesa,8,5220
+2025-07-25,Nakuru,Personal care,M-Pesa,9,1950
+2025-07-25,Eldoret,Groceries,Card,12,6370
+2025-07-25,Eldoret,Household,M-Pesa,6,10930
+2025-07-26,Nairobi CBD,Beverages,M-Pesa,18,7680
+2025-07-26,Nairobi CBD,Household,M-Pesa,50,19800
+2025-07-26,Mombasa,Groceries,M-Pesa,32,57250
+2025-07-26,Mombasa,Personal care,M-Pesa,24,10790
+2025-07-26,Eldoret,Beverages,M-Pesa,15,10580
+2025-07-26,Eldoret,Personal care,M-Pesa,3,2580
+2025-07-27,Nairobi CBD,Beverages,Card,58,42360
+2025-07-27,Nairobi CBD,Personal care,M-Pesa,28,11320
+2025-07-27,Kisumu,Groceries,Cash,19,2630
+2025-07-27,Kisumu,Beverages,Cash,17,3570
+2025-07-27,Kisumu,Household,Cash,11,12810
+2025-07-28,Nairobi CBD,Beverages,M-Pesa,40,31950
+2025-07-28,Nairobi CBD,Personal care,M-Pesa,36,42260
+2025-07-28,Eldoret,Groceries,M-Pesa,13,20240
+2025-07-28,Eldoret,Beverages,M-Pesa,8,4370
+2025-07-29,Nairobi CBD,Groceries,Cash,39,70160
+2025-07-29,Nairobi CBD,Household,M-Pesa,31,29010
+2025-07-29,Westlands,Groceries,M-Pesa,33,57740
+2025-07-29,Mombasa,Personal care,Card,16,16880
+2025-07-29,Kisumu,Groceries,Cash,17,7150
+2025-07-29,Kisumu,Household,M-Pesa,17,39100
+2025-07-29,Nakuru,Household,M-Pesa,13,25220
+2025-07-29,Nakuru,Personal care,M-Pesa,11,5640
+2025-07-29,Eldoret,Groceries,Card,10,18000
+2025-07-29,Eldoret,Beverages,Cash,9,2490
+2025-07-29,Eldoret,Household,M-Pesa,9,16090
+2025-07-30,Nakuru,Beverages,M-Pesa,14,4400
+2025-07-30,Eldoret,Groceries,M-Pesa,11,8880
+2025-07-30,Eldoret,Beverages,Cash,7,2990
+2025-07-30,Eldoret,Household,M-Pesa,11,15190
+2025-07-31,Kisumu,Household,M-Pesa,4,1440
+2025-07-31,Nakuru,Groceries,Card,6,5800
+2025-07-31,Nakuru,Household,Cash,9,19660
+2025-07-31,Nakuru,Personal care,M-Pesa,13,8070
+2025-07-31,Eldoret,Personal care,Cash,13,17350
+2025-08-01,Nairobi CBD,Groceries,M-Pesa,28,10210
+2025-08-01,Nairobi CBD,Beverages,M-Pesa,35,28810
+2025-08-01,Westlands,Beverages,M-Pesa,23,13950
+2025-08-01,Westlands,Personal care,M-Pesa,22,3750
+2025-08-01,Nakuru,Household,M-Pesa,7,13510
+2025-08-01,Nakuru,Personal care,Cash,14,5480
+2025-08-02,Nairobi CBD,Groceries,M-Pesa,54,44300
+2025-08-02,Nairobi CBD,Household,Cash,32,78700
+2025-08-02,Nairobi CBD,Personal care,M-Pesa,38,32440
+2025-08-02,Kisumu,Beverages,M-Pesa,23,14810
+2025-08-02,Nakuru,Groceries,Cash,12,17250
+2025-08-02,Nakuru,Household,Cash,20,27070
+2025-08-02,Nakuru,Personal care,Card,24,36300
+2025-08-02,Eldoret,Groceries,M-Pesa,7,9710
+2025-08-02,Eldoret,Beverages,M-Pesa,7,2510
+2025-08-03,Westlands,Beverages,M-Pesa,36,11510
+2025-08-03,Westlands,Household,M-Pesa,26,3960
+2025-08-03,Mombasa,Groceries,M-Pesa,16,25970
+2025-08-03,Mombasa,Household,Card,31,41730
+2025-08-03,Eldoret,Beverages,M-Pesa,12,6940
+2025-08-04,Kisumu,Household,M-Pesa,17,14650
+2025-08-04,Nakuru,Beverages,M-Pesa,18,6510
+2025-08-04,Eldoret,Groceries,M-Pesa,15,17460
+2025-08-04,Eldoret,Household,Card,14,23860
+2025-08-05,Nairobi CBD,Groceries,M-Pesa,11,6090
+2025-08-05,Nairobi CBD,Beverages,Card,39,20310
+2025-08-05,Nairobi CBD,Personal care,M-Pesa,24,31220
+2025-08-05,Kisumu,Groceries,Cash,7,9670
+2025-08-05,Kisumu,Beverages,M-Pesa,17,2880
+2025-08-05,Kisumu,Household,Card,14,31750
+2025-08-05,Nakuru,Groceries,Cash,12,17610
+2025-08-05,Nakuru,Beverages,M-Pesa,13,2240
+2025-08-05,Nakuru,Household,M-Pesa,4,8730
+2025-08-05,Nakuru,Personal care,M-Pesa,12,11310
+2025-08-06,Nairobi CBD,Personal care,M-Pesa,33,43320
+2025-08-06,Mombasa,Beverages,M-Pesa,27,14340
+2025-08-06,Nakuru,Household,Cash,16,7440
+2025-08-07,Nairobi CBD,Groceries,M-Pesa,41,45590
+2025-08-07,Nairobi CBD,Beverages,Cash,47,6140
+2025-08-07,Westlands,Groceries,M-Pesa,23,4860
+2025-08-07,Westlands,Beverages,Cash,24,10110
+2025-08-07,Mombasa,Beverages,M-Pesa,15,13390
+2025-08-07,Mombasa,Household,Card,19,45260
+2025-08-07,Mombasa,Personal care,M-Pesa,22,18020
+2025-08-07,Nakuru,Beverages,M-Pesa,15,10850
+2025-08-07,Nakuru,Personal care,M-Pesa,18,4620
+2025-08-08,Nairobi CBD,Beverages,M-Pesa,55,31080
+2025-08-08,Nairobi CBD,Household,Cash,42,100720
+2025-08-08,Westlands,Groceries,M-Pesa,18,7280
+2025-08-08,Westlands,Personal care,M-Pesa,31,46110
+2025-08-08,Nakuru,Groceries,M-Pesa,24,27940
+2025-08-08,Nakuru,Beverages,M-Pesa,10,3890
+2025-08-09,Nairobi CBD,Personal care,M-Pesa,44,46270
+2025-08-09,Westlands,Groceries,M-Pesa,23,30160
+2025-08-09,Westlands,Beverages,Card,16,2180
+2025-08-09,Westlands,Personal care,M-Pesa,24,30300
+2025-08-09,Mombasa,Household,Card,23,20920
+2025-08-09,Kisumu,Groceries,Card,11,8650
+2025-08-09,Kisumu,Household,M-Pesa,26,32590
+2025-08-09,Kisumu,Personal care,M-Pesa,24,12290
+2025-08-09,Eldoret,Groceries,M-Pesa,12,16960
+2025-08-09,Eldoret,Personal care,M-Pesa,29,40680
+2025-08-10,Westlands,Groceries,M-Pesa,43,20600
+2025-08-10,Eldoret,Groceries,M-Pesa,12,21030
+2025-08-10,Eldoret,Personal care,Cash,11,4760
+2025-08-11,Mombasa,Groceries,Cash,37,32250
+2025-08-11,Mombasa,Beverages,M-Pesa,23,19260
+2025-08-11,Mombasa,Personal care,Cash,14,9460
+2025-08-11,Kisumu,Groceries,M-Pesa,25,24880
+2025-08-11,Kisumu,Beverages,Cash,16,1370
+2025-08-12,Nairobi CBD,Beverages,M-Pesa,37,11210
+2025-08-12,Nairobi CBD,Personal care,M-Pesa,34,18360
+2025-08-12,Eldoret,Groceries,M-Pesa,9,14090
+2025-08-12,Eldoret,Beverages,M-Pesa,10,8360
+2025-08-12,Eldoret,Household,M-Pesa,12,17670
+2025-08-12,Eldoret,Personal care,M-Pesa,9,8940
+2025-08-13,Mombasa,Household,Card,23,13720
+2025-08-13,Mombasa,Personal care,M-Pesa,17,8800
+2025-08-13,Kisumu,Groceries,Card,16,3720
+2025-08-13,Kisumu,Personal care,M-Pesa,15,4180
+2025-08-14,Westlands,Beverages,M-Pesa,24,13990
+2025-08-14,Westlands,Personal care,M-Pesa,16,12170
+2025-08-14,Mombasa,Groceries,M-Pesa,33,47170
+2025-08-14,Kisumu,Beverages,Cash,17,13370
+2025-08-14,Kisumu,Household,M-Pesa,10,24920
+2025-08-14,Kisumu,Personal care,Cash,16,19020
+2025-08-14,Eldoret,Groceries,M-Pesa,15,19810
+2025-08-14,Eldoret,Beverages,Cash,9,1850
+2025-08-14,Eldoret,Household,M-Pesa,17,37140
+2025-08-14,Eldoret,Personal care,Cash,15,20310
+2025-08-15,Nairobi CBD,Groceries,Cash,50,43800
+2025-08-15,Nairobi CBD,Household,M-Pesa,33,58290
+2025-08-15,Mombasa,Household,M-Pesa,17,12210
+2025-08-15,Eldoret,Household,Cash,12,14660
+2025-08-15,Eldoret,Personal care,Card,19,22900
+2025-08-16,Nairobi CBD,Beverages,Cash,34,11780
+2025-08-16,Nairobi CBD,Household,M-Pesa,53,88780
+2025-08-16,Nakuru,Groceries,M-Pesa,12,10160
+2025-08-16,Nakuru,Household,M-Pesa,11,21540
+2025-08-16,Nakuru,Personal care,Card,14,1950
+2025-08-16,Eldoret,Groceries,M-Pesa,18,25010
+2025-08-16,Eldoret,Household,Cash,10,22270
+2025-08-17,Westlands,Beverages,M-Pesa,1,530
+2025-08-17,Kisumu,Personal care,M-Pesa,13,17180
+2025-08-17,Eldoret,Beverages,Card,20,3490
+2025-08-18,Westlands,Groceries,Cash,29,40870
+2025-08-18,Westlands,Household,Card,19,27540
+2025-08-18,Mombasa,Groceries,M-Pesa,20,20630
+2025-08-19,Mombasa,Groceries,Cash,23,22200
+2025-08-19,Mombasa,Personal care,Cash,25,28970
+2025-08-19,Kisumu,Personal care,M-Pesa,19,10530
+2025-08-20,Nairobi CBD,Groceries,M-Pesa,29,18220
+2025-08-20,Nairobi CBD,Beverages,Card,41,28490
+2025-08-20,Nairobi CBD,Personal care,M-Pesa,26,33290
+2025-08-20,Kisumu,Groceries,Cash,22,33060
+2025-08-20,Kisumu,Household,M-Pesa,18,12140
+2025-08-20,Kisumu,Personal care,Card,13,15080
+2025-08-20,Nakuru,Groceries,Cash,13,17000
+2025-08-20,Nakuru,Household,Cash,16,28950
+2025-08-20,Nakuru,Personal care,M-Pesa,15,7080
+2025-08-20,Eldoret,Groceries,M-Pesa,13,6100
+2025-08-20,Eldoret,Personal care,M-Pesa,19,13570
+2025-08-21,Nairobi CBD,Groceries,Cash,49,61350
+2025-08-21,Nairobi CBD,Beverages,M-Pesa,28,18930
+2025-08-21,Nairobi CBD,Personal care,M-Pesa,50,58850
+2025-08-21,Eldoret,Groceries,M-Pesa,17,25550
+2025-08-21,Eldoret,Beverages,Cash,14,5020
+2025-08-22,Westlands,Household,Card,22,13870
+2025-08-22,Mombasa,Groceries,Cash,24,35340
+2025-08-22,Mombasa,Beverages,M-Pesa,30,20890
+2025-08-22,Kisumu,Groceries,M-Pesa,16,5670
+2025-08-22,Kisumu,Beverages,Card,16,8940
+2025-08-22,Nakuru,Groceries,M-Pesa,18,12810
+2025-08-22,Nakuru,Household,M-Pesa,10,16570
+2025-08-23,Mombasa,Beverages,M-Pesa,15,11370
+2025-08-23,Kisumu,Household,M-Pesa,22,49080
+2025-08-25,Nairobi CBD,Groceries,M-Pesa,22,17340
+2025-08-25,Nairobi CBD,Household,Cash,52,100240
+2025-08-25,Kisumu,Personal care,Cash,11,12770
+2025-08-25,Eldoret,Household,M-Pesa,8,11520
+2025-08-25,Eldoret,Personal care,M-Pesa,9,7520
+2025-08-26,Nairobi CBD,Groceries,Cash,11,10790
+2025-08-26,Nairobi CBD,Beverages,M-Pesa,34,11660
+2025-08-26,Nairobi CBD,Personal care,M-Pesa,37,38370
+2025-08-26,Westlands,Groceries,Cash,8,4530
+2025-08-26,Westlands,Household,Cash,41,10090
+2025-08-26,Westlands,Personal care,M-Pesa,33,31670
+2025-08-26,Mombasa,Groceries,M-Pesa,21,17310
+2025-08-26,Mombasa,Personal care,M-Pesa,19,18710
+2025-08-26,Kisumu,Beverages,Card,9,2900
+2025-08-26,Kisumu,Personal care,Cash,13,19740
+2025-08-26,Nakuru,Groceries,Card,12,6820
+2025-08-26,Nakuru,Beverages,Card,12,3320
+2025-08-26,Nakuru,Household,M-Pesa,15,24490
+2025-08-26,Nakuru,Personal care,M-Pesa,7,7630
+2025-08-27,Mombasa,Groceries,M-Pesa,27,15040
+2025-08-27,Mombasa,Beverages,Card,11,5370
+2025-08-27,Mombasa,Household,M-Pesa,14,21630
+2025-08-27,Mombasa,Personal care,M-Pesa,8,930
+2025-08-27,Kisumu,Beverages,M-Pesa,18,3470
+2025-08-27,Nakuru,Groceries,Card,17,26710
+2025-08-27,Nakuru,Beverages,M-Pesa,16,11960
+2025-08-27,Nakuru,Personal care,M-Pesa,13,2610
+2025-08-27,Eldoret,Groceries,M-Pesa,8,3090
+2025-08-27,Eldoret,Beverages,M-Pesa,11,5400
+2025-08-28,Nairobi CBD,Beverages,M-Pesa,45,40330
+2025-08-28,Eldoret,Groceries,Cash,15,11590
+2025-08-28,Eldoret,Beverages,M-Pesa,8,2000
+2025-08-29,Nakuru,Groceries,M-Pesa,15,26310
+2025-08-29,Nakuru,Personal care,M-Pesa,19,11770
+2025-08-30,Nairobi CBD,Groceries,Card,36,47510
+2025-08-30,Nakuru,Groceries,M-Pesa,22,39470
+2025-08-30,Nakuru,Beverages,Card,16,7330
+2025-08-30,Eldoret,Groceries,M-Pesa,9,2410
+2025-08-30,Eldoret,Beverages,M-Pesa,6,3000
+2025-08-30,Eldoret,Household,Cash,8,8950
+2025-08-31,Westlands,Household,Card,27,36160
+2025-08-31,Westlands,Personal care,M-Pesa,33,36980
+2025-08-31,Mombasa,Groceries,M-Pesa,23,31700
+2025-08-31,Kisumu,Groceries,Cash,18,8910
+2025-08-31,Kisumu,Beverages,M-Pesa,25,3550
+2025-08-31,Kisumu,Household,M-Pesa,14,5180
+2025-08-31,Eldoret,Groceries,M-Pesa,11,7020
+2025-09-01,Nairobi CBD,Household,M-Pesa,33,25530
+2025-09-01,Westlands,Groceries,M-Pesa,18,3520
+2025-09-01,Westlands,Beverages,M-Pesa,25,8150
+2025-09-01,Mombasa,Groceries,M-Pesa,26,10640
+2025-09-01,Mombasa,Household,M-Pesa,28,25220
+2025-09-01,Kisumu,Groceries,Card,8,13770
+2025-09-01,Kisumu,Beverages,M-Pesa,9,7250
+2025-09-01,Kisumu,Household,Cash,17,37230
+2025-09-01,Eldoret,Beverages,Card,11,7480
+2025-09-02,Westlands,Beverages,M-Pesa,22,9960
+2025-09-02,Westlands,Household,Card,27,30540
+2025-09-02,Nakuru,Beverages,M-Pesa,10,1890
+2025-09-02,Nakuru,Household,M-Pesa,7,11410
+2025-09-02,Eldoret,Household,M-Pesa,12,26740
+2025-09-03,Kisumu,Household,M-Pesa,12,24640
+2025-09-03,Nakuru,Groceries,M-Pesa,11,1840
+2025-09-03,Nakuru,Beverages,M-Pesa,14,4450
+2025-09-03,Nakuru,Household,M-Pesa,12,17130
+2025-09-03,Nakuru,Personal care,Cash,11,10160
+2025-09-03,Eldoret,Groceries,M-Pesa,13,12720
+2025-09-03,Eldoret,Household,M-Pesa,9,13010
+2025-09-04,Nairobi CBD,Groceries,M-Pesa,41,42410
+2025-09-04,Nairobi CBD,Beverages,Cash,40,7810
+2025-09-04,Nairobi CBD,Household,M-Pesa,10,11860
+2025-09-04,Nairobi CBD,Personal care,M-Pesa,27,5370
+2025-09-04,Kisumu,Beverages,M-Pesa,18,7120
+2025-09-04,Nakuru,Groceries,M-Pesa,15,13390
+2025-09-04,Nakuru,Beverages,M-Pesa,13,10020
+2025-09-04,Nakuru,Household,M-Pesa,17,25440
+2025-09-04,Nakuru,Personal care,Cash,10,9680
+2025-09-05,Nairobi CBD,Groceries,M-Pesa,23,39510
+2025-09-05,Nairobi CBD,Household,M-Pesa,19,8230
+2025-09-05,Nairobi CBD,Personal care,M-Pesa,40,18980
+2025-09-06,Nairobi CBD,Groceries,M-Pesa,36,56910
+2025-09-06,Nairobi CBD,Beverages,M-Pesa,24,11220
+2025-09-06,Westlands,Groceries,M-Pesa,16,7280
+2025-09-06,Westlands,Beverages,Card,34,5370
+2025-09-06,Westlands,Personal care,M-Pesa,31,44740
+2025-09-06,Mombasa,Beverages,M-Pesa,29,19630
+2025-09-06,Mombasa,Household,M-Pesa,17,25650
+2025-09-06,Nakuru,Groceries,Card,17,11530
+2025-09-06,Nakuru,Beverages,M-Pesa,11,2690
+2025-09-06,Nakuru,Household,M-Pesa,17,32260
+2025-09-06,Nakuru,Personal care,M-Pesa,12,10130
+2025-09-07,Kisumu,Household,Cash,12,21340
+2025-09-07,Nakuru,Beverages,Cash,10,6460
+2025-09-07,Eldoret,Beverages,Card,17,2690
+2025-09-08,Nairobi CBD,Groceries,M-Pesa,27,22930
+2025-09-08,Nairobi CBD,Beverages,M-Pesa,24,15610
+2025-09-08,Nairobi CBD,Personal care,M-Pesa,25,11230
+2025-09-08,Mombasa,Groceries,M-Pesa,21,25750
+2025-09-08,Mombasa,Beverages,M-Pesa,4,2550
+2025-09-08,Kisumu,Groceries,M-Pesa,16,15430
+2025-09-08,Kisumu,Beverages,Cash,22,14070
+2025-09-08,Kisumu,Personal care,M-Pesa,24,36530
+2025-09-09,Westlands,Household,M-Pesa,22,36670
+2025-09-09,Mombasa,Beverages,M-Pesa,20,2230
+2025-09-09,Nakuru,Personal care,M-Pesa,13,9190
+2025-09-09,Eldoret,Groceries,Cash,10,3020
+2025-09-09,Eldoret,Beverages,M-Pesa,13,4830
+2025-09-09,Eldoret,Household,M-Pesa,15,22960
+2025-09-09,Eldoret,Personal care,M-Pesa,12,9060
+2025-09-10,Westlands,Beverages,M-Pesa,31,6120
+2025-09-10,Mombasa,Groceries,Cash,18,29110
+2025-09-10,Mombasa,Beverages,Card,16,3860
+2025-09-10,Mombasa,Household,M-Pesa,24,8430
+2025-09-10,Mombasa,Personal care,Cash,18,18110
+2025-09-10,Kisumu,Beverages,M-Pesa,16,11740
+2025-09-10,Kisumu,Household,M-Pesa,13,29160
+2025-09-10,Kisumu,Personal care,Cash,11,8270
+2025-09-10,Nakuru,Beverages,M-Pesa,16,4780
+2025-09-10,Nakuru,Household,M-Pesa,20,25410
+2025-09-10,Eldoret,Personal care,M-Pesa,10,1840
+2025-09-11,Nakuru,Groceries,M-Pesa,12,6470
+2025-09-11,Nakuru,Beverages,M-Pesa,14,1210
+2025-09-11,Nakuru,Household,M-Pesa,15,26760
+2025-09-11,Nakuru,Personal care,M-Pesa,15,8570
+2025-09-11,Eldoret,Groceries,Card,11,10090
+2025-09-11,Eldoret,Beverages,M-Pesa,7,2330
+2025-09-11,Eldoret,Household,Cash,11,24680
+2025-09-12,Mombasa,Groceries,M-Pesa,24,12170
+2025-09-12,Mombasa,Beverages,Cash,16,9590
+2025-09-12,Kisumu,Beverages,M-Pesa,17,8850
+2025-09-12,Kisumu,Personal care,M-Pesa,17,3610
+2025-09-12,Nakuru,Groceries,M-Pesa,7,1040
+2025-09-12,Nakuru,Household,Card,13,23140
+2025-09-12,Nakuru,Personal care,M-Pesa,21,18470
+2025-09-13,Nairobi CBD,Groceries,Cash,45,54770
+2025-09-13,Nairobi CBD,Household,M-Pesa,18,12170
+2025-09-13,Westlands,Groceries,M-Pesa,23,23420
+2025-09-13,Westlands,Household,M-Pesa,40,89920
+2025-09-13,Mombasa,Groceries,Card,25,24230
+2025-09-13,Mombasa,Personal care,M-Pesa,42,10720
+2025-09-14,Westlands,Groceries,M-Pesa,24,5060
+2025-09-14,Westlands,Household,Card,27,22580
+2025-09-14,Westlands,Personal care,Card,31,33830
+2025-09-14,Mombasa,Beverages,M-Pesa,30,2640
+2025-09-14,Kisumu,Groceries,M-Pesa,12,7830
+2025-09-14,Kisumu,Personal care,M-Pesa,14,5670
+2025-09-15,Westlands,Household,M-Pesa,36,88760
+2025-09-15,Westlands,Personal care,M-Pesa,35,40040
+2025-09-15,Nakuru,Beverages,M-Pesa,15,5980
+2025-09-15,Nakuru,Household,M-Pesa,14,28760
+2025-09-15,Eldoret,Groceries,M-Pesa,8,3280
+2025-09-15,Eldoret,Beverages,M-Pesa,16,6590
+2025-09-16,Nairobi CBD,Groceries,M-Pesa,27,32110
+2025-09-16,Nairobi CBD,Household,M-Pesa,37,79720
+2025-09-16,Nairobi CBD,Personal care,Card,22,23180
+2025-09-16,Mombasa,Beverages,Card,16,11520
+2025-09-16,Mombasa,Personal care,M-Pesa,28,34960
+2025-09-16,Nakuru,Groceries,M-Pesa,14,10590
+2025-09-16,Nakuru,Household,M-Pesa,16,38260
+2025-09-16,Nakuru,Personal care,Card,12,13190
+2025-09-16,Eldoret,Groceries,M-Pesa,9,6580
+2025-09-16,Eldoret,Household,Card,6,2650
+2025-09-17,Westlands,Groceries,M-Pesa,38,39240
+2025-09-17,Westlands,Beverages,M-Pesa,21,16820
+2025-09-17,Westlands,Household,Card,27,34650
+2025-09-17,Eldoret,Household,M-Pesa,15,9950
+2025-09-18,Nairobi CBD,Beverages,M-Pesa,37,32660
+2025-09-18,Nairobi CBD,Household,M-Pesa,22,31050
+2025-09-18,Westlands,Household,M-Pesa,24,19230
+2025-09-18,Mombasa,Groceries,M-Pesa,19,30340
+2025-09-18,Mombasa,Personal care,Cash,22,14070
+2025-09-18,Eldoret,Beverages,Cash,8,2640
+2025-09-18,Eldoret,Household,M-Pesa,9,8050
+2025-09-19,Westlands,Groceries,Cash,24,9460
+2025-09-19,Westlands,Household,Card,26,16420
+2025-09-19,Westlands,Personal care,M-Pesa,32,24970
+2025-09-19,Mombasa,Beverages,M-Pesa,17,8470
+2025-09-19,Mombasa,Household,M-Pesa,22,35620
+2025-09-19,Kisumu,Beverages,M-Pesa,10,1950
+2025-09-19,Kisumu,Personal care,Cash,17,24000
+2025-09-20,Nairobi CBD,Beverages,M-Pesa,39,5070
+2025-09-20,Mombasa,Groceries,Cash,20,14730
+2025-09-20,Mombasa,Household,M-Pesa,29,57670
+2025-09-21,Mombasa,Beverages,M-Pesa,17,12310
+2025-09-21,Mombasa,Household,Cash,19,18830
+2025-09-21,Kisumu,Personal care,Cash,13,13210
+2025-09-22,Westlands,Household,M-Pesa,9,3120
+2025-09-22,Kisumu,Beverages,M-Pesa,10,1180
+2025-09-22,Nakuru,Groceries,Cash,16,8870
+2025-09-22,Nakuru,Beverages,M-Pesa,16,4770
+2025-09-22,Nakuru,Household,Card,15,33650
+2025-09-22,Eldoret,Groceries,Card,9,3090
+2025-09-23,Nairobi CBD,Groceries,Cash,27,32090
+2025-09-23,Westlands,Groceries,Cash,24,33250
+2025-09-23,Westlands,Beverages,M-Pesa,18,10370
+2025-09-23,Westlands,Household,M-Pesa,25,9060
+2025-09-23,Westlands,Personal care,Card,25,37120
+2025-09-23,Mombasa,Groceries,M-Pesa,15,7690
+2025-09-23,Nakuru,Beverages,Cash,16,8210
+2025-09-23,Nakuru,Household,M-Pesa,14,11860
+2025-09-23,Nakuru,Personal care,M-Pesa,6,9000
+2025-09-24,Mombasa,Groceries,M-Pesa,20,9080
+2025-09-24,Mombasa,Household,Card,7,11580
+2025-09-24,Mombasa,Personal care,Cash,32,48790
+2025-09-24,Kisumu,Beverages,M-Pesa,15,11760
+2025-09-24,Kisumu,Personal care,Cash,14,5630
+2025-09-25,Nairobi CBD,Beverages,M-Pesa,18,2780
+2025-09-25,Nairobi CBD,Household,M-Pesa,48,110970
+2025-09-25,Westlands,Groceries,Card,8,6280
+2025-09-25,Westlands,Beverages,M-Pesa,27,10070
+2025-09-25,Westlands,Personal care,Cash,9,8230
+2025-09-25,Kisumu,Groceries,M-Pesa,9,8810
+2025-09-25,Kisumu,Beverages,M-Pesa,9,1470
+2025-09-25,Nakuru,Beverages,M-Pesa,11,2630
+2025-09-25,Nakuru,Household,M-Pesa,7,10730
+2025-09-25,Eldoret,Beverages,Cash,8,5140
+2025-09-25,Eldoret,Household,M-Pesa,12,28640
+2025-09-26,Westlands,Groceries,Cash,19,17930
+2025-09-26,Westlands,Beverages,M-Pesa,22,10900
+2025-09-26,Westlands,Household,Cash,22,6540
+2025-09-26,Westlands,Personal care,M-Pesa,23,8990
+2025-09-26,Kisumu,Groceries,M-Pesa,18,9170
+2025-09-26,Kisumu,Household,M-Pesa,15,31550
+2025-09-26,Nakuru,Groceries,Cash,17,17930
+2025-09-26,Nakuru,Beverages,Cash,13,8950
+2025-09-26,Nakuru,Household,M-Pesa,16,4530
+2025-09-27,Nairobi CBD,Household,Cash,25,39570
+2025-09-27,Westlands,Beverages,Cash,27,11910
+2025-09-27,Westlands,Household,M-Pesa,37,58530
+2025-09-27,Westlands,Personal care,Cash,33,30000
+2025-09-27,Kisumu,Beverages,M-Pesa,16,12600
+2025-09-27,Kisumu,Personal care,M-Pesa,5,5340
+2025-09-27,Nakuru,Household,Cash,12,27420
+2025-09-27,Nakuru,Personal care,Cash,16,11160
+2025-09-28,Nairobi CBD,Beverages,M-Pesa,34,14420
+2025-09-28,Nairobi CBD,Household,M-Pesa,26,31420
+2025-09-28,Westlands,Groceries,Cash,12,13390
+2025-09-28,Mombasa,Household,M-Pesa,22,14090
+2025-09-28,Mombasa,Personal care,Cash,15,17630
+2025-09-29,Westlands,Household,Card,33,81700
+2025-09-29,Westlands,Personal care,M-Pesa,17,6480
+2025-09-29,Mombasa,Beverages,M-Pesa,26,14310
+2025-09-29,Mombasa,Household,M-Pesa,26,33770
+2025-09-29,Kisumu,Groceries,M-Pesa,8,8820
+2025-09-29,Kisumu,Personal care,Cash,10,8790
+2025-09-29,Nakuru,Groceries,M-Pesa,15,6480
+2025-09-29,Nakuru,Beverages,Card,9,3730
+2025-09-29,Nakuru,Personal care,M-Pesa,1,350
+2025-09-30,Nairobi CBD,Beverages,Card,25,11840
+2025-09-30,Nairobi CBD,Personal care,M-Pesa,16,11390
+2025-09-30,Mombasa,Groceries,M-Pesa,17,25870
+2025-09-30,Nakuru,Beverages,M-Pesa,14,3430
+2025-09-30,Nakuru,Household,Card,11,2650
+2025-09-30,Nakuru,Personal care,M-Pesa,12,8390
+2025-09-30,Eldoret,Groceries,M-Pesa,10,5230
+2025-09-30,Eldoret,Beverages,Cash,9,7400
+2025-09-30,Eldoret,Personal care,M-Pesa,10,7430
+2025-10-01,Nairobi CBD,Groceries,M-Pesa,27,28880
+2025-10-01,Nairobi CBD,Beverages,M-Pesa,20,7160
+2025-10-01,Nairobi CBD,Personal care,M-Pesa,27,19560
+2025-10-01,Westlands,Groceries,M-Pesa,21,13110
+2025-10-01,Westlands,Beverages,Cash,18,7930
+2025-10-01,Westlands,Household,M-Pesa,21,39320
+2025-10-01,Mombasa,Groceries,Cash,17,23750
+2025-10-01,Mombasa,Personal care,Cash,19,20490
+2025-10-01,Eldoret,Groceries,M-Pesa,14,9960
+2025-10-01,Eldoret,Beverages,M-Pesa,20,6290
+2025-10-01,Eldoret,Personal care,Cash,11,11910
+2025-10-02,Westlands,Groceries,M-Pesa,15,22280
+2025-10-02,Westlands,Beverages,Cash,33,20460
+2025-10-02,Westlands,Personal care,M-Pesa,23,32790
+2025-10-02,Mombasa,Groceries,Card,23,7330
+2025-10-02,Mombasa,Beverages,M-Pesa,16,9720
+2025-10-02,Eldoret,Groceries,Cash,11,17940
+2025-10-02,Eldoret,Beverages,Card,16,1630
+2025-10-02,Eldoret,Household,Card,4,2600
+2025-10-03,Westlands,Groceries,Cash,23,10390
+2025-10-03,Westlands,Beverages,M-Pesa,26,2380
+2025-10-03,Kisumu,Beverages,M-Pesa,16,6620
+2025-10-03,Kisumu,Personal care,M-Pesa,14,11540
+2025-10-03,Nakuru,Household,M-Pesa,16,19520
+2025-10-03,Nakuru,Personal care,Card,15,17170
+2025-10-03,Eldoret,Beverages,M-Pesa,13,3660
+2025-10-03,Eldoret,Personal care,M-Pesa,10,8890
+2025-10-04,Nairobi CBD,Beverages,M-Pesa,32,10970
+2025-10-04,Nairobi CBD,Household,M-Pesa,37,77220
+2025-10-04,Nairobi CBD,Personal care,Cash,28,27860
+2025-10-04,Kisumu,Groceries,Card,18,7830
+2025-10-04,Kisumu,Household,M-Pesa,19,23870
+2025-10-04,Kisumu,Personal care,M-Pesa,15,9870
+2025-10-04,Nakuru,Groceries,M-Pesa,12,6150
+2025-10-04,Nakuru,Household,M-Pesa,19,29920
+2025-10-04,Nakuru,Personal care,M-Pesa,18,18250
+2025-10-05,Nairobi CBD,Beverages,M-Pesa,8,1220
+2025-10-05,Nairobi CBD,Household,M-Pesa,35,27480
+2025-10-05,Kisumu,Household,M-Pesa,26,35690
+2025-10-05,Kisumu,Personal care,M-Pesa,18,15710
+2025-10-05,Nakuru,Beverages,M-Pesa,12,6260
+2025-10-06,Westlands,Beverages,Card,26,13770
+2025-10-06,Westlands,Household,M-Pesa,11,8340
+2025-10-06,Westlands,Personal care,Card,17,17720
+2025-10-06,Mombasa,Groceries,M-Pesa,17,14120
+2025-10-06,Mombasa,Beverages,M-Pesa,17,5700
+2025-10-06,Mombasa,Household,Cash,22,17020
+2025-10-06,Mombasa,Personal care,Cash,28,32840
+2025-10-06,Eldoret,Groceries,M-Pesa,10,7710
+2025-10-06,Eldoret,Beverages,M-Pesa,14,8540
+2025-10-06,Eldoret,Household,Cash,10,16370
+2025-10-07,Nairobi CBD,Groceries,Cash,30,8460
+2025-10-07,Nairobi CBD,Personal care,Cash,31,48590
+2025-10-07,Kisumu,Groceries,Card,11,13730
+2025-10-07,Kisumu,Beverages,M-Pesa,20,9020
+2025-10-07,Kisumu,Household,Card,9,13000
+2025-10-07,Nakuru,Beverages,M-Pesa,12,6610
+2025-10-07,Nakuru,Household,M-Pesa,11,22160
+2025-10-08,Westlands,Groceries,M-Pesa,25,30410
+2025-10-08,Westlands,Beverages,M-Pesa,28,9360
+2025-10-08,Westlands,Household,M-Pesa,26,14110
+2025-10-08,Westlands,Personal care,M-Pesa,27,35310
+2025-10-08,Mombasa,Beverages,Cash,19,15640
+2025-10-08,Kisumu,Groceries,Cash,15,8980
+2025-10-08,Kisumu,Household,M-Pesa,17,11070
+2025-10-09,Westlands,Groceries,M-Pesa,29,33910
+2025-10-09,Westlands,Household,M-Pesa,26,43340
+2025-10-09,Mombasa,Beverages,M-Pesa,9,7360
+2025-10-09,Mombasa,Household,M-Pesa,20,5980
+2025-10-09,Mombasa,Personal care,M-Pesa,29,17720
+2025-10-09,Nakuru,Groceries,Card,13,18900
+2025-10-09,Eldoret,Personal care,Card,15,7040
+2025-10-10,Nairobi CBD,Personal care,M-Pesa,43,61550
+2025-10-10,Nakuru,Personal care,Card,7,3810
+2025-10-10,Eldoret,Beverages,M-Pesa,12,7660
+2025-10-10,Eldoret,Household,Cash,9,21450
+2025-10-10,Eldoret,Personal care,Cash,10,3470
+2025-10-11,Westlands,Groceries,M-Pesa,24,41650
+2025-10-11,Westlands,Household,M-Pesa,26,64630
+2025-10-11,Mombasa,Beverages,M-Pesa,15,6780
+2025-10-11,Kisumu,Groceries,M-Pesa,27,38610
+2025-10-11,Kisumu,Beverages,M-Pesa,16,13950
+2025-10-11,Nakuru,Groceries,Cash,15,4630
+2025-10-11,Nakuru,Personal care,Card,15,16690
+2025-10-11,Eldoret,Beverages,M-Pesa,8,3740
+2025-10-11,Eldoret,Household,Card,15,16900
+2025-10-12,Nairobi CBD,Groceries,M-Pesa,17,5910
+2025-10-12,Nairobi CBD,Beverages,Card,41,13070
+2025-10-12,Nairobi CBD,Personal care,M-Pesa,33,3690
+2025-10-12,Mombasa,Beverages,Card,17,9940
+2025-10-12,Mombasa,Household,M-Pesa,22,15020
+2025-10-12,Kisumu,Household,Cash,17,35500
+2025-10-13,Nairobi CBD,Groceries,Card,17,5550
+2025-10-13,Nairobi CBD,Beverages,M-Pesa,45,15750
+2025-10-13,Nairobi CBD,Household,M-Pesa,41,78860
+2025-10-13,Westlands,Beverages,Cash,34,16940
+2025-10-13,Westlands,Personal care,M-Pesa,29,6130
+2025-10-13,Kisumu,Groceries,M-Pesa,20,14120
+2025-10-13,Eldoret,Beverages,M-Pesa,8,7080
+2025-10-13,Eldoret,Personal care,Card,2,700
+2025-10-14,Nairobi CBD,Groceries,M-Pesa,28,18310
+2025-10-14,Nairobi CBD,Beverages,M-Pesa,34,11610
+2025-10-14,Nairobi CBD,Household,Card,39,26970
+2025-10-14,Nairobi CBD,Personal care,M-Pesa,26,37090
+2025-10-14,Mombasa,Groceries,Cash,21,25930
+2025-10-14,Mombasa,Beverages,M-Pesa,26,12950
+2025-10-14,Mombasa,Household,Cash,13,15810
+2025-10-15,Westlands,Household,M-Pesa,28,5540
+2025-10-15,Mombasa,Beverages,M-Pesa,27,6430
+2025-10-15,Mombasa,Household,M-Pesa,23,42150
+2025-10-15,Nakuru,Beverages,Cash,8,730
+2025-10-15,Nakuru,Personal care,M-Pesa,16,4370
+2025-10-15,Eldoret,Beverages,M-Pesa,11,3340
+2025-10-15,Eldoret,Personal care,Card,11,8460
+2025-10-16,Nairobi CBD,Groceries,M-Pesa,32,29070
+2025-10-16,Westlands,Household,M-Pesa,15,2330
+2025-10-16,Mombasa,Groceries,Cash,16,22240
+2025-10-16,Kisumu,Beverages,M-Pesa,13,1310
+2025-10-16,Kisumu,Household,M-Pesa,23,18750
+2025-10-16,Eldoret,Groceries,M-Pesa,6,3860
+2025-10-16,Eldoret,Beverages,M-Pesa,5,3920
+2025-10-16,Eldoret,Household,M-Pesa,10,9060
+2025-10-16,Eldoret,Personal care,Card,5,5660
+2025-10-17,Westlands,Household,M-Pesa,29,56380
+2025-10-17,Westlands,Personal care,M-Pesa,23,5170
+2025-10-17,Mombasa,Groceries,M-Pesa,20,28250
+2025-10-17,Kisumu,Groceries,Card,25,11880
+2025-10-17,Eldoret,Personal care,M-Pesa,12,14450
+2025-10-18,Mombasa,Groceries,Card,15,12090
+2025-10-18,Mombasa,Personal care,M-Pesa,21,30130
+2025-10-18,Kisumu,Beverages,M-Pesa,10,2960
+2025-10-18,Kisumu,Personal care,M-Pesa,15,5590
+2025-10-18,Eldoret,Groceries,M-Pesa,12,6190
+2025-10-18,Eldoret,Beverages,M-Pesa,14,9770
+2025-10-18,Eldoret,Household,M-Pesa,12,16950
+2025-10-18,Eldoret,Personal care,Card,16,5380
+2025-10-19,Nairobi CBD,Beverages,Card,30,10430
+2025-10-19,Nairobi CBD,Personal care,Cash,27,40860
+2025-10-19,Eldoret,Beverages,Cash,22,2980
+2025-10-19,Eldoret,Household,Cash,21,15680
+2025-10-19,Eldoret,Personal care,Cash,14,2340
+2025-10-21,Nairobi CBD,Groceries,M-Pesa,38,11690
+2025-10-21,Nairobi CBD,Personal care,Cash,26,16640
+2025-10-21,Westlands,Groceries,M-Pesa,16,26330
+2025-10-21,Mombasa,Groceries,M-Pesa,16,22790
+2025-10-21,Mombasa,Personal care,M-Pesa,12,16190
+2025-10-22,Nairobi CBD,Household,Card,35,43750
+2025-10-22,Westlands,Beverages,M-Pesa,28,14530
+2025-10-22,Westlands,Household,M-Pesa,49,56240
+2025-10-22,Westlands,Personal care,M-Pesa,28,34220
+2025-10-22,Nakuru,Beverages,M-Pesa,12,1930
+2025-10-22,Nakuru,Household,M-Pesa,8,4730
+2025-10-22,Nakuru,Personal care,Cash,5,3630
+2025-10-22,Eldoret,Beverages,Card,10,5610
+2025-10-22,Eldoret,Household,M-Pesa,11,23110
+2025-10-23,Nairobi CBD,Groceries,M-Pesa,25,7050
+2025-10-23,Nairobi CBD,Household,M-Pesa,20,23640
+2025-10-23,Westlands,Groceries,Cash,31,32270
+2025-10-23,Westlands,Beverages,Card,23,9060
+2025-10-23,Westlands,Household,M-Pesa,31,8600
+2025-10-23,Westlands,Personal care,M-Pesa,6,9070
+2025-10-23,Kisumu,Beverages,Cash,17,6560
+2025-10-23,Nakuru,Groceries,M-Pesa,13,16170
+2025-10-23,Nakuru,Personal care,M-Pesa,16,4660
+2025-10-23,Eldoret,Groceries,Card,11,17760
+2025-10-23,Eldoret,Beverages,M-Pesa,5,1000
+2025-10-24,Mombasa,Personal care,M-Pesa,16,16070
+2025-10-25,Nairobi CBD,Beverages,Cash,26,10710
+2025-10-25,Nairobi CBD,Household,M-Pesa,35,80250
+2025-10-25,Nairobi CBD,Personal care,Card,45,22690
+2025-10-25,Westlands,Groceries,M-Pesa,21,14090
+2025-10-25,Westlands,Beverages,Card,15,12730
+2025-10-25,Westlands,Personal care,Cash,28,10280
+2025-10-25,Mombasa,Groceries,M-Pesa,30,48830
+2025-10-25,Mombasa,Personal care,M-Pesa,35,38690
+2025-10-25,Kisumu,Groceries,M-Pesa,17,11070
+2025-10-25,Kisumu,Household,M-Pesa,21,33920
+2025-10-25,Nakuru,Beverages,M-Pesa,15,1380
+2025-10-25,Nakuru,Household,Card,16,32440
+2025-10-25,Nakuru,Personal care,M-Pesa,14,13150
+2025-10-25,Eldoret,Household,M-Pesa,16,6310
+2025-10-26,Westlands,Household,M-Pesa,33,30730
+2025-10-26,Westlands,Personal care,M-Pesa,34,8440
+2025-10-26,Nakuru,Groceries,Card,19,23720
+2025-10-26,Nakuru,Beverages,Cash,11,4750
+2025-10-26,Nakuru,Personal care,Cash,14,2460
+2025-10-27,Westlands,Groceries,Cash,24,21340
+2025-10-27,Westlands,Personal care,Card,33,12810
+2025-10-27,Mombasa,Groceries,Cash,12,10570
+2025-10-27,Mombasa,Beverages,M-Pesa,13,7770
+2025-10-27,Mombasa,Household,Cash,23,18550
+2025-10-27,Kisumu,Household,M-Pesa,6,6800
+2025-10-27,Nakuru,Groceries,Cash,13,15450
+2025-10-27,Nakuru,Beverages,M-Pesa,6,610
+2025-10-27,Nakuru,Household,M-Pesa,24,26580
+2025-10-27,Nakuru,Personal care,M-Pesa,12,14790
+2025-10-28,Nairobi CBD,Personal care,M-Pesa,33,11600
+2025-10-28,Mombasa,Groceries,M-Pesa,21,22100
+2025-10-28,Mombasa,Beverages,Card,20,17390
+2025-10-28,Mombasa,Household,M-Pesa,26,12720
+2025-10-28,Mombasa,Personal care,Cash,25,19780
+2025-10-28,Nakuru,Household,M-Pesa,18,43390
+2025-10-29,Westlands,Groceries,M-Pesa,23,14580
+2025-10-29,Mombasa,Beverages,Cash,19,13510
+2025-10-29,Eldoret,Groceries,M-Pesa,11,14440
+2025-10-29,Eldoret,Personal care,Cash,8,2760
+2025-10-30,Nairobi CBD,Groceries,Cash,18,6310
+2025-10-30,Nairobi CBD,Beverages,Card,19,8750
+2025-10-30,Westlands,Groceries,M-Pesa,24,3100
+2025-10-30,Westlands,Beverages,M-Pesa,42,7880
+2025-10-30,Westlands,Personal care,M-Pesa,17,25730
+2025-10-30,Kisumu,Groceries,Card,20,9560
+2025-10-30,Kisumu,Household,Cash,12,11200
+2025-10-31,Nairobi CBD,Beverages,M-Pesa,33,21630
+2025-10-31,Nairobi CBD,Household,M-Pesa,25,5440
+2025-10-31,Nairobi CBD,Personal care,M-Pesa,32,10390
+2025-10-31,Westlands,Household,Cash,18,9590
+2025-10-31,Westlands,Personal care,Card,22,19830
+2025-10-31,Nakuru,Household,M-Pesa,14,30800
+2025-10-31,Nakuru,Personal care,M-Pesa,11,8600
+2025-10-31,Eldoret,Groceries,M-Pesa,9,3030
+2025-10-31,Eldoret,Beverages,M-Pesa,11,3210
+2025-10-31,Eldoret,Personal care,M-Pesa,10,15950
+2025-11-01,Nairobi CBD,Personal care,Cash,38,26650
+2025-11-01,Kisumu,Beverages,M-Pesa,24,2310
+2025-11-01,Kisumu,Household,Card,16,20480
+2025-11-01,Nakuru,Groceries,M-Pesa,10,4250
+2025-11-01,Nakuru,Personal care,Cash,16,21500
+2025-11-02,Nairobi CBD,Groceries,M-Pesa,50,54790
+2025-11-02,Nairobi CBD,Beverages,Card,37,16660
+2025-11-02,Nairobi CBD,Household,M-Pesa,44,59300
+2025-11-02,Nairobi CBD,Personal care,M-Pesa,31,15350
+2025-11-02,Westlands,Groceries,M-Pesa,37,43030
+2025-11-02,Westlands,Beverages,M-Pesa,23,9530
+2025-11-02,Mombasa,Beverages,M-Pesa,28,13160
+2025-11-02,Eldoret,Groceries,Card,6,9910
+2025-11-02,Eldoret,Household,Cash,7,2600
+2025-11-03,Nairobi CBD,Groceries,Card,33,48550
+2025-11-03,Nairobi CBD,Beverages,M-Pesa,26,10430
+2025-11-03,Nairobi CBD,Personal care,M-Pesa,24,26570
+2025-11-03,Westlands,Groceries,M-Pesa,17,24500
+2025-11-03,Westlands,Personal care,M-Pesa,17,22030
+2025-11-03,Eldoret,Groceries,M-Pesa,12,18480
+2025-11-03,Eldoret,Personal care,Cash,1,1380
+2025-11-04,Kisumu,Household,Card,20,9050
+2025-11-05,Nairobi CBD,Groceries,M-Pesa,35,29610
+2025-11-05,Mombasa,Groceries,M-Pesa,17,23020
+2025-11-05,Mombasa,Household,M-Pesa,22,39040
+2025-11-05,Eldoret,Beverages,Cash,8,3890
+2025-11-05,Eldoret,Household,M-Pesa,11,4780
+2025-11-05,Eldoret,Personal care,M-Pesa,2,3090
+2025-11-06,Kisumu,Groceries,Cash,9,9110
+2025-11-06,Kisumu,Beverages,Cash,18,13400
+2025-11-06,Kisumu,Personal care,M-Pesa,13,4180
+2025-11-06,Nakuru,Groceries,M-Pesa,8,2450
+2025-11-06,Eldoret,Groceries,M-Pesa,16,21030
+2025-11-06,Eldoret,Household,M-Pesa,10,12440
+2025-11-06,Eldoret,Personal care,M-Pesa,7,5710
+2025-11-07,Westlands,Groceries,M-Pesa,11,9970
+2025-11-07,Westlands,Personal care,Cash,18,8590
+2025-11-07,Mombasa,Beverages,M-Pesa,27,18580
+2025-11-07,Kisumu,Groceries,M-Pesa,12,9710
+2025-11-07,Kisumu,Beverages,M-Pesa,16,7210
+2025-11-07,Kisumu,Personal care,M-Pesa,16,13430
+2025-11-07,Nakuru,Groceries,M-Pesa,9,9670
+2025-11-07,Nakuru,Beverages,M-Pesa,17,7020
+2025-11-08,Mombasa,Groceries,M-Pesa,27,37010
+2025-11-08,Mombasa,Household,Card,37,13880
+2025-11-08,Mombasa,Personal care,M-Pesa,15,13550
+2025-11-08,Eldoret,Beverages,Card,17,4820
+2025-11-09,Mombasa,Groceries,M-Pesa,9,1120
+2025-11-09,Mombasa,Beverages,Card,24,2630
+2025-11-09,Mombasa,Personal care,M-Pesa,30,43850
+2025-11-09,Nakuru,Groceries,M-Pesa,13,11330
+2025-11-09,Eldoret,Household,Cash,12,4230
+2025-11-10,Nairobi CBD,Beverages,M-Pesa,30,13300
+2025-11-10,Nairobi CBD,Personal care,M-Pesa,21,3150
+2025-11-10,Westlands,Groceries,M-Pesa,15,15820
+2025-11-10,Westlands,Household,Cash,19,32510
+2025-11-10,Kisumu,Groceries,M-Pesa,13,22590
+2025-11-10,Kisumu,Beverages,M-Pesa,10,6340
+2025-11-10,Kisumu,Household,Card,15,9990
+2025-11-10,Kisumu,Personal care,M-Pesa,9,10130
+2025-11-11,Nairobi CBD,Groceries,M-Pesa,17,11200
+2025-11-11,Nairobi CBD,Beverages,M-Pesa,27,7270
+2025-11-11,Nairobi CBD,Household,M-Pesa,20,26120
+2025-11-11,Eldoret,Groceries,M-Pesa,11,4400
+2025-11-11,Eldoret,Beverages,Card,6,2330
+2025-11-11,Eldoret,Household,M-Pesa,6,12690
+2025-11-11,Eldoret,Personal care,M-Pesa,11,11320
+2025-11-12,Westlands,Personal care,M-Pesa,18,3300
+2025-11-12,Mombasa,Beverages,M-Pesa,7,4320
+2025-11-12,Mombasa,Household,M-Pesa,23,24780
+2025-11-12,Mombasa,Personal care,M-Pesa,11,14180
+2025-11-13,Mombasa,Groceries,M-Pesa,26,13740
+2025-11-13,Mombasa,Household,M-Pesa,19,14880
+2025-11-13,Nakuru,Beverages,M-Pesa,9,5630
+2025-11-13,Nakuru,Personal care,M-Pesa,12,7380
+2025-11-14,Westlands,Groceries,M-Pesa,27,19650
+2025-11-14,Westlands,Personal care,M-Pesa,24,14390
+2025-11-14,Nakuru,Household,M-Pesa,13,23220
+2025-11-14,Nakuru,Personal care,M-Pesa,13,19130
+2025-11-14,Eldoret,Groceries,M-Pesa,9,7390
+2025-11-14,Eldoret,Beverages,Card,8,1500
+2025-11-14,Eldoret,Personal care,Cash,8,5790
+2025-11-15,Westlands,Groceries,M-Pesa,36,10800
+2025-11-15,Westlands,Beverages,Card,28,18970
+2025-11-15,Westlands,Personal care,M-Pesa,20,9800
+2025-11-15,Mombasa,Groceries,Card,42,38930
+2025-11-15,Mombasa,Beverages,M-Pesa,10,4100
+2025-11-15,Mombasa,Household,M-Pesa,17,19030
+2025-11-15,Mombasa,Personal care,M-Pesa,25,19040
+2025-11-15,Kisumu,Beverages,M-Pesa,10,6250
+2025-11-15,Kisumu,Personal care,M-Pesa,23,7360
+2025-11-15,Nakuru,Beverages,M-Pesa,11,8800
+2025-11-16,Kisumu,Personal care,M-Pesa,24,11300
+2025-11-17,Nairobi CBD,Beverages,M-Pesa,30,14490
+2025-11-17,Nairobi CBD,Household,Cash,17,39960
+2025-11-17,Westlands,Groceries,Cash,31,46340
+2025-11-17,Westlands,Household,M-Pesa,11,21230
+2025-11-17,Westlands,Personal care,M-Pesa,28,44300
+2025-11-17,Mombasa,Groceries,Cash,15,2150
+2025-11-17,Kisumu,Personal care,M-Pesa,10,14790
+2025-11-17,Nakuru,Groceries,Cash,14,23910
+2025-11-17,Nakuru,Household,M-Pesa,12,27190
+2025-11-17,Nakuru,Personal care,M-Pesa,12,5620
+2025-11-18,Kisumu,Groceries,M-Pesa,11,10400
+2025-11-18,Kisumu,Beverages,Cash,13,3820
+2025-11-18,Nakuru,Groceries,M-Pesa,15,21600
+2025-11-18,Nakuru,Beverages,M-Pesa,9,5880
+2025-11-18,Nakuru,Household,M-Pesa,8,13630
+2025-11-18,Nakuru,Personal care,Cash,13,9860
+2025-11-18,Eldoret,Household,Card,5,6220
+2025-11-19,Westlands,Groceries,Cash,36,30000
+2025-11-19,Westlands,Household,M-Pesa,41,57870
+2025-11-19,Westlands,Personal care,M-Pesa,35,52000
+2025-11-19,Mombasa,Household,Card,17,41040
+2025-11-19,Mombasa,Personal care,M-Pesa,24,28220
+2025-11-19,Kisumu,Groceries,Card,15,4250
+2025-11-19,Kisumu,Household,M-Pesa,15,11340
+2025-11-20,Mombasa,Groceries,M-Pesa,27,39620
+2025-11-20,Kisumu,Beverages,M-Pesa,10,7420
+2025-11-20,Kisumu,Household,Card,23,56730
+2025-11-20,Nakuru,Groceries,Cash,13,2540
+2025-11-20,Nakuru,Personal care,Card,14,14900
+2025-11-20,Eldoret,Groceries,M-Pesa,7,4720
+2025-11-20,Eldoret,Beverages,M-Pesa,18,1480
+2025-11-20,Eldoret,Household,Card,16,33930
+2025-11-20,Eldoret,Personal care,Card,9,11210
+2025-11-21,Nairobi CBD,Groceries,M-Pesa,26,36620
+2025-11-21,Nairobi CBD,Household,M-Pesa,36,18580
+2025-11-21,Eldoret,Beverages,M-Pesa,15,7570
+2025-11-21,Eldoret,Household,M-Pesa,11,10240
+2025-11-22,Mombasa,Groceries,Card,32,25940
+2025-11-22,Mombasa,Personal care,M-Pesa,34,53880
+2025-11-22,Nakuru,Groceries,M-Pesa,13,6840
+2025-11-22,Nakuru,Beverages,Card,14,5850
+2025-11-22,Eldoret,Personal care,M-Pesa,14,8860
+2025-11-23,Mombasa,Groceries,M-Pesa,23,31860
+2025-11-23,Mombasa,Household,M-Pesa,11,10890
+2025-11-23,Kisumu,Groceries,Card,15,4320
+2025-11-23,Kisumu,Beverages,M-Pesa,16,6420
+2025-11-23,Nakuru,Groceries,M-Pesa,15,4240
+2025-11-23,Nakuru,Personal care,M-Pesa,18,25630
+2025-11-23,Eldoret,Groceries,M-Pesa,17,21590
+2025-11-23,Eldoret,Personal care,M-Pesa,2,220
+2025-11-24,Mombasa,Beverages,M-Pesa,19,3010
+2025-11-24,Mombasa,Personal care,M-Pesa,18,22310
+2025-11-24,Kisumu,Groceries,Card,20,24590
+2025-11-24,Kisumu,Beverages,M-Pesa,22,16720
+2025-11-24,Kisumu,Household,Card,12,24930
+2025-11-24,Nakuru,Groceries,Card,7,2340
+2025-11-24,Nakuru,Personal care,M-Pesa,13,15740
+2025-11-24,Eldoret,Household,M-Pesa,10,8200
+2025-11-24,Eldoret,Personal care,Cash,8,1160
+2025-11-25,Nakuru,Groceries,M-Pesa,4,5230
+2025-11-25,Nakuru,Beverages,M-Pesa,13,8350
+2025-11-25,Nakuru,Household,M-Pesa,18,25130
+2025-11-25,Nakuru,Personal care,M-Pesa,13,16890
+2025-11-26,Mombasa,Beverages,M-Pesa,27,2770
+2025-11-26,Nakuru,Groceries,M-Pesa,15,22470
+2025-11-26,Nakuru,Beverages,M-Pesa,16,4250
+2025-11-26,Nakuru,Household,M-Pesa,14,4900
+2025-11-26,Nakuru,Personal care,M-Pesa,10,15050
+2025-11-26,Eldoret,Household,M-Pesa,10,9930
+2025-11-27,Westlands,Groceries,M-Pesa,17,2630
+2025-11-27,Mombasa,Groceries,M-Pesa,35,45590
+2025-11-27,Mombasa,Household,M-Pesa,16,23840
+2025-11-27,Kisumu,Household,M-Pesa,10,24010
+2025-11-27,Eldoret,Groceries,Cash,9,3690
+2025-11-27,Eldoret,Personal care,M-Pesa,12,11310
+2025-11-28,Nairobi CBD,Beverages,M-Pesa,46,26790
+2025-11-28,Nairobi CBD,Personal care,Cash,23,13140
+2025-11-28,Westlands,Groceries,M-Pesa,32,19180
+2025-11-28,Westlands,Personal care,M-Pesa,33,39130
+2025-11-28,Nakuru,Beverages,M-Pesa,18,10200
+2025-11-28,Nakuru,Household,M-Pesa,19,26600
+2025-11-28,Eldoret,Groceries,M-Pesa,18,17390
+2025-11-28,Eldoret,Beverages,M-Pesa,11,7720
+2025-11-28,Eldoret,Household,Card,9,12390
+2025-11-28,Eldoret,Personal care,M-Pesa,11,3640
+2025-11-29,Nairobi CBD,Beverages,Cash,31,3550
+2025-11-29,Nairobi CBD,Household,Card,55,97670
+2025-11-29,Nairobi CBD,Personal care,M-Pesa,49,64190
+2025-11-29,Westlands,Groceries,M-Pesa,22,37560
+2025-11-29,Westlands,Personal care,M-Pesa,10,7280
+2025-11-29,Mombasa,Groceries,M-Pesa,17,23280
+2025-11-30,Westlands,Household,M-Pesa,26,37670
+2025-11-30,Eldoret,Household,M-Pesa,7,4670
+2025-11-30,Eldoret,Personal care,Card,10,13470
+2025-12-01,Nairobi CBD,Groceries,Cash,21,11660
+2025-12-01,Nairobi CBD,Household,M-Pesa,37,73650
+2025-12-01,Nairobi CBD,Personal care,M-Pesa,34,47680
+2025-12-01,Kisumu,Groceries,Cash,22,11570
+2025-12-01,Kisumu,Household,M-Pesa,17,40990
+2025-12-01,Kisumu,Personal care,M-Pesa,10,1720
+2025-12-01,Eldoret,Groceries,M-Pesa,12,17480
+2025-12-02,Westlands,Groceries,M-Pesa,20,35140
+2025-12-02,Westlands,Beverages,M-Pesa,23,12340
+2025-12-02,Westlands,Personal care,M-Pesa,35,39050
+2025-12-02,Mombasa,Groceries,Card,11,6590
+2025-12-02,Kisumu,Groceries,Card,25,37380
+2025-12-02,Kisumu,Household,M-Pesa,15,2370
+2025-12-02,Kisumu,Personal care,M-Pesa,24,16160
+2025-12-02,Nakuru,Household,Cash,12,23950
+2025-12-02,Nakuru,Personal care,Card,20,10900
+2025-12-02,Eldoret,Groceries,M-Pesa,18,29950
+2025-12-02,Eldoret,Beverages,M-Pesa,13,4670
+2025-12-02,Eldoret,Personal care,Cash,11,3670
+2025-12-03,Kisumu,Groceries,Cash,16,8570
+2025-12-03,Kisumu,Beverages,M-Pesa,22,11660
+2025-12-03,Kisumu,Personal care,Cash,21,26780
+2025-12-03,Nakuru,Groceries,M-Pesa,13,17640
+2025-12-03,Nakuru,Household,Cash,18,24020
+2025-12-03,Eldoret,Groceries,Card,15,8570
+2025-12-03,Eldoret,Beverages,M-Pesa,9,7290
+2025-12-04,Westlands,Beverages,Card,33,29480
+2025-12-04,Westlands,Personal care,Cash,25,21420
+2025-12-04,Mombasa,Beverages,M-Pesa,19,17040
+2025-12-04,Nakuru,Beverages,M-Pesa,15,5810
+2025-12-04,Nakuru,Personal care,Cash,16,25240
+2025-12-05,Westlands,Household,M-Pesa,21,8540
+2025-12-05,Westlands,Personal care,M-Pesa,28,37650
+2025-12-05,Mombasa,Beverages,M-Pesa,24,5400
+2025-12-05,Eldoret,Groceries,Cash,14,7420
+2025-12-05,Eldoret,Beverages,M-Pesa,18,2950
+2025-12-06,Nairobi CBD,Groceries,M-Pesa,42,67600
+2025-12-06,Kisumu,Groceries,M-Pesa,18,9880
+2025-12-06,Kisumu,Beverages,Card,29,13310
+2025-12-06,Kisumu,Household,M-Pesa,21,34550
+2025-12-06,Nakuru,Groceries,M-Pesa,13,2780
+2025-12-06,Nakuru,Beverages,M-Pesa,17,2400
+2025-12-07,Nairobi CBD,Groceries,M-Pesa,16,14710
+2025-12-07,Nairobi CBD,Beverages,M-Pesa,20,13170
+2025-12-07,Nairobi CBD,Personal care,Cash,48,42790
+2025-12-07,Nakuru,Beverages,Cash,20,5600
+2025-12-07,Eldoret,Groceries,M-Pesa,14,18240
+2025-12-07,Eldoret,Household,M-Pesa,18,16350
+2025-12-08,Westlands,Groceries,M-Pesa,34,36550
+2025-12-08,Westlands,Personal care,Card,42,4530
+2025-12-08,Kisumu,Beverages,Card,11,2040
+2025-12-08,Kisumu,Household,Card,21,50320
+2025-12-08,Kisumu,Personal care,Card,23,14950
+2025-12-08,Eldoret,Beverages,M-Pesa,14,3180
+2025-12-08,Eldoret,Household,Cash,13,29400
+2025-12-09,Westlands,Beverages,M-Pesa,37,9140
+2025-12-09,Westlands,Household,Card,29,24330
+2025-12-09,Mombasa,Groceries,M-Pesa,33,37760
+2025-12-09,Mombasa,Beverages,Cash,19,5620
+2025-12-09,Mombasa,Personal care,Cash,27,42000
+2025-12-09,Nakuru,Beverages,M-Pesa,21,7460
+2025-12-09,Nakuru,Household,Cash,19,6430
+2025-12-10,Nairobi CBD,Groceries,Cash,41,49730
+2025-12-10,Nairobi CBD,Beverages,M-Pesa,35,9020
+2025-12-10,Nairobi CBD,Personal care,M-Pesa,30,18230
+2025-12-10,Mombasa,Groceries,M-Pesa,22,22240
+2025-12-10,Mombasa,Personal care,M-Pesa,26,7270
+2025-12-10,Nakuru,Beverages,M-Pesa,9,7350
+2025-12-10,Nakuru,Personal care,M-Pesa,22,2470
+2025-12-11,Nairobi CBD,Beverages,Cash,34,8970
+2025-12-11,Nairobi CBD,Personal care,M-Pesa,37,39960
+2025-12-11,Mombasa,Beverages,Cash,24,19450
+2025-12-11,Kisumu,Beverages,M-Pesa,2,1770
+2025-12-11,Kisumu,Household,M-Pesa,26,14560
+2025-12-11,Eldoret,Groceries,Cash,8,5400
+2025-12-11,Eldoret,Beverages,M-Pesa,16,3780
+2025-12-12,Kisumu,Beverages,Card,17,13070
+2025-12-12,Kisumu,Household,Cash,26,49430
+2025-12-12,Kisumu,Personal care,M-Pesa,17,6120
+2025-12-12,Nakuru,Household,M-Pesa,15,31610
+2025-12-12,Eldoret,Groceries,Cash,9,4330
+2025-12-12,Eldoret,Personal care,M-Pesa,21,19310
+2025-12-13,Nairobi CBD,Groceries,Card,56,74210
+2025-12-13,Nairobi CBD,Beverages,Cash,29,10220
+2025-12-13,Mombasa,Groceries,M-Pesa,18,2210
+2025-12-13,Mombasa,Beverages,M-Pesa,38,19150
+2025-12-13,Kisumu,Beverages,M-Pesa,14,2560
+2025-12-13,Kisumu,Household,M-Pesa,19,13230
+2025-12-13,Kisumu,Personal care,Cash,15,9310
+2025-12-13,Nakuru,Beverages,M-Pesa,11,9660
+2025-12-14,Nairobi CBD,Groceries,Card,52,17570
+2025-12-14,Westlands,Beverages,Cash,12,2400
+2025-12-14,Westlands,Household,Card,20,38850
+2025-12-14,Westlands,Personal care,M-Pesa,33,38890
+2025-12-14,Kisumu,Groceries,M-Pesa,26,41430
+2025-12-14,Kisumu,Personal care,M-Pesa,21,29750
+2025-12-14,Nakuru,Household,Cash,11,1800
+2025-12-14,Eldoret,Beverages,Card,4,2800
+2025-12-14,Eldoret,Personal care,Card,15,8470
+2025-12-15,Nairobi CBD,Groceries,Cash,39,7040
+2025-12-15,Nairobi CBD,Beverages,M-Pesa,27,19430
+2025-12-15,Kisumu,Beverages,Cash,12,3390
+2025-12-16,Westlands,Household,M-Pesa,12,18090
+2025-12-16,Kisumu,Groceries,M-Pesa,10,11020
+2025-12-16,Kisumu,Household,Card,25,12720
+2025-12-17,Westlands,Household,M-Pesa,37,35000
+2025-12-17,Westlands,Personal care,M-Pesa,17,9960
+2025-12-17,Mombasa,Groceries,Card,25,29080
+2025-12-17,Mombasa,Household,M-Pesa,21,26590
+2025-12-17,Mombasa,Personal care,Cash,36,5830
+2025-12-17,Nakuru,Household,Cash,13,22960
+2025-12-17,Eldoret,Groceries,M-Pesa,12,2140
+2025-12-17,Eldoret,Beverages,M-Pesa,20,5880
+2025-12-17,Eldoret,Household,Cash,14,27320
+2025-12-18,Nakuru,Household,M-Pesa,13,5100
+2025-12-18,Eldoret,Beverages,M-Pesa,16,6260
+2025-12-18,Eldoret,Household,Card,16,32670
+2025-12-19,Nairobi CBD,Household,M-Pesa,32,54060
+2025-12-19,Westlands,Groceries,Cash,17,10540
+2025-12-19,Westlands,Beverages,Cash,15,11890
+2025-12-19,Mombasa,Beverages,M-Pesa,26,22790
+2025-12-19,Mombasa,Household,M-Pesa,13,2970
+2025-12-19,Kisumu,Beverages,Cash,13,9540
+2025-12-19,Kisumu,Personal care,M-Pesa,14,7670
+2025-12-19,Eldoret,Groceries,Cash,6,3550
+2025-12-19,Eldoret,Household,Cash,17,30250
+2025-12-20,Nairobi CBD,Groceries,Card,50,12820
+2025-12-20,Nairobi CBD,Household,Card,24,23700
+2025-12-20,Westlands,Groceries,M-Pesa,47,81280
+2025-12-20,Westlands,Beverages,M-Pesa,53,14260
+2025-12-20,Westlands,Personal care,Card,52,42720
+2025-12-20,Kisumu,Groceries,Cash,33,19040
+2025-12-20,Kisumu,Beverages,Cash,33,22030
+2025-12-20,Kisumu,Personal care,M-Pesa,23,22860
+2025-12-20,Nakuru,Personal care,M-Pesa,19,23180
+2025-12-21,Mombasa,Household,M-Pesa,23,36240
+2025-12-21,Mombasa,Personal care,Card,30,35470
+2025-12-21,Nakuru,Groceries,Cash,11,8830
+2025-12-21,Nakuru,Beverages,M-Pesa,18,2980
+2025-12-21,Nakuru,Household,Cash,18,29800
+2025-12-22,Nairobi CBD,Groceries,M-Pesa,16,27810
+2025-12-22,Nairobi CBD,Beverages,M-Pesa,60,43000
+2025-12-22,Nairobi CBD,Personal care,M-Pesa,54,43430
+2025-12-22,Westlands,Household,Card,22,12360
+2025-12-22,Westlands,Personal care,M-Pesa,26,4860
+2025-12-22,Kisumu,Groceries,M-Pesa,16,12660
+2025-12-22,Kisumu,Beverages,M-Pesa,21,3310
+2025-12-22,Kisumu,Personal care,M-Pesa,6,1930
+2025-12-22,Nakuru,Groceries,Cash,18,23850
+2025-12-22,Nakuru,Beverages,Cash,19,12000
+2025-12-23,Nairobi CBD,Groceries,M-Pesa,50,50210
+2025-12-23,Nairobi CBD,Beverages,Cash,49,17860
+2025-12-23,Mombasa,Beverages,Card,21,10270
+2025-12-23,Mombasa,Household,M-Pesa,26,49510
+2025-12-23,Mombasa,Personal care,M-Pesa,19,6610
+2025-12-23,Kisumu,Groceries,Cash,13,7590
+2025-12-23,Kisumu,Household,Card,22,33860
+2025-12-23,Eldoret,Beverages,Cash,15,11600
+2025-12-24,Nairobi CBD,Groceries,M-Pesa,37,24400
+2025-12-24,Nairobi CBD,Beverages,M-Pesa,25,9600
+2025-12-24,Nairobi CBD,Household,M-Pesa,39,87460
+2025-12-24,Mombasa,Groceries,Cash,11,16510
+2025-12-24,Mombasa,Personal care,Card,13,11210
+2025-12-24,Kisumu,Groceries,Card,13,4340
+2025-12-24,Kisumu,Beverages,M-Pesa,20,6560
+2025-12-24,Kisumu,Personal care,Cash,21,9480
+2025-12-24,Nakuru,Household,Card,17,16910
+2025-12-24,Nakuru,Personal care,Cash,24,35760
+2025-12-24,Eldoret,Household,M-Pesa,21,51630
+2025-12-25,Westlands,Groceries,Cash,33,37120
+2025-12-25,Westlands,Beverages,M-Pesa,23,7230
+2025-12-25,Westlands,Household,Cash,23,4410
+2025-12-25,Kisumu,Groceries,Cash,17,11590
+2025-12-25,Kisumu,Beverages,Card,16,4750
+2025-12-25,Kisumu,Household,M-Pesa,15,27840
+2025-12-25,Kisumu,Personal care,M-Pesa,24,32260
+2025-12-25,Nakuru,Personal care,Card,21,16560
+2025-12-26,Nairobi CBD,Beverages,M-Pesa,48,17390
+2025-12-26,Nairobi CBD,Household,M-Pesa,12,18580
+2025-12-26,Nairobi CBD,Personal care,M-Pesa,15,17650
+2025-12-26,Kisumu,Groceries,M-Pesa,12,16450
+2025-12-26,Kisumu,Household,Card,21,17080
+2025-12-26,Nakuru,Household,Card,9,4850
+2025-12-26,Nakuru,Personal care,M-Pesa,13,3000
+2025-12-26,Eldoret,Groceries,M-Pesa,13,17930
+2025-12-26,Eldoret,Household,M-Pesa,9,12990
+2025-12-26,Eldoret,Personal care,M-Pesa,11,8140
+2025-12-27,Nairobi CBD,Personal care,M-Pesa,46,36700
+2025-12-27,Westlands,Groceries,Cash,27,14660
+2025-12-27,Westlands,Beverages,M-Pesa,36,22930
+2025-12-27,Westlands,Household,Card,35,85720
+2025-12-27,Westlands,Personal care,M-Pesa,38,33860
+2025-12-27,Mombasa,Groceries,Card,41,44810
+2025-12-27,Mombasa,Beverages,M-Pesa,46,30270
+2025-12-27,Mombasa,Household,Cash,39,83240
+2025-12-27,Mombasa,Personal care,M-Pesa,27,30560
+2025-12-27,Kisumu,Groceries,M-Pesa,21,17920
+2025-12-27,Kisumu,Beverages,Cash,25,3620
+2025-12-27,Kisumu,Household,Cash,15,37010
+2025-12-27,Kisumu,Personal care,M-Pesa,26,33060
+2025-12-27,Nakuru,Groceries,M-Pesa,20,14610
+2025-12-28,Nairobi CBD,Household,Card,53,25940
+2025-12-28,Nairobi CBD,Personal care,M-Pesa,46,26930
+2025-12-28,Mombasa,Beverages,M-Pesa,57,26460
+2025-12-28,Mombasa,Personal care,M-Pesa,31,21670
+2025-12-28,Kisumu,Beverages,M-Pesa,20,6410
+2025-12-28,Kisumu,Household,Card,19,12570
+2025-12-28,Eldoret,Groceries,Card,26,20520
+2025-12-28,Eldoret,Beverages,Card,9,4950
+2025-12-28,Eldoret,Household,M-Pesa,14,29140
+2025-12-28,Eldoret,Personal care,M-Pesa,19,20900
+2025-12-29,Nairobi CBD,Groceries,Cash,19,31900
+2025-12-29,Westlands,Beverages,M-Pesa,41,22050
+2025-12-29,Westlands,Household,Card,31,62970
+2025-12-29,Westlands,Personal care,Card,38,38230
+2025-12-29,Mombasa,Groceries,M-Pesa,16,2030
+2025-12-29,Mombasa,Beverages,M-Pesa,26,22410
+2025-12-29,Kisumu,Groceries,M-Pesa,19,19750
+2025-12-29,Kisumu,Household,M-Pesa,19,13090
+2025-12-29,Eldoret,Household,M-Pesa,10,19790
+2025-12-29,Eldoret,Personal care,M-Pesa,9,5410
+2025-12-30,Kisumu,Household,M-Pesa,16,4430
+2025-12-30,Eldoret,Groceries,M-Pesa,13,15760
+2025-12-30,Eldoret,Household,M-Pesa,19,13970
+2025-12-31,Mombasa,Groceries,Cash,24,2930
+2025-12-31,Mombasa,Household,M-Pesa,29,56890
+2025-12-31,Mombasa,Personal care,M-Pesa,39,15030

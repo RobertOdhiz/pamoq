@@ -1,0 +1,30 @@
+# Production image: Next.js standalone output, ~150 MB, runs `node server.js` as an unprivileged user.
+# Build it on a machine with memory to spare (the build needs 1–2 GB), never on a small server:
+#   docker buildx build --platform linux/amd64 -f apps/web/Dockerfile.prod -t pamoq-web apps/web
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+FROM node:24-alpine AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+# Rewrites to the api are fixed at build time: the api's address inside the compose network
+ENV API_URL_INTERNAL=http://api:8000
+# Where pamoq is served, for link previews and absolute URLs in page metadata
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+RUN addgroup -S pamoq && adduser -S pamoq -G pamoq
+COPY --from=build --chown=pamoq:pamoq /app/.next/standalone ./
+COPY --from=build --chown=pamoq:pamoq /app/.next/static ./.next/static
+COPY --from=build --chown=pamoq:pamoq /app/public ./public
+USER pamoq
+EXPOSE 3000
+CMD ["node", "server.js"]

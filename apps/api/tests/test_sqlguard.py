@@ -69,3 +69,14 @@ def test_fit_chart_corrections():
 def test_unrequested_filters(sql, question, flagged):
     from pamoq.sqlguard import unrequested_filters
     assert unrequested_filters(sql, question) == flagged
+
+
+def test_descending_sorts_put_empty_values_last():
+    out = ok("SELECT region, SUM(revenue) AS t FROM sales GROUP BY 1 ORDER BY t DESC LIMIT 1")
+    assert "DESC NULLS LAST" in out
+
+
+def test_round_on_floats_is_cast_to_numeric():
+    from pamoq import sqlguard as g
+    out = g.check("SELECT ROUND(SUM(revenue), 2) AS r FROM sales", schema="t_x", allowed_tables={"sales"})
+    assert "ROUND(CAST(SUM(revenue) AS DECIMAL), 2)" in out.sql

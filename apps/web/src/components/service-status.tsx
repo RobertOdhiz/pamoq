@@ -8,7 +8,6 @@ type Health = { status: "ok" | "degraded" | "unreachable"; services: Record<stri
 const SERVICES: { key: string; label: string; what: string }[] = [
   { key: "app_db", label: "App database", what: "Accounts and settings" },
   { key: "warehouse", label: "Data warehouse", what: "Where your data lives" },
-  { key: "metabase", label: "Analytics engine", what: "Charts and dashboards" },
   { key: "llm", label: "AI model", what: "Answers your questions" },
 ];
 

@@ -1,0 +1,84 @@
+# Deploy pamoq.com on Ubuntu 24.04 LTS
+
+## First deployment
+
+1. Point the `pamoq.com` A record to the VPS IPv4 address. Add an AAAA record only if the VPS
+   serves traffic over IPv6. Allow inbound TCP 80 and 443 for Caddy and keep SSH open for your
+   deployment account. Caddy acquires and renews the HTTPS certificate. [Caddy HTTPS requirements](https://caddyserver.com/docs/automatic-https#hostname-requirements)
+2. Put the project checkout on a fresh Ubuntu 24.04 LTS VPS. Use the VPS login account that will
+   receive deployments, with sudo access for bootstrap. Allow about 4 GB of RAM or RAM plus swap
+   for the first build, and disk space for images and your data.
+3. On the VPS, copy `.env.prod.example` to `.env.prod`, set its permissions to `0600`, and fill in
+   the production credentials from [INTEGRATIONS.md](../INTEGRATIONS.md). Leave the database
+   password and master key blank for generation. Set `DATA_REGION` to the VPS region.
+
+From the checkout on the VPS, run one command:
+
+```bash
+sudo ./scripts/bootstrap-vps.sh
+```
+
+Bootstrap installs Docker when needed, generates the internal secrets, builds the two images, and
+starts PostgreSQL, the API, the web app, and Caddy. It verifies HTTPS, the sign-in page, Google sign-in
+configuration, and the application and warehouse databases. Persistent data lives in Docker
+volumes. Keep ports 80 and 443 free for Caddy.
+
+Bootstrap uses `/opt/pamoq` and puts the invoking login account in the Docker group so it can apply
+releases over SSH. Docker group access is equivalent to administrator access on the VPS. On a
+rerun, the installed `/opt/pamoq/.env.prod` takes precedence over the checkout copy. [Docker Linux post-install setup](https://docs.docker.com/engine/install/linux-postinstall/)
+
+## Deploy on pushes to main
+
+The workflow runs API lint and the complete API suite against PostgreSQL, plus web lint, type checks,
+and a production build. Pull requests to `main` run verification. After a push to `main` passes
+verification, the workflow builds versioned images on the runner and sends them over SSH. The
+server checks readiness and restores the previous image release if activation fails. Database
+migrations apply at startup and are left in place during image rollback.
+
+After bootstrap succeeds, set up a dedicated SSH key pair for the workflow. Add its public key to
+the VPS deployment user's `~/.ssh/authorized_keys` and verify that the user can run `docker info`
+in a fresh SSH session. The runner needs SSH access to the VPS.
+
+In the GitHub repository under **Settings → Secrets and variables → Actions**, enter:
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `VPS_SSH_HOST` | Variable | SSH login, such as `deploy@pamoq.com`. Setting it enables deployment. |
+| `VPS_SSH_PORT` | Variable | Optional SSH port. Defaults to `22`. |
+| `VPS_PLATFORM` | Variable | Optional image architecture. Defaults to `linux/amd64`. Set `linux/arm64` for an ARM VPS. |
+| `VPS_SSH_PRIVATE_KEY` | Secret | Private key for the dedicated deploy identity. |
+| `VPS_SSH_KNOWN_HOSTS` | Secret | The VPS host-key line for the SSH host and port. Verify its fingerprint against the server before saving it. |
+
+Use the output of `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS to verify the
+host key you put in `VPS_SSH_KNOWN_HOSTS`. For a custom port, the known-hosts entry starts with
+`[host]:port`. Application credentials stay in `/opt/pamoq/.env.prod`. [GitHub Actions secret setup](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+## Apply changes to the VPS env file
+
+After editing `/opt/pamoq/.env.prod`, reapply the current release:
+
+```bash
+/opt/pamoq/current/scripts/activate-release.sh /opt/pamoq/current
+```
+
+The health page reports platform AI availability at `https://pamoq.com/status`. To verify email
+delivery after changing Brevo settings, request an email link from the sign-in page and complete it.
+
+## Logs and backups
+
+```bash
+cd /opt/pamoq
+docker compose --env-file .env.prod --env-file current/images.env \
+  -f current/docker-compose.prod.yml -f current/docker-compose.vps.yml logs --tail=100
+```
+
+Back up `.env.prod` securely together with the PostgreSQL dump. The master key is needed to restore
+encrypted workspace credentials.
+
+```bash
+cd /opt/pamoq
+umask 077
+docker compose --env-file .env.prod --env-file current/images.env \
+  -f current/docker-compose.prod.yml -f current/docker-compose.vps.yml \
+  exec -T postgres pg_dumpall -U pamoq | gzip > "pamoq-$(date +%F).sql.gz"
+```

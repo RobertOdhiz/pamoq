@@ -3,10 +3,6 @@
 set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<-SQL
-  -- Metabase's own application database (its settings, users, saved questions)
-  CREATE ROLE metabase LOGIN PASSWORD '${METABASE_DB_PASSWORD}';
-  CREATE DATABASE metabase OWNER metabase;
-
   -- pamoq's own data: users, tenants, encrypted credentials
   CREATE DATABASE pamoq_app OWNER ${POSTGRES_USER};
 
@@ -14,10 +10,9 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<-SQL
   CREATE DATABASE pamoq_warehouse OWNER ${POSTGRES_USER};
 SQL
 
-# Tenant roles must never be able to connect to pamoq's or Metabase's own databases.
+# Tenant roles must never be able to connect to pamoq's own databases.
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<-SQL
   REVOKE CONNECT ON DATABASE pamoq_app FROM PUBLIC;
-  REVOKE CONNECT ON DATABASE metabase FROM PUBLIC;
   REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
 SQL
 

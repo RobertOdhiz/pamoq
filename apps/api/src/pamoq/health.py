@@ -6,7 +6,7 @@ import httpx
 import psycopg
 
 from pamoq.config import Settings
-from pamoq.metabase import BootstrapState, MetabaseClient
+from pamoq.model_providers import platform_connections
 
 TIMEOUT = 5.0
 
@@ -25,40 +25,38 @@ async def check_postgres(dsn: str) -> dict:
         return result(False, str(e).strip().splitlines()[0])
 
 
-async def check_metabase(client: MetabaseClient, state: BootstrapState) -> dict:
-    if not await client.is_healthy():
-        return result(False, "Starting up (this takes a minute or two on first run)", "starting")
-    if state.status == "configured":
-        return result(True, state.detail)
-    if state.status == "error":
-        return result(False, state.detail, "error")
-    return result(False, state.detail, "starting")
+async def _model_available(base_url: str, key: str, model: str, transport) -> bool:
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as http:
+            response = await http.get(
+                f"{base_url.rstrip('/')}/models",
+                headers={"Authorization": f"Bearer {key}"},
+            )
+        response.raise_for_status()
+        return any(entry["id"] == model for entry in response.json().get("data", []))
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError):
+        return False
 
 
 async def check_llm(s: Settings, transport: httpx.AsyncBaseTransport | None = None) -> dict:
-    """Works for any OpenAI-compatible endpoint (Ollama, OpenRouter)."""
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as http:
-            r = await http.get(
-                f"{s.llm_base_url.rstrip('/')}/models",
-                headers={"Authorization": f"Bearer {s.llm_api_key.get_secret_value()}"},
-            )
-        r.raise_for_status()
-        models = {m["id"] for m in r.json().get("data", [])}
-    except (httpx.HTTPError, ValueError, KeyError) as e:
-        return result(False, f"Cannot reach {s.llm_base_url}: {e.__class__.__name__}")
-    if s.llm_model not in models:
-        return result(False, f"Model '{s.llm_model}' not available. Try: ollama pull {s.llm_model}",
-                      "error")
-    return result(True, f"{s.llm_model} via {s.llm_base_url}")
+    """Check availability without exposing platform provider details."""
+    if s.llm_provider == "hosted":
+        checks = await asyncio.gather(*(
+            _model_available(c.url, c.key, c.model, transport) for c in platform_connections(s)
+        ))
+        ok = any(checks)
+    else:
+        key = s.llm_api_key.get_secret_value()
+        ok = bool(key) and await _model_available(s.llm_base_url, key, s.llm_model, transport)
+    return result(ok, "Platform AI is available and may respond slowly." if ok
+                  else "Platform AI is temporarily unavailable.")
 
 
-async def check_all(s: Settings, mb: MetabaseClient, state: BootstrapState) -> dict:
-    names = ["app_db", "warehouse", "metabase", "llm"]
+async def check_all(s: Settings) -> dict:
+    names = ["app_db", "warehouse", "llm"]
     checks = await asyncio.gather(
         check_postgres(s.app_database_url),
         check_postgres(s.warehouse_database_url),
-        check_metabase(mb, state),
         check_llm(s),
     )
     services = dict(zip(names, checks, strict=True))

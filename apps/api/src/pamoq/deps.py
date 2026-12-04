@@ -6,8 +6,8 @@ from fastapi import Cookie, HTTPException, Request
 from psycopg_pool import AsyncConnectionPool
 
 from pamoq.config import Settings, get_settings
-from pamoq.metabase import MetabaseClient
 from pamoq.security import Vault, hash_token
+from pamoq.sync_queue import SyncQueue
 
 SESSION_COOKIE = "pamoq_session"
 
@@ -17,8 +17,8 @@ class Services:
     settings: Settings
     app_db: AsyncConnectionPool
     warehouse: AsyncConnectionPool
-    metabase: MetabaseClient
     vault: Vault
+    queue: "SyncQueue | None" = None
 
 
 def services(request: Request) -> Services:

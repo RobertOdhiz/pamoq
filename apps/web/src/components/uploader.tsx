@@ -1,42 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type DragEvent } from "react";
-import { api, type ColumnType, type Dataset, type Preview } from "@/lib/api";
-import { Alert, Button, Spinner } from "@/components/ui";
-
-const TYPE_LABELS: Record<ColumnType, string> = {
-  text: "Text",
-  integer: "Whole number",
-  decimal: "Number",
-  boolean: "Yes / No",
-  date: "Date",
-  timestamp: "Date & time",
-};
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { api, type Dataset, type Preview } from "@/lib/api";
+import { DataReview, type ReviewResult } from "@/components/data-review";
+import { Alert, Spinner } from "@/components/ui";
 
 const ACCEPT = ".csv,.tsv,.txt,.xlsx,.xls";
 
-// Step 1: drop a file. Step 2: check the preview and column types. Step 3: create.
-export function Uploader({ big = false }: { big?: boolean }) {
+// Step 1: drop a file. Step 2: review cleaning, columns and types (DataReview). Step 3: create.
+export function Uploader({ big = false, startWithSample = false }: { big?: boolean; startWithSample?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<null | "reading" | "creating">(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [name, setName] = useState("");
-  const [types, setTypes] = useState<ColumnType[]>([]);
+  const [maxMb, setMaxMb] = useState<number | null>(null);
+
+  // This server's upload limit (small servers set a lower one), checked before sending anything
+  useEffect(() => {
+    api<{ max_upload_mb: number }>("/datasets/limits").then((l) => setMaxMb(l.max_upload_mb)).catch(() => {});
+  }, []);
 
   async function upload(file: File) {
     setError(null);
+    if (maxMb && file.size > maxMb * 1024 * 1024) {
+      return setError(`This file is ${(file.size / 2 ** 20).toFixed(0)} MB; the limit here is ${maxMb} MB. Split it, or connect the source directly (Google Sheets, a link or a database).`);
+    }
+    if (file.size === 0) return setError("This file is empty.");
     setBusy("reading");
     const form = new FormData();
     form.append("file", file);
     try {
       const p = await api<Preview>("/datasets/preview", { method: "POST", body: form });
       setPreview(p);
-      setName(p.suggested_name);
-      setTypes(p.columns.map((c) => c.type));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -44,21 +42,46 @@ export function Uploader({ big = false }: { big?: boolean }) {
     }
   }
 
-  async function create() {
+  async function create(review: ReviewResult) {
     if (!preview) return;
     setBusy("creating");
     setError(null);
     try {
       const ds = await api<Dataset>("/datasets", {
         method: "POST",
-        body: JSON.stringify({ upload_id: preview.upload_id, name: name.trim() || preview.suggested_name, types }),
+        body: JSON.stringify({ upload_id: preview.upload_id, ...review }),
       });
+      // This page stays alive after we leave; start clean when someone comes back to add more data
+      setPreview(null);
+      setBusy(null);
       router.push(`/app/datasets/${ds.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
       setBusy(null);
     }
   }
+
+  // No file to hand? A realistic sample lets anyone see pamoq work in a minute
+  async function loadSample() {
+    setError(null);
+    setBusy("reading");
+    try {
+      const res = await fetch("/samples/kenya-branch-sales.csv");
+      const blob = await res.blob();
+      await upload(new File([blob], "Kenya branch sales.csv", { type: "text/csv" }));
+    } catch {
+      setError("Couldn't load the sample. Please try again.");
+      setBusy(null);
+    }
+  }
+
+  // "Sample data" goes straight to the review step: one click fewer
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startWithSample || started.current) return;
+    started.current = true;
+    void loadSample();
+  });
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -68,76 +91,8 @@ export function Uploader({ big = false }: { big?: boolean }) {
   }
 
   if (preview) {
-    return (
-      <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-4 sm:p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Check your data</h2>
-          <p className="text-sm text-muted">
-            We found {preview.row_count.toLocaleString()} rows and {preview.columns.length} columns in{" "}
-            <span className="font-medium text-foreground">{preview.filename}</span>. Fix any column types
-            we guessed wrong, then create your dashboard.
-          </p>
-        </div>
-
-        <label className="flex max-w-md flex-col gap-1.5 text-sm">
-          <span className="font-medium">Name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={100}
-            className="rounded-lg border border-line bg-background px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-          />
-        </label>
-
-        <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-lg sm:border sm:border-line">
-          <table className="w-full min-w-max border-collapse text-sm">
-            <thead>
-              <tr className="bg-background">
-                {preview.columns.map((c, i) => (
-                  <th key={c.name} className="border-b border-line px-3 py-2 text-left align-top font-medium">
-                    <div className="mb-1.5 whitespace-nowrap">{c.label}</div>
-                    <select
-                      aria-label={`Type of ${c.label}`}
-                      value={types[i]}
-                      onChange={(e) => setTypes(types.map((t, j) => (j === i ? (e.target.value as ColumnType) : t)))}
-                      className="rounded-md border border-line bg-surface px-2 py-1 text-xs font-normal"
-                    >
-                      {preview.types.map((t) => (
-                        <option key={t} value={t}>{TYPE_LABELS[t]}</option>
-                      ))}
-                    </select>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {preview.rows.map((row, r) => (
-                <tr key={r} className="border-b border-line last:border-0">
-                  {row.map((v, c) => (
-                    <td key={c} className="max-w-64 truncate px-3 py-2 tabular-nums">
-                      {v === null ? <span className="text-muted">-</span> : String(v)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {preview.row_count > preview.rows.length && (
-          <p className="text-xs text-muted">Showing the first {preview.rows.length} rows.</p>
-        )}
-
-        {error && <Alert>{error}</Alert>}
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={create} disabled={busy !== null}>
-            {busy === "creating" && <Spinner />} Create dashboard
-          </Button>
-          <Button variant="secondary" onClick={() => setPreview(null)} disabled={busy !== null}>
-            Choose another file
-          </Button>
-        </div>
-      </section>
-    );
+    return <DataReview preview={preview} busy={busy === "creating"} error={error}
+      onCreate={create} onCancel={() => { setPreview(null); setError(null); }} />;
   }
 
   return (
@@ -158,7 +113,7 @@ export function Uploader({ big = false }: { big?: boolean }) {
         ) : (
           <>
             <span className="text-base font-medium">Drop a spreadsheet here, or click to choose one</span>
-            <span className="text-sm text-muted">CSV or Excel, up to 50 MB</span>
+            <span className="text-sm text-muted">CSV or Excel{maxMb ? `, up to ${maxMb} MB` : ""}</span>
           </>
         )}
       </button>
@@ -173,6 +128,13 @@ export function Uploader({ big = false }: { big?: boolean }) {
           if (f) upload(f);
         }}
       />
+      <p className="text-center text-sm text-muted">
+        No file to hand?{" "}
+        <button type="button" onClick={loadSample} disabled={busy !== null}
+          className="font-medium text-accent hover:underline disabled:opacity-50">
+          Try it with sample sales data
+        </button>
+      </p>
       {error && <Alert>{error}</Alert>}
     </div>
   );

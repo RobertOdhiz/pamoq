@@ -1,10 +1,8 @@
-"""Passwords, session tokens, secret encryption and Metabase embed signing."""
+"""Passwords, session tokens and secret encryption."""
 
 import hashlib
 import secrets
-import time
 
-import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from cryptography.fernet import Fernet, InvalidToken
@@ -52,13 +50,3 @@ class Vault:
         except InvalidToken as e:
             raise ValueError("Could not decrypt secret: wrong master key or corrupted data") from e
 
-
-def sign_dashboard_embed(secret: str, dashboard_id: int, params: dict | None = None,
-                         ttl_seconds: int = 3600) -> str:
-    """Metabase static embedding token. Only the api knows the secret."""
-    payload = {
-        "resource": {"dashboard": dashboard_id},
-        "params": params or {},
-        "exp": int(time.time()) + ttl_seconds,
-    }
-    return jwt.encode(payload, secret, algorithm="HS256")

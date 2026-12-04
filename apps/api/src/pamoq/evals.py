@@ -15,7 +15,7 @@ import time
 import psycopg
 from psycopg.rows import dict_row
 
-from pamoq import ask
+from pamoq import agents, ask
 from pamoq.config import get_settings
 from pamoq.security import Vault
 
@@ -72,9 +72,9 @@ async def main(email: str, dataset_name: str, only: str | None = None) -> None:
         expected = truth.rows[0][0]
         t0 = time.perf_counter()
         try:
-            out = await ask.ask(s, vault, tenant, [ds], question)
+            out = await agents.answer(s, vault, tenant, [ds], question)
             ok, got, sql = matches(expected, out.result.rows), out.result.rows[:3], out.result.sql
-        except ask.AskFailed:
+        except agents.Failed:
             ok, got, sql = False, "FAILED", ""
         dt = time.perf_counter() - t0
         total_s += dt

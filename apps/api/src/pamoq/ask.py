@@ -16,10 +16,11 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, ModelRetry, NativeOutput, PromptedOutput, RunContext, ToolOutput
+from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from pamoq import sqlguard, tenants
+from pamoq import model_providers, sqlguard, tenants
 from pamoq.config import Settings
 from pamoq.security import Vault
 
@@ -66,15 +67,24 @@ You turn business questions into a single PostgreSQL SELECT query.
 Rules:
 - Use only the tables and columns listed below. Column names are exact; quote nothing unless needed.
 - Give result columns short readable aliases (e.g. total_revenue, month, region).
-- For "over time" questions group by date_trunc('month', <date column>) (or week/day for short
-  ranges) and order by the date.
-- For "top"/"highest" questions, order descending and LIMIT to a sensible number (default 10).
+- For "over time" questions group by date_trunc with the grain shown next to the date column
+  (day, week, month or year) and order by the date.
+- For "top"/"highest" questions, order descending and LIMIT to a sensible number (default 10),
+  and leave out rows where the grouping column is NULL or empty (e.g. WHERE brand IS NOT NULL).
 - Round decimals with ROUND(x::numeric, 2).
 - Do NOT add filters the question doesn't ask for. "Revenue" means all rows unless the user says
   otherwise (e.g. don't exclude returns, cancellations or nulls on your own).
 - For "which X has the highest/lowest" questions, return the X and the value it was ranked by.
+- "Highest/most/top X by amount" means the TOTAL per X (SUM ... GROUP BY X), not the single largest
+  row (MAX), unless the question says "single", "largest order", "biggest sale" or similar.
 - If the question can't be answered from these columns, write the closest useful query and say so
   in the explanation.
+- Columns are annotated [role: name. reason]. Never sum identifier or contact columns (phone
+  numbers, order numbers); group by category columns; prefer columns whose role fits the question.
+  Every column is available, including ones marked ignore, if the question asks for them.
+
+- When several tables are listed, say which dataset each number comes from (e.g. a "dataset"
+  column), and follow the rules about links below the tables exactly.
 
 {tables}
 
@@ -111,15 +121,52 @@ def reader_conninfo(settings: Settings, vault: Vault, tenant: dict, timeout_ms: 
 
 
 async def run_readonly(conninfo: str, query: str) -> Result:
+    """Runs a checked SELECT as the tenant's read-only role inside a READ ONLY transaction that is
+    always rolled back: nothing is ever committed, whatever the query."""
     started = time.perf_counter()
     async with await psycopg.AsyncConnection.connect(conninfo, connect_timeout=5) as conn:
         await conn.set_read_only(True)
-        cur = await conn.execute(query)
-        rows = await cur.fetchall()
-        desc = cur.description or []
+        async with conn.transaction(force_rollback=True):
+            cur = await conn.execute(query)
+            rows = await cur.fetchall()
+            desc = cur.description or []
     return Result(columns=[d.name for d in desc], types=[kind_of(d.type_code) for d in desc],
                   rows=[[json_value(v) for v in r] for r in rows], sql=query,
                   ms=int((time.perf_counter() - started) * 1000))
+
+
+async def run_many_readonly(conninfo: str, queries: list[str]) -> list[Result | str]:
+    """Runs several checked SELECTs on one read-only connection (one dashboard load). Each query
+    gets its own savepoint so one failure doesn't sink the rest; the whole transaction is always
+    rolled back. Returns a Result, or a short error message, per query."""
+    out: list[Result | str] = []
+    async with await psycopg.AsyncConnection.connect(conninfo, connect_timeout=5) as conn:
+        await conn.set_read_only(True)
+        async with conn.transaction(force_rollback=True):
+            for q in queries:
+                started = time.perf_counter()
+                try:
+                    async with conn.transaction():
+                        cur = await conn.execute(q)
+                        rows = await cur.fetchall()
+                        desc = cur.description or []
+                except psycopg.Error as e:
+                    out.append((e.diag.message_primary if e.diag else None) or e.__class__.__name__)
+                    continue
+                out.append(Result(columns=[d.name for d in desc],
+                                  types=[kind_of(d.type_code) for d in desc],
+                                  rows=[[json_value(v) for v in r] for r in rows[:UI_ROWS]], sql=q,
+                                  ms=int((time.perf_counter() - started) * 1000)))
+    return out
+
+
+async def dry_run(conninfo: str, query: str) -> None:
+    """Checks a query against the real tables without running it: EXPLAIN plans the query (catching
+    syntax errors, unknown columns, type mistakes) but never executes it. Always rolled back."""
+    async with await psycopg.AsyncConnection.connect(conninfo, connect_timeout=5) as conn:
+        await conn.set_read_only(True)
+        async with conn.transaction(force_rollback=True):
+            await conn.execute(f"EXPLAIN {query}")
 
 
 async def describe_tables(conninfo: str, schema: str, datasets: list[dict]) -> str:
@@ -127,9 +174,14 @@ async def describe_tables(conninfo: str, schema: str, datasets: list[dict]) -> s
     parts = []
     async with await psycopg.AsyncConnection.connect(conninfo, connect_timeout=5) as conn:
         for ds in datasets:
+            analysis = ds.get("analysis") or {}
+            understood = {a["name"]: a for a in analysis.get("columns", [])}
             lines = [f'Table {ds["table_name"]}  -- "{ds["name"]}", {ds["row_count"] or 0} rows']
+            if analysis.get("summary"):
+                lines.append(f"  -- About this data: {analysis['summary']}")
             t = sql.Identifier(schema, ds["table_name"])
-            for col in ds["columns"]:
+            chosen = set(ds.get("analysis_columns") or [c["name"] for c in ds["columns"]])
+            for col in [c for c in ds["columns"] if c["name"] in chosen]:
                 c = sql.Identifier(col["name"])
                 hint = ""
                 try:
@@ -146,15 +198,38 @@ async def describe_tables(conninfo: str, schema: str, datasets: list[dict]) -> s
                                                  .format(c=c, t=t))
                         lo, hi = await cur.fetchone()
                         hint = f"range: {json_value(lo)} to {json_value(hi)}"
+                        if col["type"] in ("date", "timestamp"):
+                            hint += grain_hint(lo, hi)
                 except psycopg.Error:
                     pass
                 label = f'  -- "{col["label"]}"' if col["label"] != col["name"] else ""
-                lines.append(f"  {col['name']} {col['type']}{label}  {hint}".rstrip())
+                a = understood.get(col["name"])
+                meaning = ""
+                if a and a.get("role"):
+                    # The planner's reading: real meaning, and which columns aren't worth using
+                    meaning = f'  [{a["role"]}: {a.get("display_name") or ""}. {a.get("reason") or ""}]'
+                lines.append(f"  {col['name']} {col['type']}{label}  {hint}{meaning}".rstrip())
             parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
 
-def make_model(settings: Settings) -> OpenAIChatModel:
+def grain_hint(lo, hi) -> str:
+    """Which date_trunc grain gives a readable trend for this date range: months over a 3-week span
+    would collapse everything into one point."""
+    if not lo or not hi:
+        return ""
+    days = (hi - lo).days if hasattr(hi - lo, "days") else 0
+    grain = "day" if days <= 45 else "week" if days <= 180 else "month" if days <= 365 * 3 else "year"
+    return f" (over time: group by date_trunc('{grain}', …))"
+
+
+def make_model(settings: Settings) -> Model:
+    if settings._linked_model is not None:
+        return settings._linked_model.build()
+    if settings.llm_provider == "hosted":
+        return model_providers.platform_model(settings)
+    if settings.llm_provider == "groq" and not settings.llm_api_key.get_secret_value():
+        raise model_providers.unavailable(settings)
     return OpenAIChatModel(settings.llm_model, provider=OpenAIProvider(
         base_url=settings.llm_base_url, api_key=settings.llm_api_key.get_secret_value()))
 

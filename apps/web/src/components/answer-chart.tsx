@@ -11,7 +11,19 @@ import { dateFormatter, formatNumber, humanize, niceTicks } from "@/lib/format";
 const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
 const MAX_BARS = 20;
 
-type Props = { chart: ChartKind; columns: AnswerColumn[]; rows: Cell[][] };
+// x / y: the person's choice of columns (category or date axis, and the numbers to plot)
+type Props = { chart: ChartKind; columns: AnswerColumn[]; rows: Cell[][]; x?: string | null; y?: string[] | null };
+
+/** Keep only the chosen columns, X first, so every chart type reads them the same way. */
+export function pickColumns(columns: AnswerColumn[], rows: Cell[][], x?: string | null, y?: string[] | null) {
+  const xi = x ? columns.findIndex((c) => c.name === x) : -1;
+  const yi = (y ?? []).map((n) => columns.findIndex((c) => c.name === n)).filter((i) => i >= 0);
+  if (xi < 0 && !yi.length) return { columns, rows };
+  const keep = [...(xi >= 0 ? [xi] : columns.map((c, i) => (c.kind !== "number" ? i : -1)).filter((i) => i >= 0).slice(0, 1)),
+    ...(yi.length ? yi : columns.map((c, i) => (c.kind === "number" ? i : -1)).filter((i) => i >= 0))];
+  const uniq = [...new Set(keep)];
+  return { columns: uniq.map((i) => columns[i]), rows: rows.map((r) => uniq.map((i) => r[i])) };
+}
 
 function roles(columns: AnswerColumn[]) {
   const dim = columns.findIndex((c) => c.kind !== "number");
@@ -21,12 +33,15 @@ function roles(columns: AnswerColumn[]) {
   return { dim, measures, date, text };
 }
 
-export function AnswerChart({ chart, columns, rows }: Props) {
+export function AnswerChart({ chart, columns: allColumns, rows: allRows, x, y }: Props) {
+  const { columns, rows } = chart === "table" ? { columns: allColumns, rows: allRows } : pickColumns(allColumns, allRows, x, y);
   if (!rows.length) return <p className="py-6 text-center text-muted">No rows matched.</p>;
   const r = roles(columns);
   if (chart === "number") return <HeroNumber columns={columns} row={rows[0]} />;
   if (chart === "line" && r.date >= 0 && r.measures.length) return <LineChart columns={columns} rows={rows} />;
   if (chart === "pie" && r.dim >= 0 && r.measures.length) return <ShareBar columns={columns} rows={rows} />;
+  const texts = columns.map((c, i) => (c.kind !== "number" ? i : -1)).filter((i) => i >= 0);
+  if (chart === "bar" && texts.length === 2 && r.measures.length) return <GroupedBars columns={columns} rows={rows} dim={texts[0]} series={texts[1]} />;
   if (chart === "bar" && r.dim >= 0 && r.measures.length) return <BarList columns={columns} rows={rows} />;
   return <DataTable columns={columns} rows={rows} />;
 }
@@ -82,6 +97,51 @@ function BarList({ columns, rows }: { columns: AnswerColumn[]; rows: Cell[][] })
       {rows.length > MAX_BARS && (
         <p className="text-xs text-muted">Showing the top {MAX_BARS} of {rows.length}. See the table for all.</p>
       )}
+    </figure>
+  );
+}
+
+// Long format (group, series, value), e.g. revenue by region for two datasets: one thin bar per
+// series inside each group, colours in fixed order, a legend because there's more than one series.
+function GroupedBars({ columns, rows, dim, series }: { columns: AnswerColumn[]; rows: Cell[][]; dim: number; series: number }) {
+  const m = roles(columns).measures[0];
+  const names = [...new Set(rows.map((r) => String(r[series] ?? "(empty)")))].slice(0, 6);
+  const groups = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const g = String(r[dim] ?? "(empty)");
+    if (!groups.has(g)) groups.set(g, new Map());
+    groups.get(g)!.set(String(r[series] ?? "(empty)"), Number(r[m]) || 0);
+  }
+  const shown = [...groups.entries()].slice(0, MAX_BARS);
+  const max = Math.max(...shown.flatMap(([, v]) => [...v.values()].map(Math.abs)), 1);
+  const fmtDim = columns[dim].kind === "date" ? dateFormatter(shown.map(([g]) => g)) : String;
+  return (
+    <figure className="flex flex-col gap-3">
+      <figcaption className="sr-only">{humanize(columns[m].name)} by {humanize(columns[dim].name)} for {names.join(", ")}</figcaption>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted" aria-hidden>
+        {names.map((n, i) => (
+          <li key={n} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES[i] }} />{n}</li>
+        ))}
+      </ul>
+      <ul className="flex flex-col gap-3">
+        {shown.map(([g, vals]) => (
+          <li key={g} tabIndex={0} className="grid grid-cols-[minmax(5rem,10rem)_1fr] items-start gap-3 rounded-md px-1 py-0.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label={`${fmtDim(g)}: ${names.map((n) => `${n} ${formatNumber(vals.get(n) ?? 0)}`).join(", ")}`}>
+            <span className="truncate pt-0.5 text-right text-muted" title={g}>{fmtDim(g)}</span>
+            <span className="flex min-w-0 flex-col gap-[2px]">
+              {names.map((n, i) => {
+                const v = vals.get(n);
+                return (
+                  <span key={n} className="flex min-w-0 items-center gap-2" title={`${n}: ${v == null ? "no data" : formatNumber(v)}`}>
+                    <span className="h-3 shrink-0 rounded-r" style={{ width: `max(2px, calc(${(Math.abs(v ?? 0) / max) * 100}% - 4.5rem))`, background: SERIES[i], opacity: v == null ? 0.25 : 1 }} />
+                    <span className="shrink-0 text-xs tabular-nums text-muted">{v == null ? "–" : formatNumber(v)}</span>
+                  </span>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }
@@ -200,8 +260,18 @@ function LineChart({ columns, rows }: { columns: AnswerColumn[]; rows: Cell[][] 
       )}
       <div ref={ref} className="relative w-full">
         {width > 0 && (
-          <svg width={W} height={H} role="img" aria-label={`${humanize(measure)} over time`}
-            onPointerMove={onMove} onPointerLeave={() => setHover(null)} className="block touch-none">
+          <svg width={W} height={H} role="img" tabIndex={0}
+            aria-label={`${humanize(measure)} over time, ${xs.length} points. Use the left and right arrow keys to read values.`}
+            onPointerMove={onMove} onPointerLeave={() => setHover(null)}
+            onFocus={() => setHover((h) => h ?? xs.length - 1)} onBlur={() => setHover(null)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                setHover((h) => Math.min(xs.length - 1, Math.max(0, (h ?? 0) + (e.key === "ArrowRight" ? 1 : -1))));
+              } else if (e.key === "Home") { e.preventDefault(); setHover(0); }
+              else if (e.key === "End") { e.preventDefault(); setHover(xs.length - 1); }
+            }}
+            className="block touch-none rounded-md">
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} style={{ stroke: t === 0 ? "var(--chart-axis)" : "var(--chart-grid)" }} strokeWidth={1} />
@@ -245,6 +315,12 @@ function LineChart({ columns, rows }: { columns: AnswerColumn[]; rows: Cell[][] 
             )}
           </svg>
         )}
+        <p className="sr-only" aria-live="polite">
+          {hover !== null ? `${fmtX(xs[hover])}: ${series.map((s) => {
+            const p = s.points.find((pt) => pt.x === xs[hover]);
+            return `${p ? formatNumber(p.y) : "no value"} ${single ? humanize(measure) : s.name}`;
+          }).join(", ")}` : ""}
+        </p>
         {hover !== null && (
           <div className="pointer-events-none absolute top-2 z-10 min-w-36 rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-lg"
             style={{ left: Math.min(x(hover) + 12, W - 160) }}>

@@ -1,0 +1,8 @@
+{
+	admin off
+}
+
+pamoq.com {
+	encode zstd gzip
+	reverse_proxy web:3000
+}

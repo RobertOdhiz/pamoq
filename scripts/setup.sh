@@ -28,15 +28,26 @@ fi
 command -v docker >/dev/null || { echo "✗ Docker is required"; exit 1; }
 echo "✓ Docker found"
 
-model=$(grep '^LLM_MODEL=' .env | cut -d= -f2)
-if command -v ollama >/dev/null; then
+provider=${LLM_PROVIDER:-$(sed -n 's/^LLM_PROVIDER=//p' .env)}
+if [[ "$provider" == hosted ]]; then
+  if [[ -z "${GROQ_API_KEY:-}${OPENROUTER_API_KEY:-}${GEMINI_API_KEY:-}" ]] &&
+      ! grep -qE '^(GROQ|OPENROUTER|GEMINI)_API_KEY=.' .env; then
+    echo "! Add at least one platform API key to .env before using hosted analysis"
+  fi
+elif [[ "$provider" == groq ]]; then
+  if [[ -z "${GROQ_API_KEY:-}" ]] && ! grep -q '^GROQ_API_KEY=.' .env; then
+    echo "! Set GROQ_API_KEY in .env before using Groq analysis"
+  fi
+elif command -v ollama >/dev/null; then
+  model=${LLM_MODEL:-$(sed -n 's/^LLM_MODEL=//p' .env)}
+  model=${model:-qwen2.5-coder:7b}
   if ollama list | awk 'NR>1 {print $1}' | grep -qx "$model"; then
     echo "✓ Ollama model $model is available"
   else
     echo "• Pulling Ollama model $model"; ollama pull "$model"
   fi
 else
-  echo "! Ollama not found. Install it from ollama.com, or point LLM_BASE_URL at another provider"
+  echo "! Ollama not found. Install it from ollama.com, or set LLM_PROVIDER=hosted"
 fi
 
 echo

@@ -1,0 +1,138 @@
+name: Verify and deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pamoq-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: API and PostgreSQL integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pamoq
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pamoq -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      TEST_APP_DATABASE_URL: postgresql://pamoq:ci-only@127.0.0.1:5432/pamoq_test_app
+      TEST_WAREHOUSE_URL: postgresql://pamoq:ci-only@127.0.0.1:5432/pamoq_test_warehouse
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.13.8
+          uv sync --frozen
+      - name: Create test databases
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U pamoq pamoq_test_app
+          docker exec "$POSTGRES_CONTAINER" createdb -U pamoq pamoq_test_warehouse
+      - run: uv run --frozen ruff check src tests
+      - run: uv run --frozen pytest -q
+
+  web:
+    name: Web lint, types and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://pamoq.com
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm exec -- tsc --noEmit
+      - name: Check deployment configuration
+        working-directory: .
+        run: |
+          for script in scripts/bootstrap-vps.sh scripts/deploy.sh scripts/activate-release.sh; do
+            bash -n "$script"
+          done
+          POSTGRES_PASSWORD=ci-only PAMOQ_MASTER_KEY=ci-only docker compose             --env-file .env.prod.example             -f docker-compose.prod.yml -f docker-compose.vps.yml config --quiet
+
+  deploy:
+    name: Deploy to pamoq.com
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VPS_SSH_HOST != ''
+    needs: [api, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check this is still the tip of main
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping a superseded release."
+          fi
+      - uses: docker/setup-qemu-action@v3
+        if: steps.revision.outputs.deploy == 'true' && vars.VPS_PLATFORM == 'linux/arm64'
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+        if: steps.revision.outputs.deploy == 'true'
+      - name: Ship and verify release
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          DEPLOY_HOST: ${{ vars.VPS_SSH_HOST }}
+          DEPLOY_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+          DEPLOY_PLATFORM: ${{ vars.VPS_PLATFORM || 'linux/amd64' }}
+          DEPLOY_REVISION: ${{ github.sha }}
+          SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          : "${SSH_PRIVATE_KEY:?Set VPS_SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Set VPS_SSH_KNOWN_HOSTS}"
+          umask 077
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/pamoq_deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          export DEPLOY_IDENTITY="$RUNNER_TEMP/pamoq_deploy_key"
+          export DEPLOY_ATTEMPT="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ./scripts/deploy.sh
+          curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://pamoq.com/login >/dev/null
+          curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://pamoq.com/api/health |
+            python3 -c 'import json, sys; s=json.load(sys.stdin)["services"]; sys.exit(not (s["app_db"]["ok"] and s["warehouse"]["ok"]))'

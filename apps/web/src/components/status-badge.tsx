@@ -9,6 +9,7 @@ const STYLES: Record<DatasetStatus, [string, string]> = {
 };
 
 export function StatusBadge({ status }: { status: DatasetStatus }) {
+  if (status === "ready") return null;  // normal state needs no badge
   const [label, cls] = STYLES[status];
   return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>;
 }

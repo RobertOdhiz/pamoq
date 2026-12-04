@@ -73,6 +73,15 @@ def check(sql: str, *, schema: str, allowed_tables: set[str]) -> CheckedSQL:
             listed = ", ".join(sorted(allowed_tables)) or "none"
             raise UnsafeSQL(f"There is no table called {name}. Available tables: {listed}.")
 
+    # ROUND(x, 2) only exists for numeric in Postgres; models write it on floats all the time
+    for r in list(tree.find_all(exp.Round)):
+        inner = r.this
+        if r.args.get("decimals") is not None and not (isinstance(inner, exp.Cast) and inner.to.is_type("decimal")):
+            r.set("this", exp.Cast(this=inner, to=exp.DataType.build("NUMERIC")))
+    # Empty values never top a ranking: Postgres sorts NULLs first in DESC order by default
+    for o in tree.find_all(exp.Ordered):
+        if o.args.get("desc"):
+            o.set("nulls_first", False)
     limited = f"SELECT * FROM ({tree.sql(dialect='postgres')}) AS answer LIMIT {MAX_ROWS}"
     return CheckedSQL(sql=limited, original=tree.sql(dialect="postgres", pretty=True))
 
@@ -102,3 +111,94 @@ def unrequested_filters(sql: str, question: str) -> list[str]:
             if not (col_words & q) and not (value_words & q):
                 found.append(cond.sql(dialect="postgres"))
     return found
+
+
+JoinKey = frozenset  # frozenset({(table, column), (table, column)})
+
+
+def _aggregated(query: exp.Expression) -> bool:
+    return any(True for _ in query.find_all(exp.Group)) or any(True for _ in query.find_all(exp.AggFunc))
+
+
+def check_joins(sql: str, allowed: set[JoinKey]) -> None:
+    """Raw rows of two different tables may only be joined on a confirmed key link. Joining
+    aggregated results (per-month or per-category totals of each table) is always fine. Stops the
+    model from joining on a column that merely looks related, which silently multiplies rows."""
+    try:
+        tree = sqlglot.parse_one(sql, read="postgres")
+    except ParseError:
+        return  # check() reports parse errors
+    ctes = {c.alias_or_name.lower(): c.this for c in tree.find_all(exp.CTE)}
+
+    for select in tree.find_all(exp.Select):
+        joins = select.args.get("joins") or []
+        if not joins:
+            continue
+        frm = select.args.get("from_") or select.args.get("from")
+        sources = [frm.this] if frm else []
+        sources += [j.this for j in joins]
+        raw: dict[str, str] = {}          # alias → base table, for sources that are raw rows
+        for s in sources:
+            if isinstance(s, exp.Table):
+                name = s.name.lower()
+                if name in ctes:
+                    if not _aggregated(ctes[name]):
+                        raw[s.alias_or_name.lower()] = f"cte:{name}"
+                    continue
+                raw[s.alias_or_name.lower()] = name
+            elif isinstance(s, exp.Subquery) and not _aggregated(s.this):
+                raw[s.alias_or_name.lower()] = f"subquery:{s.alias_or_name.lower()}"
+        if len(set(raw.values())) < 2:
+            continue
+        for j in joins:
+            alias = j.this.alias_or_name.lower()
+            if alias not in raw:
+                continue                  # joining an aggregate: fine
+            on = j.args.get("on")
+            if on is None:
+                raise UnsafeSQL("Every join needs an ON condition using a confirmed link between the tables.")
+            ok = False
+            for eq in on.find_all(exp.EQ):
+                lc, rc = eq.left.find(exp.Column), eq.right.find(exp.Column)
+                if not lc or not rc or not lc.table or not rc.table:
+                    continue
+                lt, rt = raw.get(lc.table.lower()), raw.get(rc.table.lower())
+                if lt and rt and lt != rt and JoinKey({(lt, lc.name), (rt, rc.name)}) in allowed:
+                    ok = True
+            if not ok:
+                raise UnsafeSQL(
+                    "These tables may only be joined row to row on a confirmed link (see the list of links), "
+                    "with both columns written as alias.column. To compare tables without a confirmed link, "
+                    "aggregate each table separately in a CTE (GROUP BY month or category) and join the totals.")
+
+
+# On someone's own database, a function call could be anything they or an extension defined (one
+# that writes, sleeps or opens connections). Only these built-ins are allowed in live queries.
+LIVE_FUNCTIONS = (
+    exp.Count, exp.Sum, exp.Avg, exp.Min, exp.Max, exp.Stddev, exp.StddevPop, exp.StddevSamp,
+    exp.Variance, exp.Median, exp.ApproxDistinct, exp.CountIf,
+    exp.Cast, exp.TryCast, exp.Coalesce, exp.Nullif, exp.If, exp.Case, exp.Greatest, exp.Least,
+    exp.DateTrunc, exp.TimestampTrunc, exp.Extract, exp.TimeToStr, exp.CurrentDate, exp.CurrentTimestamp,
+    exp.DateAdd, exp.DateSub, exp.DateDiff, exp.TsOrDsAdd,
+    exp.Round, exp.Abs, exp.Ceil, exp.Floor, exp.Sqrt, exp.Pow, exp.Ln, exp.Log, exp.Exp,
+    exp.Lower, exp.Upper, exp.Length, exp.Trim, exp.Concat, exp.ConcatWs, exp.Substring, exp.Left,
+    exp.Right, exp.StrPosition, exp.Initcap, exp.SplitPart,
+    exp.RowNumber, exp.Rank, exp.DenseRank, exp.Lag, exp.Lead, exp.FirstValue, exp.LastValue, exp.Window,
+)
+LIVE_ANONYMOUS = {"now", "date_part", "to_char", "replace", "position"}
+
+
+def check_live_functions(sql: str) -> None:
+    try:
+        tree = sqlglot.parse_one(sql, read="postgres")
+    except ParseError as e:
+        raise UnsafeSQL(f"The query is not valid PostgreSQL: {str(e).splitlines()[0]}") from None
+    for node in tree.walk():
+        if isinstance(node, exp.Anonymous):
+            if node.name.lower() not in LIVE_ANONYMOUS:
+                raise UnsafeSQL(f"The function {node.name}() can't be used on a live database; use standard "
+                                "functions like COUNT, SUM, AVG, date_trunc, COALESCE, ROUND.")
+        elif (isinstance(node, exp.Func) and not isinstance(node, LIVE_FUNCTIONS)
+              and not isinstance(node, (exp.Connector, exp.Binary, exp.Unary, exp.Predicate))):
+            raise UnsafeSQL(f"The function {node.sql_name().lower()}() can't be used on a live database; use "
+                            "standard functions like COUNT, SUM, AVG, date_trunc, COALESCE, ROUND.")

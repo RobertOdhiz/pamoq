@@ -1,0 +1,171 @@
+# Production on a small server (tested for 2 GB RAM / 1 vCPU, sharing the machine with other services).
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+# Images are built elsewhere (the web build needs 1–2 GB) and loaded onto the server; see docs/DEPLOY.md.
+# Memory budget, steady state: postgres ~120 MB, api ~250 MB, web ~80 MB. The limits below are ceilings
+# that stop one service from starving the rest of the machine (or your mail server).
+# Nothing listens publicly: put the server's existing reverse proxy (nginx, Caddy) in front of 127.0.0.1:3000.
+name: pamoq
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # logs can't fill the disk
+
+x-api-env: &api-env
+    APP_DATABASE_URL: postgresql://pamoq:${POSTGRES_PASSWORD}@postgres:5432/pamoq_app
+    WAREHOUSE_DATABASE_URL: postgresql://pamoq:${POSTGRES_PASSWORD}@postgres:5432/pamoq_warehouse
+    MASTER_KEY: ${PAMOQ_MASTER_KEY:?set PAMOQ_MASTER_KEY in .env.prod}
+    UPLOADS_DIR: /data/uploads
+    DLT_DIR: /data/dlt
+    # A hosted model: a 1-CPU server can't run one itself
+    LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+    GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/auto}
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    PLATFORM_MODEL_ORDER: ${PLATFORM_MODEL_ORDER:-["groq","openrouter","gemini"]}
+    LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+    LLM_MODEL: ${LLM_MODEL:-qwen2.5-coder:7b}
+    LLM_API_KEY: ${LLM_API_KEY:-ollama}
+    LLM_OUTPUT_MODE: ${LLM_OUTPUT_MODE:-tool}
+    LLM_SEES_RESULTS: ${LLM_SEES_RESULTS:-true}
+    GOOGLE_SERVICE_ACCOUNT: ${GOOGLE_SERVICE_ACCOUNT:-}
+    DATA_REGION: ${DATA_REGION:-}
+    DB_ALLOW_PRIVATE_HOSTS: ${DB_ALLOW_PRIVATE_HOSTS:-false}
+    REPLICA_MAX_MB: ${REPLICA_MAX_MB:-1024}
+    REPLICA_MAX_ROWS: ${REPLICA_MAX_ROWS:-5000000}
+    # Reading and cleaning a file takes ~30x its size in memory for a moment: 20 MB peaks near 600 MB
+    MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+    PROCESSING_CONCURRENCY: "1"           # one upload processed at a time: keeps the memory peak single
+    BREVO_API_KEY: ${BREVO_API_KEY:-}
+    BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+    LEGACY_PASSWORD_AUTH: "false"
+    PUBLIC_URL: ${PAMOQ_URL}
+    # Optional "Continue with Google" (redirect URI: ${PAMOQ_URL}/api/v1/auth/google/callback)
+    GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+    GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+    # Small server: few connections, at most two syncs at a time, one per workspace
+    DB_POOL_SIZE: ${DB_POOL_SIZE:-4}
+    SYNC_WORKERS_MIN: "1"
+    SYNC_WORKERS_MAX: ${SYNC_WORKERS_MAX:-2}
+    SYNC_PER_TENANT: "1"
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}     # false only for a local test over plain http
+    WEB_ORIGINS: '["${PAMOQ_URL:?set PAMOQ_URL in .env.prod, e.g. https://pamoq.example.com}"]'
+    PYDANTIC_AI_NO_BANNER: "1"
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pamoq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: postgres
+    # Sized for ~256 MB: small shared buffers, no parallel workers or JIT (one CPU), few connections
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - min_wal_size=64MB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - jit=off
+      - -c
+      - max_worker_processes=4
+      - -c
+      - max_parallel_workers=0
+      - -c
+      - max_parallel_workers_per_gather=0
+      - -c
+      - autovacuum_max_workers=2
+      - -c
+      - temp_file_limit=2GB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    shm_size: 128mb
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pamoq -d pamoq_warehouse"]
+      interval: 10s
+      retries: 30
+    logging: *logging
+
+  api:
+    image: ${PAMOQ_API_IMAGE:-pamoq-api:latest}
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      # "worker": syncs run in the separate worker service below (docker compose --profile worker)
+      SYNC_RUNNER: ${SYNC_RUNNER:-api}
+    volumes:
+      - uploads:/data/uploads
+      - dlt:/data/dlt
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 640m
+    # Light check (not /health, which also asks the AI model): is the api answering at all?
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging: *logging
+
+  web:
+    image: ${PAMOQ_WEB_IMAGE:-pamoq-web:latest}
+    restart: unless-stopped
+    environment:
+      API_URL_INTERNAL: http://api:8000     # server-side routes; rewrites have it baked in at build time
+      # Caps the JavaScript heap so Node collects garbage early instead of growing
+      NODE_OPTIONS: --max-old-space-size=160
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["127.0.0.1:${PAMOQ_PORT:-3000}:3000"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # Optional: run syncs in their own process (several api instances, or long syncs kept away from web
+  # requests). Start with `docker compose --profile worker up -d` and set SYNC_RUNNER=worker.
+  worker:
+    profiles: ["worker"]
+    image: ${PAMOQ_API_IMAGE:-pamoq-api:latest}
+    restart: unless-stopped
+    command: ["python", "-m", "pamoq.worker"]
+    environment:
+      <<: *api-env
+      SYNC_RUNNER: worker
+    volumes:
+      - uploads:/data/uploads
+      - dlt:/data/dlt
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 640m
+    logging: *logging
+
+volumes:
+  pgdata:
+  uploads:
+  dlt:

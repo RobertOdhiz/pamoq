@@ -1,15 +1,28 @@
 "use client";
 
+import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
+import { SqlEditor } from "@/components/sql-editor";
+import { ChartControls } from "@/components/chart-controls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type Answer } from "@/lib/api";
+import { api, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
+import { Feedback } from "@/components/feedback";
 import { Alert, Button, Spinner } from "@/components/ui";
 
-const THINKING = ["Reading your columns…", "Writing a query…", "Checking the answer…", "Almost there…"];
+const THINKING = ["Writing a query…", "Checking it safely…", "Dry-running it…", "Reviewing the logic…", "Verifying the result…", "Preparing the chart…"];
 
-export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned: () => void }) {
+// One dataset (datasetId) or the whole workspace (no datasetId: questions may span datasets)
+export function AskPanel({ datasetId, table, onPinned, label = "Ask a question about this data", placeholder, starters = [] }: {
+  datasetId?: string; table?: string; onPinned: () => void; label?: string; placeholder?: string; starters?: string[];
+}) {
+  // Ask in words, or write SQL yourself; remembered per browser
+  const [mode, setModeState] = useState<"words" | "sql">(() => {
+    try { return (localStorage.getItem("pamoq.askMode") as "words" | "sql") || "words"; } catch { return "words"; }
+  });
+  const setMode = (m: "words" | "sql") => { setModeState(m); try { localStorage.setItem("pamoq.askMode", m); } catch { /* private mode */ } };
+  const base = datasetId ? `/datasets/${datasetId}` : "/across";
   const [question, setQuestion] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>(starters);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [history, setHistory] = useState<Answer[]>([]);
   const [busy, setBusy] = useState(false);
@@ -18,9 +31,9 @@ export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned:
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api<string[]>(`/datasets/${datasetId}/suggestions`).then(setSuggestions).catch(() => {});
-    api<Answer[]>(`/datasets/${datasetId}/questions`).then(setHistory).catch(() => {});
-  }, [datasetId]);
+    if (datasetId) api<string[]>(`/datasets/${datasetId}/suggestions`).then(setSuggestions).catch(() => {});
+    api<Answer[]>(`${base}/questions`).then(setHistory).catch(() => {});
+  }, [datasetId, base]);
 
   useEffect(() => {
     if (!busy) return;
@@ -36,12 +49,21 @@ export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned:
     setBusy(true);
     setError(null);
     try {
-      const a = await api<Answer>(`/datasets/${datasetId}/ask`, {
+      const a = await api<Answer | DashboardChange>(`${base}/ask`, {
         method: "POST",
         body: JSON.stringify({ question: text }),
       });
-      setAnswers((prev) => [a, ...prev]);
-      setHistory((prev) => [a, ...prev.filter((h) => h.id !== a.id)]);
+      if ("kind" in a && a.kind === "dashboard") {
+        // A request to change the dashboard: show what changed (with Undo) and redraw it now
+        setChanges((prev) => [{ ...a, key: `${Date.now()}`, request: text }, ...prev]);
+        if (a.added.length) setHistory((prev) => [...a.added, ...prev]);
+        onPinned();
+      } else {
+        const ans = a as Answer & { pinned_now?: boolean };
+        setAnswers((prev) => [ans, ...prev]);
+        setHistory((prev) => [ans, ...prev.filter((h) => h.id !== ans.id)]);
+        if (ans.pinned_now) onPinned();
+      }
       setQuestion("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -66,26 +88,68 @@ export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned:
     ask(question);
   }
 
-  function markPinned(id: string) {
-    const upd = (list: Answer[]) => list.map((a) => (a.id === id ? { ...a, pinned: true } : a));
+  function markPinned(id: string, pinned: boolean) {
+    const upd = (list: Answer[]) => list.map((a) => (a.id === id ? { ...a, pinned } : a));
     setAnswers(upd);
     setHistory(upd);
     onPinned();
   }
 
   const earlier = history.filter((h) => !answers.some((a) => a.id === h.id)).slice(0, 6);
+  const [changes, setChanges] = useState<(DashboardChange & { key: string; request: string; undone?: boolean })[]>([]);
+  const layoutUrl = datasetId ? `/datasets/${datasetId}/layout` : "/across/layout";
+
+  async function undo(key: string) {
+    const c = changes.find((x) => x.key === key);
+    if (!c) return;
+    await Promise.all([
+      api(layoutUrl, { method: "PUT", body: JSON.stringify(c.previous_layout) }),
+      ...c.added.map((a) => api(`/questions/${a.id}/pin`, { method: "DELETE" })),
+    ]).catch(() => {});
+    setChanges((list) => list.map((x) => (x.key === key ? { ...x, undone: true } : x)));
+    onPinned();
+  }
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  async function forget(id: string) {
+    setHistory((list) => list.filter((h) => h.id !== id));
+    await api(`/questions/${id}`, { method: "DELETE" }).catch(() => {});
+  }
+
+  async function clearHistory() {
+    setConfirmClear(false);
+    try {
+      await api(`${base}/questions`, { method: "DELETE" });
+      setHistory((list) => list.filter((h) => h.pinned));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't clear the history");
+    }
+  }
 
   return (
     <section className="flex flex-col gap-4" aria-label="Ask a question">
+      <div role="radiogroup" aria-label="How to ask" className="-mb-2 flex w-fit rounded-lg border border-line p-0.5 text-sm">
+        {([["words", "Ask in words"], ["sql", "Write SQL"]] as const).map(([m, text]) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1 ${mode === m ? "bg-surface font-medium shadow-sm" : "text-muted hover:text-foreground"}`}>
+            {m === "sql" ? <Code2 className="h-3.5 w-3.5" aria-hidden /> : <MessageSquare className="h-3.5 w-3.5" aria-hidden />} {text}
+          </button>
+        ))}
+      </div>
+      {mode === "sql" ? (
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <SqlEditor datasetId={datasetId} table={table} onResult={(a) => { setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
+        </div>
+      ) : (
       <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-        <label htmlFor="ask" className="font-medium">Ask a question about this data</label>
+        <label htmlFor="ask" className="font-medium">{label}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="ask"
             ref={input}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="e.g. Which region sold the most last quarter?"
+            placeholder={placeholder ?? "e.g. Which region sold the most last quarter?"}
             maxLength={500}
             disabled={busy}
             className="min-w-0 flex-1 rounded-lg border border-line bg-background px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
@@ -106,19 +170,67 @@ export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned:
           </div>
         )}
         {error && <Alert>{error}</Alert>}
+        <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Add to dashboard</span>.</p>
       </form>
+      )}
 
-      {answers.map((a) => <AnswerCard key={a.id} answer={a} onPinned={() => markPinned(a.id)} />)}
+      {changes.map((c) => (
+        <div key={c.key} role="status" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex items-start gap-2">
+              <LayoutDashboard className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+              <span className="flex flex-col gap-1">
+                <span className="text-muted">“{c.request}”</span>
+                <ul className="flex flex-col gap-0.5">{c.done.map((d, i) => <li key={i} className={c.undone ? "line-through text-muted" : ""}>{d}</li>)}</ul>
+              </span>
+            </span>
+            <span className="flex shrink-0 gap-2">
+              {!c.undone && (c.added.length > 0 || c.done.some((d) => /^(Removed|Brought|Changed|Made|Moved|Added)/.test(d))) && (
+                <button type="button" onClick={() => undo(c.key)} className="flex items-center gap-1 font-medium text-accent hover:underline">
+                  <Undo2 className="h-4 w-4" aria-hidden /> Undo
+                </button>
+              )}
+              {c.undone && <span className="text-muted">Undone</span>}
+              <button type="button" onClick={() => setChanges((list) => list.filter((x) => x.key !== c.key))} aria-label="Dismiss" className="text-muted hover:text-foreground">
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </span>
+          </div>
+        </div>
+      ))}
+      {answers.length > 0 && (
+        <div className="-mb-2 flex justify-end">
+          <button type="button" onClick={() => setAnswers([])} className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
+            <X className="h-4 w-4" aria-hidden /> Clear {answers.length === 1 ? "answer" : "answers"}
+          </button>
+        </div>
+      )}
+      {answers.map((a) => <AnswerCard key={a.id} answer={a} onPinned={(p) => markPinned(a.id, p)} />)}
 
       {earlier.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-muted">Earlier questions</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-muted">Earlier questions</h3>
+            {confirmClear ? (
+              <span className="flex items-center gap-2 text-sm">
+                <span className="text-muted">Clear all earlier questions? Pinned answers stay.</span>
+                <button type="button" onClick={clearHistory} className="font-medium text-bad hover:underline">Clear</button>
+                <button type="button" onClick={() => setConfirmClear(false)} className="text-muted hover:text-foreground">Keep</button>
+              </span>
+            ) : (
+              <button type="button" onClick={() => setConfirmClear(true)} className="text-sm text-muted hover:text-foreground">Clear history</button>
+            )}
+          </div>
           <ul className="flex flex-wrap gap-2">
             {earlier.map((h) => (
-              <li key={h.id}>
-                <button type="button" onClick={() => reopen(h)}
-                  className="rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-sm hover:border-accent/60">
+              <li key={h.id} className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface hover:border-accent/60">
+                <button type="button" onClick={() => reopen(h)} className="px-3 py-1.5 text-left text-sm">
                   {h.question}
+                </button>
+                <button type="button" onClick={() => forget(h.id)} aria-label={`Remove “${h.question}” from history${h.pinned ? " and the dashboard" : ""}`}
+                  title={h.pinned ? "Also removes it from the dashboard" : "Remove from history"}
+                  className="border-l border-line px-2 text-muted hover:text-foreground">
+                  <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>
             ))}
@@ -129,21 +241,35 @@ export function AskPanel({ datasetId, onPinned }: { datasetId: string; onPinned:
   );
 }
 
-function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: () => void }) {
+// onPinned(true) when the answer was added to the dashboard, onPinned(false) when it was taken off
+export function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: (pinned: boolean) => void }) {
   const [view, setView] = useState<"chart" | "table">(answer.chart === "table" ? "table" : "chart");
+  // The person's chart: type, axis and numbers. Saved with the answer, so a pinned chart keeps it.
+  const [cv, setCv] = useState<ChartView & { chart: ChartKind }>({
+    chart: answer.view?.chart ?? answer.chart, x: answer.view?.x ?? null, y: answer.view?.y ?? null });
+  const [customise, setCustomise] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function changeView(v: ChartView & { chart: ChartKind }) {
+    setCv(v);
+    if (v.chart === "table") setView("table"); else setView("chart");
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      api(`/questions/${answer.id}/view`, { method: "PUT", body: JSON.stringify(v) }).catch(() => {});
+    }, 500);
+  }
   const [showHow, setShowHow] = useState(false);
   const [pinning, setPinning] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const rows = answer.rows ?? [];
 
-  async function pin() {
+  async function pin(on: boolean) {
     setPinning(true);
     setPinError(null);
     try {
-      await api(`/questions/${answer.id}/pin`, { method: "POST" });
-      onPinned();
+      await api(`/questions/${answer.id}/pin`, { method: on ? "POST" : "DELETE" });
+      onPinned(on);
     } catch (e) {
-      setPinError(e instanceof Error ? e.message : "Could not pin");
+      setPinError(e instanceof Error ? e.message : on ? "Couldn't add it to the dashboard" : "Couldn't take it off the dashboard");
     } finally {
       setPinning(false);
     }
@@ -156,10 +282,26 @@ function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: () => void
         <h3 className="text-lg font-semibold leading-snug">{answer.summary}</h3>
       </header>
 
+      {answer.note && (
+        <p className="flex items-start gap-2 rounded-lg border border-line bg-background px-3 py-2 text-sm">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden /> {answer.note}
+        </p>
+      )}
+      {answer.warning && <Alert tone="warn">Not fully verified: {answer.warning}</Alert>}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium">{answer.title}</p>
-          {answer.chart !== "table" && rows.length > 0 && (
+          <div className="flex min-w-0 flex-col">
+            <p className="text-sm font-medium">{answer.title}</p>
+            {answer.subtitle && <p className="text-xs text-muted">{answer.subtitle}</p>}
+          </div>
+          <span className="flex shrink-0 items-center gap-2">
+          {rows.length > 0 && (
+            <button type="button" onClick={() => setCustomise((c) => !c)} aria-expanded={customise}
+              className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${customise ? "bg-background font-medium" : "text-muted hover:text-foreground"}`}>
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> Customise
+            </button>
+          )}
+          {cv.chart !== "table" && rows.length > 0 && (
             <div className="flex rounded-lg border border-line p-0.5 text-xs" role="tablist" aria-label="View">
               {(["chart", "table"] as const).map((v) => (
                 <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
@@ -169,15 +311,32 @@ function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: () => void
               ))}
             </div>
           )}
+          </span>
         </div>
-        {view === "chart"
-          ? <AnswerChart chart={answer.chart} columns={answer.columns} rows={rows} />
+        {customise && <ChartControls columns={answer.columns} value={cv} onChange={changeView} />}
+        {view === "chart" && cv.chart !== "table"
+          ? <AnswerChart chart={cv.chart} columns={answer.columns} rows={rows} x={cv.x} y={cv.y} />
           : <DataTable columns={answer.columns} rows={rows} />}
       </div>
 
       {showHow && (
-        <div className="flex flex-col gap-2 rounded-lg bg-background p-3 text-sm">
+        <div className="flex flex-col gap-3 rounded-md bg-background p-3 text-sm">
           <p>{answer.explanation}</p>
+          {answer.checks?.length > 0 && (
+            <ol className="flex flex-col gap-1.5" aria-label="How the answer was checked">
+              {answer.checks.map((c, i) => {
+                const Icon = c.status === "passed" ? CheckCircle2 : c.status === "revised" ? RotateCcw : c.status === "failed" ? XCircle : MinusCircle;
+                const tone = c.status === "passed" ? "text-ok" : c.status === "revised" ? "text-warn" : c.status === "failed" ? "text-bad" : "text-muted";
+                return (
+                  <li key={i} className="flex items-start gap-2">
+                    <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} aria-hidden />
+                    <span><span className="font-medium">{c.agent}</span>{" "}
+                      <span className="sr-only">{c.status}</span><span className="text-muted">{c.note}</span></span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
           <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-muted">{answer.sql}</pre>
         </div>
       )}
@@ -185,16 +344,23 @@ function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: () => void
 
       <footer className="flex flex-wrap items-center gap-2">
         {answer.pinned ? (
-          <span className="text-sm font-medium text-ok">✓ On your dashboard</span>
+          <>
+            <Feedback show>On your dashboard</Feedback>
+            <Button variant="ghost" onClick={() => pin(false)} disabled={pinning}>
+              {pinning && <Spinner />} Remove from dashboard
+            </Button>
+          </>
         ) : (
-          <Button variant="secondary" onClick={pin} disabled={pinning}>
-            {pinning && <Spinner />} Pin to dashboard
+          <Button variant="secondary" onClick={() => pin(true)} disabled={pinning}>
+            {pinning ? <Spinner /> : <LayoutDashboard className="h-4 w-4" aria-hidden />} Add to dashboard
           </Button>
         )}
         <Button variant="ghost" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
           {showHow ? "Hide details" : "How was this calculated?"}
         </Button>
-        <span className="ml-auto text-xs text-muted">{answer.seconds}s</span>
+        <span className="ml-auto text-xs text-muted tabular-nums">
+          {answer.checks?.length ? `Checked by ${new Set(answer.checks.filter((c) => c.status === "passed").map((c) => c.agent)).size} agents · ` : ""}{answer.seconds}s
+        </span>
       </footer>
     </article>
   );

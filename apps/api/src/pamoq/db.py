@@ -9,8 +9,8 @@ from psycopg_pool import AsyncConnectionPool
 log = logging.getLogger(__name__)
 
 
-def make_pool(dsn: str) -> AsyncConnectionPool:
-    return AsyncConnectionPool(dsn, min_size=1, max_size=10, open=False,
+def make_pool(dsn: str, max_size: int = 10) -> AsyncConnectionPool:
+    return AsyncConnectionPool(dsn, min_size=1, max_size=max_size, open=False,
                                kwargs={"row_factory": dict_row, "autocommit": True})
 
 

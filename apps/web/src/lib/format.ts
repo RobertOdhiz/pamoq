@@ -41,3 +41,11 @@ export function niceTicks(max: number, count = 4): number[] {
   if (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
   return ticks;
 }
+
+// "Mon 16 Nov, 08:00" in the workspace time zone
+export function formatWhen(iso: string | null, tz: string): string {
+  if (!iso) return "-";
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz,
+  }).format(new Date(iso));
+}

@@ -1,13 +1,13 @@
 .PHONY: setup dev up web down logs ps test eval lint reset
 
-setup:            ## One-time: create .env with secrets, check Ollama
+setup:            ## One-time: create .env with secrets, check the model provider
 	./scripts/setup.sh
 
 dev: up web      ## Start everything: backend in Docker, web app on the host
 
-up:               ## Start the backend (Postgres, Metabase, api) in Docker
+up:               ## Start the backend (Postgres, api) in Docker
 	docker compose up -d --build
-	@echo "api → http://localhost:8000/docs   (Metabase first start takes 1–2 min)"
+	@echo "api → http://localhost:8000/docs"
 
 web:              ## Run the web app with hot reload → http://localhost:3000
 	cd apps/web && npm install --silent && npm run dev
@@ -31,5 +31,5 @@ lint:
 	cd apps/api && uv run ruff check src tests
 	cd apps/web && npm run lint
 
-reset:            ## Stop and DELETE all local data (Postgres + Metabase)
+reset:            ## Stop and DELETE all local data (Postgres)
 	docker compose down -v

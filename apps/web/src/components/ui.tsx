@@ -24,12 +24,25 @@ export function ButtonLink({ variant = "primary", className = "", ...props }:
   return <Link className={`${base} ${variants[variant]} ${className}`} {...props} />;
 }
 
-export function Field({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
+export function Field({ label, hint, className = "", ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-medium">{label}</span>
       <input
-        className="rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className={`rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20 ${className}`}
+        {...props}
+      />
+      {hint && <span className="text-muted">{hint}</span>}
+    </label>
+  );
+}
+
+export function TextArea({ label, hint, ...props }: ComponentProps<"textarea"> & { label: string; hint?: string }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm">
+      <span className="font-medium">{label}</span>
+      <textarea
+        className="min-h-28 rounded-lg border border-line bg-surface px-3 py-2.5 font-mono text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
         {...props}
       />
       {hint && <span className="text-muted">{hint}</span>}
@@ -53,8 +66,46 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 export function Logo() {
   return (
-    <Link href="/" className="text-xl font-semibold tracking-tight">
+    <Link href="/app" className="text-xl font-semibold tracking-tight">
       pamoq<span className="text-accent">.</span>
     </Link>
+  );
+}
+
+// ---- Design system additions -------------------------------------------------------------
+// Radii: card 16px (rounded-2xl) with 16-20px padding, so anything nested inside uses ≤ 6px
+// (rounded-md). Controls are 8px (rounded-lg); segmented controls nest 6px inside 8px with 2px padding.
+
+export function Card({ className = "", ...props }: ComponentProps<"div">) {
+  return <div className={`rounded-2xl border border-line bg-surface p-4 sm:p-5 ${className}`} {...props} />;
+}
+
+const BADGE = {
+  neutral: "bg-line/60 text-muted",
+  accent: "bg-accent/10 text-accent",
+  ok: "bg-ok/10 text-ok",
+  warn: "bg-warn/10 text-warn",
+  bad: "bg-bad/10 text-bad",
+};
+
+export function Badge({ tone = "neutral", children, className = "" }: { tone?: keyof typeof BADGE; children: ReactNode; className?: string }) {
+  return <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[tone]} ${className}`}>{children}</span>;
+}
+
+// Placeholder shapes while content loads, sized like the content they stand in for
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`block animate-pulse rounded-md bg-line/70 ${className}`} />;
+}
+
+export function LoadingCards({ count = 3, label = "Loading" }: { count?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-3 w-1/3" />
+        </div>
+      ))}
+    </div>
   );
 }

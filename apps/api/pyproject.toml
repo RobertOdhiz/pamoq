@@ -8,8 +8,10 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "apscheduler>=3.11.3",
     "argon2-cffi>=25.1.0",
     "cryptography>=50.0.2",
+    "dlt[postgres]>=1.32.0",
     "fastapi>=0.162.7",
     "fastexcel>=0.21.0",
     "httpx>=0.28.1",
@@ -19,8 +21,11 @@ dependencies = [
     "pydantic-ai-slim[openai]>=2.68.0",
     "pydantic-settings>=2.16.3",
     "pyjwt>=2.15.1",
+    "pymongo>=4.20.0",
+    "pymysql>=1.2.4",
     "python-multipart>=0.0.33",
     "sqlglot>=30.31.0",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.54.0",
 ]
 
