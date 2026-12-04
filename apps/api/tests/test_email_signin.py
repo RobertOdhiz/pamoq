@@ -77,9 +77,7 @@ def test_passwordless_email_and_workspace_model_connections(monkeypatch):
     consent = {"accept_terms": True, "terms_version": TERMS_VERSION}
     try:
         with TestClient(app, base_url="http://localhost:3000", headers={"Origin": "http://localhost:3000"}) as client:
-            assert client.post("/auth/email/start", json={"email": email}).status_code == 422
-            assert not token_list
-            request = {"email": email, "next": "/app/settings#ai-providers", **consent}
+            request = {"email": email, "next": "/app/settings#ai-providers"}
             assert client.post("/auth/email/start", json=request).status_code == 204
             first = token_list[-1]
             with psycopg.connect(APP_DB) as db:
@@ -88,11 +86,14 @@ def test_passwordless_email_and_workspace_model_connections(monkeypatch):
             assert client.post("/auth/email/redeem", json={"token": first}).json() == {"next": "/signup/email"}
             assert client.post("/auth/email/redeem", json={"token": first}).status_code == 410
             assert client.get("/auth/email/pending").json()["email"] == email
+            assert client.post("/auth/email/complete", json={"name": "Alex", "country": "KE"}).status_code == 422
             assert client.post("/auth/email/complete", json={
                 "name": "Alex", "country": "KE", **consent,
             }).status_code == 201
             assert client.get("/auth/me").json()["email"] == email
-            assert client.get("/account").json()["has_password"] is False
+            account = client.get("/account").json()
+            assert account["has_password"] is False
+            initial_consent = account["consent"]
             assert client.post("/auth/login", json={"email": email, "password": "anything"}).status_code == 404
             assert client.post("/account/password", json={"new": "disabled"}).status_code == 404
 
@@ -117,6 +118,7 @@ def test_passwordless_email_and_workspace_model_connections(monkeypatch):
             assert response.json() == {"next": "/app/settings#ai-providers"}
             assert "HttpOnly" in response.headers["set-cookie"]
             assert client.get("/auth/me").json()["email"] == email
+            assert client.get("/account").json()["consent"] == initial_consent
 
             assert client.post("/auth/email/start", json=request).status_code == 204
             with psycopg.connect(APP_DB) as db:

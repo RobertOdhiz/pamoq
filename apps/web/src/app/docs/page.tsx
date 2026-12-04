@@ -18,7 +18,7 @@ export default function Page() {
           id: "four-steps", title: "From your data to answers in four steps",
           body: (
             <Steps>
-              <li><Ui>Create a free account</Ui> at <Link href="/signup">Sign up</Link>. Accept the terms, then continue with Google or a one-time link sent to your email.</li>
+              <li><Ui>Create a free account</Ui> at <Link href="/signup">Sign up</Link>. Continue with Google or a one-time email link, then accept the terms to finish creating your account.</li>
               <li><Ui>Add data</Ui>: upload a CSV or Excel file, connect a Google Sheet, link a web address or API, or connect a database read-only. See the guides below.</li>
               <li><Ui>Check what pamoq tidied.</Ui> For uploads you see every fix before anything is saved and can switch any of them off.</li>
               <li><Ui>Read your dashboard and ask questions</Ui> such as “Which branch sold the most last month?”. Pin answers you want to keep.</li>

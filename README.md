@@ -32,8 +32,7 @@ For the Ubuntu deployment command and GitHub Actions setup, see [docs/DEPLOY.md]
 
 Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` in `.env` for one-time email links.
 For Google, set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` and register
-`{PUBLIC_URL}/api/v1/auth/google/callback` as the Google OAuth redirect URI. Both flows
-require accepting the terms first.
+`{PUBLIC_URL}/api/v1/auth/google/callback` as the Google OAuth redirect URI. New users accept the terms when they finish creating an account.
 
 ## Connections
 

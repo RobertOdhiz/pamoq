@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
-import { TERMS_VERSION } from "@/lib/legal";
 import { useRedirectIfSignedIn } from "@/lib/use-session";
 import { DeletedNotice } from "@/components/auth/deleted-notice";
 import { GoogleButton, googleError } from "@/components/auth/google-button";
-import { TermsCheckbox } from "@/components/auth/terms-checkbox";
 import { Alert, Button, Field, Spinner } from "@/components/ui";
 
 function safeNext(raw: string | null): string {
@@ -19,7 +17,6 @@ export function LoginForm({ signup = false }: { signup?: boolean }) {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [error, setError] = useState<string | null>(() => googleError(params.get("error")));
-  const [accepted, setAccepted] = useState(false);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,13 +24,12 @@ export function LoginForm({ signup = false }: { signup?: boolean }) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!accepted) return;
     setBusy(true);
     setError(null);
     try {
       await api("/auth/email/start", {
         method: "POST",
-        body: JSON.stringify({ email, next, accept_terms: true, terms_version: TERMS_VERSION }),
+        body: JSON.stringify({ email, next }),
       });
       setSent(true);
     } catch (err) {
@@ -60,12 +56,11 @@ export function LoginForm({ signup = false }: { signup?: boolean }) {
         <h1 className="text-2xl font-semibold tracking-tight">{signup ? "Create your account" : "Welcome back"}</h1>
         <p className="text-muted">{signup ? "Set up your pamoq workspace." : "Sign in to your workspace."}</p>
       </div>
-      <TermsCheckbox accepted={accepted} onChange={setAccepted} />
-      <GoogleButton next={next} disabled={!accepted || busy} />
+      <GoogleButton next={next} disabled={busy} />
       <div className="flex flex-col gap-3">
         <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email"
           required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-        <Button type="submit" disabled={!accepted || !email.trim() || busy} className="py-3">
+        <Button type="submit" disabled={!email.trim() || busy} className="py-3">
           {busy && <Spinner />} Continue with email
         </Button>
       </div>

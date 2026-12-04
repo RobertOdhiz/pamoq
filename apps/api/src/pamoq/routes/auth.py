@@ -104,14 +104,6 @@ def require_current_terms(version: str) -> None:
         raise HTTPException(409, "Our terms changed. Reload the page and review them.")
 
 
-async def _record_terms(conn, user_id) -> None:
-    await conn.execute(
-        """UPDATE users SET terms_version = %s, terms_accepted_at = now(), privacy_version = %s
-           WHERE id = %s AND (terms_version IS DISTINCT FROM %s OR privacy_version IS DISTINCT FROM %s)""",
-        (TERMS_VERSION, PRIVACY_VERSION, user_id, TERMS_VERSION, PRIVACY_VERSION),
-    )
-
-
 @router.post("/password-check")
 async def password_check(body: PasswordCheck, request: Request) -> dict:
     """Live feedback for the sign-up form, using exactly the rules sign-up enforces."""
@@ -255,15 +247,11 @@ async def google_config(svc: Annotated[Services, Depends(services)]) -> dict:
 
 @router.get("/google/start")
 async def google_start(request: Request, svc: Annotated[Services, Depends(services)],
-                       next: str = "/app", accept_terms: bool = False, terms_version: str = ""):
+                       next: str = "/app"):
     if not _google_on(svc):
         raise HTTPException(404, "Sign in with Google isn't set up on this server.")
-    if not accept_terms:
-        raise HTTPException(422, "Accept the Terms of use to continue.")
-    require_current_terms(terms_version)
     limiter.check(f"google:{client_ip(request)}", 20, 600)
     url, flow = google_signin.start(svc.settings.google_oauth_client_id, svc.settings.public_url, next)
-    flow["terms_version"] = terms_version
     response = RedirectResponse(url, status_code=302)
     _set_cookie(svc, response, google_signin.FLOW_COOKIE, flow, google_signin.FLOW_SECONDS)
     return response
@@ -283,7 +271,7 @@ async def google_callback(request: Request, svc: Annotated[Services, Depends(ser
 
     if error or not code:
         return back("/login?error=google_cancelled")
-    if not flow or flow.get("terms_version") != TERMS_VERSION:
+    if not flow:
         return back("/login?error=google_expired")
     limiter.check(f"google:{client_ip(request)}", 20, 600)
     try:
@@ -298,8 +286,6 @@ async def google_callback(request: Request, svc: Annotated[Services, Depends(ser
             return back("/login?error=google_mismatch")
         if user and not user["google_sub"]:     # link a verified Google email on first use
             await conn.execute("UPDATE users SET google_sub = %s WHERE id = %s", (who.sub, user["id"]))
-        if user:
-            await _record_terms(conn, user["id"])
     if user:
         r = back(flow["next"])
         await start_session(svc, r, user["id"])
@@ -351,8 +337,6 @@ async def google_complete(body: GoogleSignUp, request: Request, response: Respon
 class EmailStart(BaseModel):
     email: str = Field(max_length=254)
     next: str = Field(default="/app", max_length=300)
-    accept_terms: Literal[True]
-    terms_version: str = Field(max_length=40)
 
     @field_validator("email")
     @classmethod
@@ -380,7 +364,6 @@ async def email_start(body: EmailStart, request: Request,
                       svc: Annotated[Services, Depends(services)]) -> None:
     if not email_signin.enabled(svc.settings):
         raise HTTPException(503, "Email sign-in is temporarily unavailable.")
-    require_current_terms(body.terms_version)
     limiter.check(f"email-link-ip:{client_ip(request)}", 10, 900)
     limiter.check(f"email-link-recipient:{hash_token(body.email)}", 3, 900)
     raw, token_hash = new_session_token()
@@ -390,7 +373,7 @@ async def email_start(body: EmailStart, request: Request,
         await conn.execute(
             """INSERT INTO email_signin_links (token_hash, email, return_path, terms_version, expires_at)
                VALUES (%s, %s, %s, %s, %s)""",
-            (token_hash, body.email, google_signin.safe_next(body.next), body.terms_version, expires),
+            (token_hash, body.email, google_signin.safe_next(body.next), TERMS_VERSION, expires),
         )
     try:
         await email_signin.send_link(svc.settings, body.email, raw)
@@ -406,19 +389,15 @@ async def email_redeem(body: EmailToken, request: Request, response: Response,
     async with svc.app_db.connection() as conn, conn.transaction():
         link = await (await conn.execute(
             """DELETE FROM email_signin_links WHERE token_hash = %s AND expires_at > now()
-               RETURNING email, return_path, terms_version""",
+               RETURNING email, return_path""",
             (hash_token(body.token),),
         )).fetchone()
         if not link:
             raise HTTPException(410, "This link has expired or already been used. Request a new link.")
-        require_current_terms(link["terms_version"])
         user = await (await conn.execute(
             "SELECT id FROM users WHERE email = %s FOR UPDATE", (link["email"],)
         )).fetchone()
-        session = None
-        if user:
-            await _record_terms(conn, user["id"])
-            session = await _create_session(conn, svc, user["id"])
+        session = await _create_session(conn, svc, user["id"]) if user else None
 
     if session:
         _session_cookie(svc, response, *session)

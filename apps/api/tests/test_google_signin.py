@@ -121,9 +121,7 @@ def test_google_sign_in_links_or_creates_accounts(monkeypatch):
     try:
         with TestClient(app, base_url="http://localhost:3000", headers={"Origin": "http://localhost:3000"}) as c:
             assert c.get("/auth/google/config").json() == {"enabled": True}
-            assert c.get("/auth/google/start", follow_redirects=False).status_code == 422
-            consent = {"accept_terms": True, "terms_version": TERMS_VERSION}
-            start = c.get("/auth/google/start", params={**consent, "next": "/app/datasets"},
+            start = c.get("/auth/google/start", params={"next": "/app/datasets"},
                           follow_redirects=False)
             assert start.status_code == 302 and start.headers["location"].startswith(google_signin.AUTHORIZE)
             state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
@@ -132,11 +130,14 @@ def test_google_sign_in_links_or_creates_accounts(monkeypatch):
             r = c.get(f"/auth/google/callback?code=c&state={state}", follow_redirects=False)
             assert r.headers["location"].endswith("/signup/google")
             assert c.get("/auth/google/pending").json() == {"email": email, "name": "Grace N"}
+            assert c.post("/auth/google/complete", json={"country": "KE"}).status_code == 422
             done = c.post("/auth/google/complete", json={"country": "KE", "accept_terms": True,
-                                                         "terms_version": "2026-11-14", "timezone": "Africa/Nairobi"})
+                                                         "terms_version": TERMS_VERSION, "timezone": "Africa/Nairobi"})
             assert done.status_code == 201 and c.get("/auth/me").json()["email"] == email
             assert c.post("/auth/login", json={"email": email, "password": "!google"}).status_code == 401
-            assert c.get("/account").json()["has_password"] is False
+            account = c.get("/account").json()
+            assert account["has_password"] is False
+            initial_consent = account["consent"]
             # A Google account can add a password (no current one to give), then sign in with either
             assert c.post("/account/password", json={"new": "mangoes ripen in march 9"}).status_code == 204
             assert c.get("/account").json()["has_password"] is True
@@ -146,14 +147,15 @@ def test_google_sign_in_links_or_creates_accounts(monkeypatch):
             assert c.post("/auth/login", json={"email": email, "password": "mangoes ripen in march 9"}).status_code == 200
             # Signing in again links straight to the same account
             c.post("/auth/logout")
-            start = c.get("/auth/google/start", params=consent, follow_redirects=False)
+            start = c.get("/auth/google/start", follow_redirects=False)
             state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
             r = c.get(f"/auth/google/callback?code=c&state={state}", follow_redirects=False)
             assert r.headers["location"].endswith("/app") and c.get("/auth/me").json()["email"] == email
+            assert c.get("/account").json()["consent"] == initial_consent
 
             # A different Google account claiming the same email is refused
             who.sub = "someone-else"
-            start = c.get("/auth/google/start", params=consent, follow_redirects=False)
+            start = c.get("/auth/google/start", follow_redirects=False)
             state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
             r = c.get(f"/auth/google/callback?code=c&state={state}", follow_redirects=False)
             assert r.headers["location"].endswith("/login?error=google_mismatch")
