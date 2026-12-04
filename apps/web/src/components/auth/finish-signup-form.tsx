@@ -32,11 +32,11 @@ export function FinishSignupForm({ method }: { method: "google" | "email" }) {
     if (!accepted) return setError("Please accept the Terms of use to continue.");
     setBusy(true); setError(null);
     try {
-      await api(`/auth/${method}/complete`, { method: "POST", body: JSON.stringify({
+      const { next } = await api<{ next: string }>(`/auth/${method}/complete`, { method: "POST", body: JSON.stringify({
         ...(method === "email" ? { name } : {}), workspace: workspace || undefined, country, accept_terms: true, terms_version: TERMS_VERSION,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       forgetSession();
-      router.replace("/app");
+      router.replace(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setBusy(false);

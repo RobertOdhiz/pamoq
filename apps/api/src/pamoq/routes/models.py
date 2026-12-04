@@ -8,12 +8,13 @@ from pydantic import BaseModel, SecretStr
 from pydantic_ai import Agent, ToolOutput
 from pydantic_ai.exceptions import ModelHTTPError
 
-from pamoq.deps import Services, current_user, services
+from pamoq.deps import Services, current_user, services, workspace_owner
 from pamoq.model_providers import PROVIDERS, Connection, Provider
 
 router = APIRouter(prefix="/workspace/models", tags=["models"])
 Svc = Annotated[Services, Depends(services)]
 User = Annotated[dict, Depends(current_user)]
+Owner = Annotated[dict, Depends(workspace_owner)]
 
 
 class Credentials(BaseModel):
@@ -63,7 +64,7 @@ async def list_models(svc: Svc, user: User) -> dict:
 
 
 @router.put("/connections/{provider}")
-async def connect(provider: Provider, body: Credentials, svc: Svc, user: User) -> dict:
+async def connect(provider: Provider, body: Credentials, svc: Svc, user: Owner) -> dict:
     key = body.api_key.get_secret_value().strip()
     if not key or len(key) > 4096 or not key.isascii() or any(not 33 <= ord(c) <= 126 for c in key):
         raise HTTPException(422, "Enter a valid provider API key.")
@@ -86,7 +87,7 @@ async def connect(provider: Provider, body: Credentials, svc: Svc, user: User) -
 
 
 @router.put("/primary")
-async def select(body: Selection, svc: Svc, user: User) -> dict:
+async def select(body: Selection, svc: Svc, user: Owner) -> dict:
     tenant_id = user["tenant_id"]
     async with svc.app_db.connection() as conn, conn.transaction():
         await conn.execute("SELECT id FROM tenants WHERE id = %s FOR UPDATE", (tenant_id,))
@@ -103,7 +104,7 @@ async def select(body: Selection, svc: Svc, user: User) -> dict:
 
 
 @router.delete("/connections/{provider}")
-async def disconnect(provider: Provider, svc: Svc, user: User) -> dict:
+async def disconnect(provider: Provider, svc: Svc, user: Owner) -> dict:
     tenant_id = user["tenant_id"]
     async with svc.app_db.connection() as conn, conn.transaction():
         await conn.execute("SELECT id FROM tenants WHERE id = %s FOR UPDATE", (tenant_id,))

@@ -1,8 +1,9 @@
 """Shared FastAPI dependencies."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
-from fastapi import Cookie, HTTPException, Request
+from fastapi import Cookie, Depends, HTTPException, Request
 from psycopg_pool import AsyncConnectionPool
 
 from pamoq.config import Settings, get_settings
@@ -32,14 +33,26 @@ async def current_user(request: Request,
     svc: Services = request.app.state.services
     async with svc.app_db.connection() as conn:
         cur = await conn.execute(
-            """SELECT u.id, u.email, u.name, u.tenant_id, t.slug AS tenant_slug, t.name AS tenant_name
-               FROM sessions s JOIN users u ON u.id = s.user_id JOIN tenants t ON t.id = u.tenant_id
+            """SELECT u.id, u.email, u.name, u.tenant_id AS home_tenant_id, t.id AS tenant_id,
+                      t.slug AS tenant_slug, t.name AS tenant_name
+               FROM sessions s JOIN users u ON u.id = s.user_id
+               LEFT JOIN workspace_members m ON m.user_id = u.id AND m.tenant_id = s.active_tenant_id
+               JOIN tenants t ON t.id = COALESCE(m.tenant_id, u.tenant_id)
                WHERE s.token_hash = %s AND s.expires_at > now()""",
             (hash_token(pamoq_session),),
         )
         user = await cur.fetchone()
     if not user:
         raise HTTPException(401, "Your session has expired. Please sign in again")
+    expected = request.headers.get("X-Pamoq-Workspace")
+    if expected and expected != str(user["tenant_id"]):
+        raise HTTPException(409, "Your active workspace changed. Reload this page to continue.")
+    return user
+
+
+async def workspace_owner(user: Annotated[dict, Depends(current_user)]) -> dict:
+    if user["tenant_id"] != user["home_tenant_id"]:
+        raise HTTPException(403, "Only the workspace owner can make this change.")
     return user
 
 

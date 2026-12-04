@@ -18,7 +18,7 @@ export function SiteHeaderActions() {
   return (
     <div className="flex items-center gap-1 sm:gap-2">
       <ButtonLink href="/login" variant="ghost">Sign in</ButtonLink>
-      <ButtonLink href="/signup">Create free account</ButtonLink>
+      <ButtonLink href="/signup">Get started</ButtonLink>
     </div>
   );
 }

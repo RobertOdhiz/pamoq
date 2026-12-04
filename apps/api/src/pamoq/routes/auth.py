@@ -215,8 +215,26 @@ async def logout_everywhere(response: Response, svc: Annotated[Services, Depends
 
 
 @router.get("/me")
-async def me(user: Annotated[dict, Depends(current_user)]) -> dict:
-    return me_payload(user)
+async def me(user: Annotated[dict, Depends(current_user)],
+             svc: Annotated[Services, Depends(services)]) -> dict:
+    async with svc.app_db.connection() as conn:
+        rows = await (await conn.execute(
+            """SELECT t.id, t.name, t.id = %s AS owned FROM tenants t
+               WHERE t.id = %s OR EXISTS (
+                 SELECT 1 FROM workspace_members m WHERE m.tenant_id = t.id AND m.user_id = %s
+               )
+               ORDER BY owned DESC, lower(t.name), t.id""",
+            (user["home_tenant_id"], user["home_tenant_id"], user["id"]),
+        )).fetchall()
+        pending = await (await conn.execute(
+            "SELECT count(*) AS count FROM workspace_invitations WHERE email = %s AND expires_at > now()",
+            (user["email"],),
+        )).fetchone()
+    return {**me_payload(user), "workspace_id": str(user["tenant_id"]),
+            "workspace_role": "owner" if user["tenant_id"] == user["home_tenant_id"] else "member",
+            "workspaces": [{"id": str(row["id"]), "name": row["name"],
+                            "role": "owner" if row["owned"] else "member"} for row in rows],
+            "pending_invitations": pending["count"]}
 
 
 # --- Sign in with Google ----------------------------------------------------------------------------
@@ -288,7 +306,7 @@ async def google_callback(request: Request, svc: Annotated[Services, Depends(ser
         return r
     r = back("/signup/google")
     _set_cookie(svc, r, google_signin.PENDING_COOKIE,
-                {"sub": who.sub, "email": who.email, "name": who.name,
+                {"sub": who.sub, "email": who.email, "name": who.name, "next": flow["next"],
                  "exp": int(datetime.now(UTC).timestamp()) + google_signin.PENDING_SECONDS},
                 google_signin.PENDING_SECONDS)
     return r
@@ -324,7 +342,8 @@ async def google_complete(body: GoogleSignUp, request: Request, response: Respon
                                               body.country, body.workspace, body.timezone, pending["sub"])
     await start_session(svc, response, user_id)
     response.delete_cookie(google_signin.PENDING_COOKIE, path="/")
-    return {"id": str(user_id), "email": pending["email"], "name": pending["name"], "workspace": workspace}
+    return {"id": str(user_id), "email": pending["email"], "name": pending["name"], "workspace": workspace,
+            "next": google_signin.safe_next(pending.get("next"))}
 
 
 # --- Continue with email -------------------------------------------------------------------------
@@ -407,7 +426,7 @@ async def email_redeem(body: EmailToken, request: Request, response: Response,
 
     expires = int(datetime.now(UTC).timestamp()) + google_signin.PENDING_SECONDS
     _set_cookie(svc, response, email_signin.PENDING_COOKIE,
-                {"email": link["email"], "exp": expires}, google_signin.PENDING_SECONDS)
+                {"email": link["email"], "next": link["return_path"], "exp": expires}, google_signin.PENDING_SECONDS)
     return {"next": "/signup/email"}
 
 
@@ -434,4 +453,5 @@ async def email_complete(body: EmailSignUp, request: Request, response: Response
                                               body.country, body.workspace, body.timezone)
     await start_session(svc, response, user_id)
     response.delete_cookie(email_signin.PENDING_COOKIE, path="/")
-    return {"id": str(user_id), "email": email, "name": body.name, "workspace": workspace}
+    return {"id": str(user_id), "email": email, "name": body.name, "workspace": workspace,
+            "next": google_signin.safe_next(pending.get("next"))}

@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from pamoq import connectors, dbconnect, replica, request, sync
-from pamoq.deps import Services, current_user, load_tenant, services
+from pamoq.deps import Services, current_user, load_tenant, services, workspace_owner
 from pamoq.ingest import safe_identifier
 from pamoq.routes.google import resolve_secrets
 from pamoq.schedule import DEFAULT as DEFAULT_SCHEDULE
@@ -59,7 +59,7 @@ class NewConnection(BaseModel):
 
 @router.post("/connections/test")
 async def test_connection(body: NewConnection, svc: Annotated[Services, Depends(services)],
-                          user: Annotated[dict, Depends(current_user)]) -> dict:
+                          user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     try:
         c = connectors.get(body.kind)
         split = connectors.split_fields(c, body.values)
@@ -72,7 +72,7 @@ async def test_connection(body: NewConnection, svc: Annotated[Services, Depends(
 
 @router.post("/connections/sheet-tabs")
 async def sheet_tabs(body: NewConnection, svc: Annotated[Services, Depends(services)],
-                     user: Annotated[dict, Depends(current_user)]) -> dict:
+                     user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     """Every tab of a Google Sheet with whether it looks like data worth analysing (and why not).
     Reads at most 500 rows per tab; nothing is saved."""
     try:
@@ -88,7 +88,7 @@ async def sheet_tabs(body: NewConnection, svc: Annotated[Services, Depends(servi
 
 @router.post("/connections/db-tables")
 async def db_tables(body: NewConnection, svc: Annotated[Services, Depends(services)],
-                    user: Annotated[dict, Depends(current_user)]) -> dict:
+                    user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     """Connects (verified TLS), checks the account can only read, and lists the tables or
     collections it can see. Nothing is saved, and no rows are kept."""
     try:
@@ -103,7 +103,7 @@ async def db_tables(body: NewConnection, svc: Annotated[Services, Depends(servic
 @router.post("/connections", status_code=201)
 async def create_connection(body: NewConnection,
                             svc: Annotated[Services, Depends(services)],
-                            user: Annotated[dict, Depends(current_user)]) -> dict:
+                            user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     try:
         c = connectors.get(body.kind)
         split = connectors.split_fields(c, body.values)
@@ -173,7 +173,7 @@ async def get_connection(connection_id: uuid.UUID, svc: Annotated[Services, Depe
 @router.post("/connections/{connection_id}/sync", status_code=202)
 async def sync_now(connection_id: uuid.UUID,
                    svc: Annotated[Services, Depends(services)],
-                   user: Annotated[dict, Depends(current_user)]) -> dict:
+                   user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     c = await _owned(svc, user, connection_id)
     if svc.queue.is_running(str(c["id"])) or c["status"] == "syncing":
         raise HTTPException(409, "A sync is already running")
@@ -188,7 +188,7 @@ class UpdateConnection(BaseModel):
 @router.patch("/connections/{connection_id}")
 async def update_connection(connection_id: uuid.UUID, body: UpdateConnection,
                             svc: Annotated[Services, Depends(services)],
-                            user: Annotated[dict, Depends(current_user)]) -> dict:
+                            user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     c = await _owned(svc, user, connection_id)
     check_schedule(c["kind"], c["config"], body.schedule)
     tenant = await load_tenant(svc, user["tenant_id"])
@@ -203,7 +203,7 @@ async def update_connection(connection_id: uuid.UUID, body: UpdateConnection,
 
 @router.delete("/connections/{connection_id}", status_code=204)
 async def delete_connection(connection_id: uuid.UUID, svc: Annotated[Services, Depends(services)],
-                            user: Annotated[dict, Depends(current_user)]) -> None:
+                            user: Annotated[dict, Depends(workspace_owner)]) -> None:
     """Removes the connection, its stored key, its tables and the datasets built on them."""
     c = await _owned(svc, user, connection_id)
     if svc.queue.is_running(str(c["id"])) or c["status"] == "syncing":

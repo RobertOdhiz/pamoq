@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, Fragment } from "react";
 import { api, type Connection, type ConnectorInfo, type Schedule, type Workspace } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
+import { useMe } from "@/components/session";
 import { PageHeader } from "@/components/page-header";
 import { ScheduleEditor } from "@/components/schedule-editor";
 import { ListTable } from "@/components/list-table";
@@ -43,6 +44,7 @@ export function ago(iso: string | null): string {
 }
 
 export function ConnectionsView() {
+  const owner = useMe().workspace_role === "owner";
   const router = useRouter();
   const [catalog, setCatalog] = useState<ConnectorInfo[]>([]);
   const [connections, setConnections] = useState<Connection[] | null>(null);
@@ -83,13 +85,13 @@ export function ConnectionsView() {
         actions={connections?.length ? (
           <>
             <ViewToggle view={view} onChange={setView} label="Show connections as" />
-            <ButtonLink href="/app/new?source=google_sheets" variant="secondary">Add connection</ButtonLink>
+            {owner && <ButtonLink href="/app/new?source=google_sheets" variant="secondary">Add connection</ButtonLink>}
           </>
         ) : null}
       />
 
       {connections === null ? <LoadingCards count={2} label="Loading connections" /> : connections.length === 0 ? (
-        <section aria-labelledby="first-title" className="flex flex-col gap-4">
+        owner ? <section aria-labelledby="first-title" className="flex flex-col gap-4">
           <h2 id="first-title" className="font-medium">Connect your first tool</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {catalog.map((c) => (
@@ -102,7 +104,7 @@ export function ConnectionsView() {
               </li>
             ))}
           </ul>
-        </section>
+        </section> : <p className="text-sm text-muted">No tools are connected to this workspace.</p>
       ) : view === "table" ? (
         <ListTable<Connection>
           caption="Your connections" rows={connections} rowKey={(c) => c.id}
@@ -126,7 +128,7 @@ export function ConnectionsView() {
               <span className="tabular-nums text-muted">{c.next_sync_at ? formatWhen(c.next_sync_at, tz) : "Manual"}</span>) },
             { key: "status", label: "Status", nowrap: true, sortValue: (c) => c.status, render: (c) => c.status === "ok"
               ? <span className="text-muted">Synced {ago(c.last_sync_at)}</span> : <ConnectionStatus c={c} /> },
-            { key: "actions", label: "Actions", nowrap: true, align: "right", render: (c) => (
+            { key: "actions", label: "Actions", nowrap: true, align: "right", render: (c) => owner && (
               <span className="flex justify-end gap-1">
                 <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={["new", "queued", "syncing"].includes(c.status)}
                   onClick={() => api(`/connections/${c.id}/sync`, { method: "POST" }).then(load).catch(() => {})}>Sync now</Button>
@@ -138,7 +140,7 @@ export function ConnectionsView() {
       ) : (
         <ul className="grid items-start gap-4 lg:grid-cols-2" aria-label="Your connections">
           {connections.map((c) => (
-            <ConnectionCard key={c.id} c={c} tz={tz} focused={focus === c.id}
+            <ConnectionCard key={c.id} c={c} tz={tz} focused={owner && focus === c.id} owner={owner}
               title={catalog.find((k) => k.kind === c.kind)?.title ?? c.kind} onChange={load} />
           ))}
         </ul>
@@ -147,8 +149,8 @@ export function ConnectionsView() {
   );
 }
 
-function ConnectionCard({ c, title, tz, focused, onChange }:
-  { c: Connection; title: string; tz: string; focused: boolean; onChange: () => void }) {
+function ConnectionCard({ c, title, tz, focused, owner, onChange }:
+  { c: Connection; title: string; tz: string; focused: boolean; owner: boolean; onChange: () => void }) {
   const [panel, setPanel] = useState<null | "schedule" | "remove">(focused ? "schedule" : null);
   const [draft, setDraft] = useState<Schedule>(c.schedule);
   const [error, setError] = useState<string | null>(null);
@@ -206,7 +208,7 @@ function ConnectionCard({ c, title, tz, focused, onChange }:
         <span className="text-muted">
           {c.schedule_text}{c.next_sync_at && <> · next {formatWhen(c.next_sync_at, tz)}</>}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+        {owner && <div className="ml-auto flex flex-wrap items-center gap-1">
           <Button variant="secondary" disabled={working} onClick={() => act(() => api(`/connections/${c.id}/sync`, { method: "POST" }))}>
             Sync now
           </Button>
@@ -214,10 +216,10 @@ function ConnectionCard({ c, title, tz, focused, onChange }:
             Schedule
           </Button>
           <Button variant="ghost" onClick={() => setPanel(panel === "remove" ? null : "remove")} disabled={working}>Remove</Button>
-        </div>
+        </div>}
       </div>
 
-      {panel === "schedule" && (
+      {owner && panel === "schedule" && (
         <div className="flex flex-col gap-3 rounded-lg bg-background p-4">
           <ScheduleEditor value={draft} onChange={setDraft} timezone={tz}
             minutes={c.kind === "database" && (c.config.mode === "replica" || c.config.mode === "copy")} />
@@ -229,7 +231,7 @@ function ConnectionCard({ c, title, tz, focused, onChange }:
           </div>
         </div>
       )}
-      {panel === "remove" && (
+      {owner && panel === "remove" && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-bad/30 p-3 text-sm">
           <span>Remove <strong>{c.name}</strong>? Its stored key, synced tables and their dashboards will be deleted.</span>
           <span className="ml-auto flex gap-2">

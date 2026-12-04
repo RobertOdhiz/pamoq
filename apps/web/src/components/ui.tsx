@@ -66,7 +66,7 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 export function Logo() {
   return (
-    <Link href="/app" className="text-xl font-semibold tracking-tight">
+    <Link href="/" className="shrink-0 text-xl font-semibold tracking-tight">
       pamoq<span className="text-accent">.</span>
     </Link>
   );

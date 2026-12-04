@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -34,6 +35,7 @@ export function GoogleButton({ next = "/app", disabled }: { next?: string; disab
     <div className="flex flex-col gap-4">
       <Button type="button" variant="secondary" disabled={disabled}
         className="py-3" onClick={continueWithGoogle}>
+        <Image src="/google-g.png" width={18} height={18} alt="" className="rounded-sm bg-white object-contain" />
         Continue with Google
       </Button>
       <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>

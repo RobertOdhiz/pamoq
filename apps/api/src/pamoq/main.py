@@ -22,6 +22,7 @@ from pamoq.routes import (
     google,
     models,
     questions,
+    team,
     workspace,
 )
 from pamoq.routes import sql as sql_routes
@@ -67,6 +68,7 @@ app.include_router(datasets.router)
 app.include_router(questions.router)
 app.include_router(connections.router)
 app.include_router(workspace.router)
+app.include_router(team.router)
 app.include_router(models.router)
 app.include_router(google.router)
 app.include_router(account.router)

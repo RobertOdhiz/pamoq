@@ -56,11 +56,6 @@ const nextConfig: NextConfig = {
   },
   // The browser only ever talks to the web app; /api/v1/* is proxied to the pamoq API.
   // Same origin means the httpOnly session cookie just works.
-  // There is no landing page here (the marketing site lives elsewhere): the address goes straight
-  // to the workspace, which sends signed-out visitors to sign in
-  async redirects() {
-    return [{ source: "/", destination: "/app", permanent: false }];
-  },
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${API}/:path*` }];
   },

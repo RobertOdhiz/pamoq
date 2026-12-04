@@ -85,6 +85,14 @@ def sign_in_email(public_url: str, token: str) -> tuple[str, str]:
 
 async def send_link(settings: Settings, recipient: str, token: str) -> None:
     text, html = sign_in_email(settings.public_url, token)
+    await send_message(settings, recipient, "Your pamoq sign-in link", text, html)
+
+
+async def send_message(settings: Settings, recipient: str, subject: str,
+                       text: str, html: str | None = None) -> None:
+    content = {"textContent": text}
+    if html is not None:
+        content["htmlContent"] = html
     async with httpx.AsyncClient(timeout=10) as client:
         response = await client.post(
             "https://api.brevo.com/v3/smtp/email",
@@ -92,9 +100,8 @@ async def send_link(settings: Settings, recipient: str, token: str) -> None:
             json={
                 "sender": {"name": "pamoq", "email": settings.brevo_sender_email},
                 "to": [{"email": recipient, "contactPixelTrackingConsent": False}],
-                "subject": "Your pamoq sign-in link",
-                "textContent": text,
-                "htmlContent": html,
+                "subject": subject,
+                **content,
             },
         )
         response.raise_for_status()

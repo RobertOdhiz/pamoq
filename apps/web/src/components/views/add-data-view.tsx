@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, type Connection, type ConnectorInfo, type Workspace } from "@/lib/api";
 import { ConnectForm } from "@/components/connect-form";
 import { PageHeader } from "@/components/page-header";
+import { useMe } from "@/components/session";
 import { Spinner } from "@/components/ui";
 import { Uploader } from "@/components/uploader";
 
@@ -28,8 +29,10 @@ export function AddDataView() {
   const router = useRouter();
   // The address decides the source (?source=…), so links like "Add connection" always open the right
   // tab, even when this page was kept alive in the background from an earlier visit
+  const owned = useMe().workspace_role === "owner";
+  const sources = owned ? SOURCES : SOURCES.filter((item) => item.id === "upload");
   const requested = params.get("source") as Source | null;
-  const source: Source = requested && (requested === "sample" || SOURCES.some((s) => s.id === requested)) ? requested : "upload";
+  const source: Source = requested && (requested === "sample" || sources.some((s) => s.id === requested)) ? requested : "upload";
   const [catalog, setCatalog] = useState<ConnectorInfo[]>([]);
   const [tz, setTz] = useState("UTC");
   const [building, setBuilding] = useState<Connection | null>(null);
@@ -65,7 +68,7 @@ export function AddDataView() {
   }
 
   const connector = catalog.find((c) => c.kind === source);
-  const current = SOURCES.find((s) => s.id === source);
+  const current = sources.find((s) => s.id === source);
 
   return (
     <div className="flex flex-col gap-8">
@@ -78,12 +81,12 @@ export function AddDataView() {
           onKeyDown={(e) => {
             if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
             e.preventDefault();
-            const i = SOURCES.findIndex((s) => s.id === source);
-            const next = SOURCES[(i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : SOURCES.length - 1)) % SOURCES.length];
+            const i = sources.findIndex((s) => s.id === source);
+            const next = sources[(i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : sources.length - 1)) % sources.length];
             choose(next.id);
             document.getElementById(`tab-${next.id}`)?.focus();
           }}>
-          {SOURCES.map((s) => {
+          {sources.map((s) => {
             const active = s.id === source;
             return (
               <button key={s.id} id={`tab-${s.id}`} type="button" role="tab" aria-selected={active} aria-controls="source-panel"

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useMe } from "@/components/session";
+
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Connection, type Dataset, type DatasetStatus } from "@/lib/api";
@@ -28,6 +30,7 @@ const STEPS: { status: DatasetStatus; label: string }[] = [
 ];
 
 export function DatasetView() {
+  const owner = useMe().workspace_role === "owner";
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [ds, setDs] = useState<Dataset | null>(null);
@@ -149,17 +152,19 @@ export function DatasetView() {
   const actions = conn ? (
     <>
       {download}
+      {owner && <>
       <Button variant="secondary" onClick={syncNow} disabled={!!syncing}>
         {syncing && <Spinner />} {syncing ? "Syncing…" : "Sync now"}
       </Button>
       <Link href={`/app/connections#${conn.id}`} className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:text-foreground">
         Change schedule
       </Link>
+      </>}
     </>
   ) : (
     <>
       {download}
-      {settled && !confirmDelete && <Button variant="ghost" onClick={() => setConfirmDelete(true)}>Delete</Button>}
+      {owner && settled && !confirmDelete && <Button variant="ghost" onClick={() => setConfirmDelete(true)}>Delete</Button>}
     </>
   );
 
@@ -167,7 +172,7 @@ export function DatasetView() {
     <div className="flex flex-1 flex-col gap-8">
       <PageHeader crumbs={crumbs} title={ds.name} description={description} actions={actions} />
 
-      {confirmDelete && (
+      {owner && confirmDelete && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-bad/30 bg-surface p-3 text-sm">
           <span>Delete <strong>{ds.name}</strong>, its dashboard and its saved questions? This can&apos;t be undone.</span>
           <span className="ml-auto flex gap-2">

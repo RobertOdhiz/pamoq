@@ -4,7 +4,7 @@ import { SiteHeaderActions } from "@/components/session-cta";
 import { Logo } from "@/components/ui";
 import { COPYRIGHT_YEAR } from "@/lib/legal";
 
-// Help, legal and status pages around the app. The marketing site is hosted separately.
+// Shared navigation and footer for public pages.
 const NAV = [
   { href: "/docs", label: "Help" },
   { href: "/privacy", label: "Privacy" },

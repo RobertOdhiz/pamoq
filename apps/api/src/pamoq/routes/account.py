@@ -97,15 +97,15 @@ async def export_account(svc: Annotated[Services, Depends(services)],
                            "terms_accepted_at, privacy_version FROM users WHERE id = %s",
                            user["id"])).fetchone()
         t = await (await q("SELECT name, timezone, created_at FROM tenants WHERE id = %s",
-                           user["tenant_id"])).fetchone()
+                           user["home_tenant_id"])).fetchone()
         conns = await (await q("SELECT id, kind, name, config, schedule, last_sync_at, created_at "
-                               "FROM connections WHERE tenant_id = %s", user["tenant_id"])).fetchall()
+                               "FROM connections WHERE tenant_id = %s", user["home_tenant_id"])).fetchall()
         ds = await (await q("SELECT id, name, source, row_count, columns, created_at FROM datasets "
-                            "WHERE tenant_id = %s", user["tenant_id"])).fetchall()
+                            "WHERE tenant_id = %s", user["home_tenant_id"])).fetchall()
         qs = await (await q("SELECT question, summary, sql, created_at FROM questions "
-                            "WHERE tenant_id = %s ORDER BY created_at", user["tenant_id"])).fetchall()
+                            "WHERE tenant_id = %s ORDER BY created_at", user["home_tenant_id"])).fetchall()
         sa = await (await q("SELECT label, client_email, created_at FROM google_service_accounts "
-                            "WHERE tenant_id = %s", user["tenant_id"])).fetchall()
+                            "WHERE tenant_id = %s", user["home_tenant_id"])).fetchall()
     payload = {
         "exported_at": datetime.now(UTC), "account": u, "workspace": t, "connections": conns,
         "google_service_accounts": sa, "datasets": ds, "questions": qs,
@@ -200,7 +200,7 @@ async def delete_account(body: DeleteAccount, response: Response,
     dashboards, questions, sessions. Irreversible."""
     if body.confirm_email.strip().lower() != user["email"]:
         raise HTTPException(422, "Type your email address exactly to confirm.")
-    tenant = await load_tenant(svc, user["tenant_id"])
+    tenant = await load_tenant(svc, user["home_tenant_id"])
     async with svc.warehouse.connection() as wh:
         await tenants.drop_warehouse_space(wh, tenant["slug"])
     async with svc.app_db.connection() as conn:

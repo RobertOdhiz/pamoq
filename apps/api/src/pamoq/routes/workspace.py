@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from pamoq import schedule, sync
-from pamoq.deps import Services, current_user, load_tenant, services
+from pamoq.deps import Services, current_user, load_tenant, services, workspace_owner
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
@@ -33,7 +33,7 @@ class UpdateWorkspace(BaseModel):
 
 @router.patch("")
 async def update_workspace(body: UpdateWorkspace, svc: Annotated[Services, Depends(services)],
-                           user: Annotated[dict, Depends(current_user)]) -> dict:
+                           user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     tenant = await load_tenant(svc, user["tenant_id"])
     if body.timezone is not None:
         try:

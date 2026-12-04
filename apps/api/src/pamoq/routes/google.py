@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from pamoq import connectors, google
-from pamoq.deps import Services, current_user, services
+from pamoq.deps import Services, current_user, services, workspace_owner
 
 router = APIRouter(prefix="/google/service-accounts", tags=["google"])
 BUILTIN = "pamoq"
@@ -79,7 +79,7 @@ class NewAccount(BaseModel):
 
 @router.post("", status_code=201)
 async def add_account(body: NewAccount, svc: Annotated[Services, Depends(services)],
-                      user: Annotated[dict, Depends(current_user)]) -> dict:
+                      user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     try:
         key = google.parse_key(body.key_json)
         await google.access_token(key)  # proves the key works before we store it
@@ -103,7 +103,7 @@ async def add_account(body: NewAccount, svc: Annotated[Services, Depends(service
 
 @router.delete("/{account_id}", status_code=204)
 async def remove_account(account_id: uuid.UUID, svc: Annotated[Services, Depends(services)],
-                         user: Annotated[dict, Depends(current_user)]) -> None:
+                         user: Annotated[dict, Depends(workspace_owner)]) -> None:
     async with svc.app_db.connection() as conn:
         used = await (await conn.execute(
             "SELECT name FROM connections WHERE tenant_id = %s AND config->>'service_account' = %s",

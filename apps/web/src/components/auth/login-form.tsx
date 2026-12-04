@@ -72,7 +72,7 @@ export function LoginForm({ signup = false }: { signup?: boolean }) {
       {error && <Alert>{error}</Alert>}
       <p className="text-center text-sm text-muted">
         {signup ? "Already have an account? " : "New to pamoq? "}
-        <Link href={signup ? "/login" : "/signup"} className="font-medium text-accent hover:underline">
+        <Link href={{ pathname: signup ? "/login" : "/signup", query: next === "/app" ? undefined : { next } }} className="font-medium text-accent hover:underline">
           {signup ? "Sign in" : "Create an account"}
         </Link>
       </p>

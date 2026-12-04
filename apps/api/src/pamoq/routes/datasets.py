@@ -28,7 +28,7 @@ from pamoq import (
     titles,
 )
 from pamoq.config import Settings
-from pamoq.deps import Services, current_user, load_tenant, services
+from pamoq.deps import Services, current_user, load_tenant, services, workspace_owner
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/datasets", tags=["datasets"])
@@ -436,7 +436,7 @@ async def dashboard(dataset_id: uuid.UUID, svc: Annotated[Services, Depends(serv
 
 @router.delete("/{dataset_id}", status_code=204)
 async def delete_dataset(dataset_id: uuid.UUID, svc: Annotated[Services, Depends(services)],
-                         user: Annotated[dict, Depends(current_user)]) -> None:
+                         user: Annotated[dict, Depends(workspace_owner)]) -> None:
     ds = await _get_owned(svc, user, dataset_id)
     if ds["connection_id"]:
         raise HTTPException(409, "This data comes from a connection. Remove the connection to "

@@ -71,7 +71,7 @@ export function PrivacySettings() {
           Read the <Link href="/terms" className="text-accent hover:underline">Terms</Link>, <Link href="/privacy" className="text-accent hover:underline">Privacy policy</Link> or <Link href="/cookies" className="text-accent hover:underline">Cookie policy</Link>.
         </Row>
         <Row icon={Download} title="Download your data">
-          <span className="mb-2 block">A file with your account, workspace, connections (without keys), datasets and questions. Each dataset&apos;s rows can be downloaded from its page.</span>
+          <span className="mb-2 block">A file with your account, the workspace you own, connections (without keys), datasets and questions. Each dataset&apos;s rows can be downloaded from its page.</span>
           <a href="/api/v1/account/export" download className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-foreground hover:bg-background">
             <Download className="h-4 w-4" /> Download my data
           </a>
@@ -85,7 +85,7 @@ export function PrivacySettings() {
       <div className="flex flex-col gap-3 rounded-xl border border-bad/40 p-5">
         <div className="flex flex-col gap-1">
           <span className="font-medium text-bad">Delete account</span>
-          <span className="text-sm text-muted">Permanently deletes your workspace and everything in it: data, dashboards, questions, connections and their keys. This can&apos;t be undone.</span>
+          <span className="text-sm text-muted">Permanently deletes your account and the workspace you own, including its data and connections. You lose access to shared workspaces. This can&apos;t be undone.</span>
         </div>
         {confirming ? (
           <div className="flex flex-col gap-3">

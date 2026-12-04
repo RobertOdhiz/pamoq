@@ -7,6 +7,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { ModelConnections } from "@/components/model-connections";
 import { PrivacySettings } from "@/components/privacy-settings";
 import { PasswordSettings, ProfileSettings } from "@/components/profile-settings";
+import { useMe, useSetMe } from "@/components/session";
 import { ServiceAccountList } from "@/components/service-accounts";
 import { ScheduleEditor } from "@/components/schedule-editor";
 import { Feedback } from "@/components/feedback";
@@ -28,6 +29,9 @@ const SECTIONS = [
 ];
 
 export function SettingsView() {
+  const me = useMe();
+  const setMe = useSetMe();
+  const owner = me.workspace_role === "owner";
   const [ws, setWs] = useState<Workspace | null>(null);
   const [zones, setZones] = useState<string[]>([]);
   const [connections, setConnections] = useState<Connection[] | null>(null);
@@ -39,14 +43,16 @@ export function SettingsView() {
 
   useEffect(() => {
     api<Workspace>("/workspace").then(setWs).catch(() => {});
-    api<string[]>("/workspace/timezones").then(setZones).catch(() => {});
-    api<Connection[]>("/connections").then(setConnections).catch(() => setConnections([]));
-    api<ServiceAccount[]>("/google/service-accounts").then(setAccounts).catch(() => {});
+    if (owner) {
+      api<string[]>("/workspace/timezones").then(setZones).catch(() => {});
+      api<Connection[]>("/connections").then(setConnections).catch(() => setConnections([]));
+      api<ServiceAccount[]>("/google/service-accounts").then(setAccounts).catch(() => {});
+    }
     api<{ has_password: boolean; password_auth_enabled: boolean }>("/account").then((a) => {
       setHasPassword(a.has_password);
       setPasswordAuthEnabled(a.password_auth_enabled);
     }).catch(() => {});
-  }, []);
+  }, [owner]);
 
   // Sections render after data loads, so honour links like /app/settings#privacy once they exist
   useEffect(() => {
@@ -66,7 +72,8 @@ export function SettingsView() {
       <PageHeader title="Settings" description="Your profile and workspace-wide options. Each connection's own options live on the Connections page." />
       <div className="grid gap-8 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12">
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2 lg:sticky lg:top-6 lg:flex-col lg:gap-1 lg:self-start">
-        {SECTIONS.filter((s) => s.id !== "password" || passwordAuthEnabled).map((s) => (
+        {SECTIONS.filter((s) => (s.id !== "password" || passwordAuthEnabled) &&
+          (owner || !["ai-providers", "google", "sync"].includes(s.id))).map((s) => (
           <a key={s.id} href={`#${s.id}`}
             className="rounded-full border border-line px-3 py-1 text-sm hover:border-accent/60 lg:rounded-lg lg:border-0 lg:px-3 lg:py-2 lg:text-muted lg:hover:bg-surface lg:hover:text-foreground">
             {s.label}
@@ -86,12 +93,16 @@ export function SettingsView() {
       )}
 
       <Section id="workspace" title="Workspace" description="Your workspace name, and the time zone sync times use.">
-        <WorkspaceSettings ws={ws} zones={zones} onSaved={(w) => {
+        {owner ? <WorkspaceSettings ws={ws} zones={zones} onSaved={(w) => {
           setWs(w);
+          setMe({ ...me, workspace: w.name, workspaces: me.workspaces.map((workspace) =>
+            workspace.id === me.workspace_id ? { ...workspace, name: w.name } : workspace) });
           api<Connection[]>("/connections").then(setConnections).catch(() => {});
-        }} />
+        }} /> : <p className="text-sm text-muted">{ws.name} · {ws.timezone}</p>}
+        <Link href="/app/team" className="text-sm font-medium text-accent hover:underline">Workspace team and invitations</Link>
       </Section>
 
+      {owner && <>
       <Section id="ai-providers" title="AI providers" description="Choose which provider handles analysis for your workspace.">
         <ModelConnections />
       </Section>
@@ -111,6 +122,8 @@ export function SettingsView() {
             onSaved={(u) => setConnections((cs) => cs!.map((x) => (x.id === u.id ? u : x)))} />
         ))}
       </Section>
+
+      </>}
 
       <Section id="privacy" title="Privacy & data" description="Where your data lives, what you agreed to, and your rights over it.">
         <PrivacySettings />

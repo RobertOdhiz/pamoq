@@ -22,14 +22,23 @@ function messageFrom(body: unknown, status: number): string {
   return status >= 500 ? "Something went wrong on our side. Please try again." : "Request failed";
 }
 
+let activeWorkspace: string | undefined;
+
+export function setActiveWorkspace(id: string) {
+  activeWorkspace = id;
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isForm = init.body instanceof FormData;
+  const headers = new Headers(init.headers);
+  if (!isForm && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (activeWorkspace && !path.startsWith("/auth/")) headers.set("X-Pamoq-Workspace", activeWorkspace);
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
       ...init,
       credentials: "same-origin",
-      headers: isForm ? init.headers : { "Content-Type": "application/json", ...init.headers },
+      headers,
     });
   } catch {
     // The browser's own wording ("Failed to fetch", "Load failed") means nothing to people
@@ -51,7 +60,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export type Me = { id: string; email: string; name: string; workspace: string };
+export type WorkspaceChoice = { id: string; name: string; role: "owner" | "member" };
+export type Me = {
+  id: string;
+  email: string;
+  name: string;
+  workspace: string;
+  workspace_id: string;
+  workspace_role: WorkspaceChoice["role"];
+  workspaces: WorkspaceChoice[];
+  pending_invitations: number;
+};
 
 export type ColumnType = "text" | "integer" | "decimal" | "boolean" | "date" | "timestamp";
 export type Column = { name: string; label: string; type: ColumnType; nulls: number };
