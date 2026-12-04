@@ -27,6 +27,10 @@ Bootstrap uses `/opt/pamoq` and puts the invoking login account in the Docker gr
 releases over SSH. Docker group access is equivalent to administrator access on the VPS. On a
 rerun, the installed `/opt/pamoq/.env.prod` takes precedence over the checkout copy. [Docker Linux post-install setup](https://docs.docker.com/engine/install/linux-postinstall/)
 
+On an existing shared host, install a host-specific `/opt/pamoq/edge.compose.yml` to replace the
+Caddy overlay. Release activation uses that file when present. Configure the existing proxy to serve
+`pamoq.com` with HTTPS and forward to the web container through a private listener.
+
 ## Deploy on pushes to main
 
 The workflow runs API lint and the complete API suite against PostgreSQL, plus web lint, type checks,

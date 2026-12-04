@@ -16,7 +16,11 @@ flock 9
 compose() {
   local dir=$1
   shift
-  docker compose --project-directory "$dir" --env-file "$root/.env.prod"     --env-file "$dir/images.env" -f "$dir/docker-compose.prod.yml"     -f "$dir/docker-compose.vps.yml" "$@"
+  local edge="$dir/docker-compose.vps.yml"
+  if [[ -f "$root/edge.compose.yml" ]]; then
+    edge="$root/edge.compose.yml"
+  fi
+  docker compose --project-directory "$dir" --env-file "$root/.env.prod"     --env-file "$dir/images.env" -f "$dir/docker-compose.prod.yml"     -f "$edge" "$@"
 }
 
 # Compose parses dotenv quoting and interpolation. Keep config output, which contains secrets, out of logs.
