@@ -48,11 +48,16 @@ if (problems := ", ".join(missing)):
 }
 
 public_health() {
+  local base=https://pamoq.com
   local curl_options=(--noproxy pamoq.com --resolve pamoq.com:443:127.0.0.1 -fsS --max-time 12)
-  curl "${curl_options[@]}" https://pamoq.com/login >/dev/null &&
-  curl "${curl_options[@]}" https://pamoq.com/api/v1/auth/google/config |
+  if [[ -f "$root/edge.compose.yml" ]]; then
+    base="http://127.0.0.1:${PAMOQ_PORT:-3000}"
+    curl_options=(--noproxy 127.0.0.1 -fsS --max-time 12)
+  fi
+  curl "${curl_options[@]}" "$base/login" >/dev/null &&
+  curl "${curl_options[@]}" "$base/api/v1/auth/google/config" |
     python3 -c 'import json,sys; sys.exit(not json.load(sys.stdin).get("enabled"))' &&
-  curl "${curl_options[@]}" https://pamoq.com/api/health |
+  curl "${curl_options[@]}" "$base/api/health" |
     python3 -c '
 import json, sys
 services = json.load(sys.stdin).get("services", {})
@@ -85,7 +90,7 @@ if start_release "$release"; then
     if public_health 2>/dev/null; then
       ln -s "$release" "$root/.current.$$"
       mv -Tf "$root/.current.$$" "$root/current"
-      echo "Verified https://pamoq.com"
+      echo "Verified application readiness."
       exit 0
     fi
     sleep 5

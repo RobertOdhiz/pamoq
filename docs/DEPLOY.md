@@ -29,7 +29,8 @@ rerun, the installed `/opt/pamoq/.env.prod` takes precedence over the checkout c
 
 On an existing shared host, install a host-specific `/opt/pamoq/edge.compose.yml` to replace the
 Caddy overlay. Release activation uses that file when present. Configure the existing proxy to serve
-`pamoq.com` with HTTPS and forward to the web container through a private listener.
+`pamoq.com` with HTTPS and forward to the web container through a private listener. Activation
+checks the loopback listener on port 3000 in this mode. GitHub Actions then checks public HTTPS.
 
 ## Deploy on pushes to main
 
