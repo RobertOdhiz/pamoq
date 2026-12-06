@@ -4,8 +4,7 @@ import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: compare and relate data",
-  "Link datasets in pamoq, ask questions across them, and compare them side by side without double counting.");
+export const metadata: Metadata = pageMetadata("docs-compare");
 
 export default function Page() {
   return (
@@ -46,7 +45,7 @@ export default function Page() {
               <Steps>
                 <li>Under <Ui>Compare side by side</Ui>, choose <Ui>By month</Ui>, <Ui>By a shared column</Ui> or <Ui>Totals only</Ui>.</li>
                 <li>For each dataset, pick what to measure (a total, an average or the number of rows) and its date or grouping column. Add up to six datasets.</li>
-                <li>Click <Ui>Compare</Ui>, then <Ui>Add to dashboard</Ui> to keep it.</li>
+                <li>Click <Ui>Compare</Ui>, then <Ui>Pin to dashboard</Ui> to keep it.</li>
               </Steps>
               <Shot shot={SHOTS.compare} />
               <ul>

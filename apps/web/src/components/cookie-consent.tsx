@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CONSENT_CHANGED, resetOnboarding } from "@/lib/onboarding";
 import { COOKIE_PREFS } from "@/lib/legal";
 
 type Prefs = { essential: true; analytics: boolean; decided: string };
@@ -47,6 +48,8 @@ export function CookieConsent() {
 
   function decide(allowAnalytics: boolean) {
     savePrefs(allowAnalytics);
+    if (!allowAnalytics) resetOnboarding();
+    window.dispatchEvent(new Event(CONSENT_CHANGED));
     setAnalytics(allowAnalytics);
     setBanner(false);
     dialog.current?.close();
@@ -59,8 +62,8 @@ export function CookieConsent() {
           className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/95 px-4 py-4 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur sm:px-8">
           <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted">
-              pamoq uses only <strong className="text-foreground">essential cookies</strong> to keep you signed in and
-              remember this choice. No advertising or tracking cookies.{" "}
+              pamoq uses <strong className="text-foreground">essential cookies</strong> to keep you signed in and
+              remember this choice. You can enable product analytics in Settings.{" "}
               <Link href="/cookies" className="font-medium text-accent hover:underline">Cookie policy</Link>
             </p>
             <div className="flex shrink-0 gap-2">
@@ -90,7 +93,7 @@ export function CookieConsent() {
           <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-line p-4">
             <span className="flex flex-col gap-1">
               <span className="font-medium">Product analytics</span>
-              <span className="text-sm text-muted">Anonymous usage statistics to improve pamoq. Not in use today. If we add them, they stay off unless you turn this on.</span>
+              <span className="text-sm text-muted">Measure how people reach a first answer or add their own data. This uses temporary session storage and stays off unless you turn it on.</span>
             </span>
             <input type="checkbox" role="switch" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)}
               className="mt-1 h-5 w-5 shrink-0 accent-[var(--accent)]" />

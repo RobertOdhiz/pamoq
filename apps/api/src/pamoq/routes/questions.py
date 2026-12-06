@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from pamoq import agents, ask, autodash, commands, explain, model_providers, sources, sqlguard
 from pamoq.deps import Services, current_user, load_tenant, services
+from pamoq.diagnostics import record
 from pamoq.ingest import Column
 from pamoq.routes.datasets import _get_owned, dashboard_cards
 
@@ -81,7 +82,7 @@ async def run_command(svc: Services, tenant: dict, user: dict, text: str, cards:
             if out is None:
                 raise failure
         except agents.Failed as e:
-            log.info("command add failed: %s | %s", a.question, [asdict(c) for c in e.checks])
+            log.info("dashboard command add failed after %d checks", len(e.checks))
             done.append(f"Couldn't make a chart for “{a.question}”. Try asking it as a question first.")
             continue
         q = await save_answer(svc, tenant, user, dataset_id, a.question.strip(), out, a.chart, pin=True)
@@ -124,7 +125,7 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
     except agents.Failed as e:
-        log.info("ask failed: %s | %s", body.question, [asdict(c) for c in e.checks])
+        log.info("answer failed after %d checks", len(e.checks))
         async with svc.app_db.connection() as conn:
             others = await (await conn.execute(
                 "SELECT id, name, columns FROM datasets WHERE tenant_id = %s AND status = 'ready'",
@@ -132,7 +133,9 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
         raise HTTPException(422, explain.explain(text, ds, list(others))) from None
     pin = route.pin
     q = await save_answer(svc, tenant, user, ds["id"], text, out, route.chart, pin)
-    log.info("ask ok in %.1fs, %d round(s): %s", out.seconds, out.rounds, body.question)
+    if out.warning:
+        await record(svc, user["tenant_id"], "analysis", "warning", "answer_verification_incomplete",
+                     resource_id=dataset_id, elapsed_ms=round(out.seconds * 1000))
     note = explain.substitution_note(text, [ds])   # e.g. a city standing in for a country
     return {**public(q, out.result.rows), "warning": out.warning, "note": note, "pinned_now": pin}
 

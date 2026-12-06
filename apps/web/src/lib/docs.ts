@@ -4,19 +4,41 @@
 
 export type DocPage = { slug: string; title: string; description: string };
 
-export const DOCS: DocPage[] = [
-  { slug: "", title: "Getting started", description: "What pamoq does, and the four steps from your data to answers." },
-  { slug: "upload", title: "Upload a file", description: "Bring in a CSV or Excel file and check what pamoq tidied before anything is saved." },
-  { slug: "google-sheets", title: "Connect Google Sheets", description: "Link a sheet privately with a service account, or with a view-only link." },
-  { slug: "apis", title: "Connect an API or link", description: "Pull JSON or CSV from an address or several API routes, with Postman-style auth, headers and parameters (read-only GET)." },
-  { slug: "payments", title: "Payments and M-Pesa", description: "Paystack and Flutterwave with a secret key, read-only, and M-Pesa statements from the Org Portal." },
-  { slug: "databases", title: "Connect a database", description: "PostgreSQL, MySQL, MariaDB or MongoDB with a read-only account over verified TLS. Query it live, or keep a replica in pamoq that stays in sync." },
-  { slug: "dashboards", title: "Dashboards and questions", description: "Read your dashboard, ask questions in plain words, and choose which columns are analysed." },
-  { slug: "cleaning", title: "What pamoq cleans", description: "Every fix pamoq makes to your data, and how to review or undo it." },
-  { slug: "sql-and-layouts", title: "Your own SQL, charts and layouts", description: "Write and check SQL, see your tables, and take full control of every chart and dashboard." },
-  { slug: "compare", title: "Compare and relate data", description: "Link datasets, ask questions across them, and compare them side by side." },
-  { slug: "syncing", title: "Keeping data up to date", description: "Sync schedules, time zones and syncing on demand." },
+export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
+  {
+    title: "Start here",
+    pages: [
+      { slug: "", title: "Getting started", description: "What pamoq does, and the four steps from your data to answers." },
+    ],
+  },
+  {
+    title: "Connect your data",
+    pages: [
+      { slug: "upload", title: "Upload a file", description: "Bring in a CSV or Excel file and check what pamoq tidied before anything is saved." },
+      { slug: "google-sheets", title: "Connect Google Sheets", description: "Link a sheet privately with a service account, or with a view-only link." },
+      { slug: "apis", title: "Connect an API or link", description: "Pull JSON or CSV from an address or several API routes, with Postman-style auth, headers and parameters (read-only GET)." },
+      { slug: "payments", title: "Payments and M-Pesa", description: "Paystack and Flutterwave with a secret key, read-only, and M-Pesa statements from the Org Portal." },
+      { slug: "databases", title: "Connect a database", description: "PostgreSQL, MySQL, MariaDB or MongoDB with a read-only account over verified TLS. Query it live, or keep a replica in pamoq that stays in sync." },
+    ],
+  },
+  {
+    title: "Prepare and maintain",
+    pages: [
+      { slug: "cleaning", title: "What pamoq cleans", description: "Every fix pamoq makes to your data, and how to review or undo it." },
+      { slug: "syncing", title: "Keeping data up to date", description: "Sync schedules, time zones and syncing on demand." },
+    ],
+  },
+  {
+    title: "Explore and report",
+    pages: [
+      { slug: "dashboards", title: "Dashboards and questions", description: "Read your dashboard, ask questions in plain words, and choose which columns are analysed." },
+      { slug: "compare", title: "Compare and relate data", description: "Link datasets, ask questions across them, and compare them side by side." },
+      { slug: "sql-and-layouts", title: "Your own SQL, charts and layouts", description: "Write and check SQL, see your tables, and take full control of every chart and dashboard." },
+    ],
+  },
 ];
+
+export const DOCS = DOC_GROUPS.flatMap((group) => group.pages);
 
 export const docHref = (slug: string) => (slug ? `/docs/${slug}` : "/docs");
 

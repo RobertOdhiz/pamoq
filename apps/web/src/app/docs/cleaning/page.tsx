@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, Note, Ui } from "@/components/docs/docs-page";
+import { DocTable, DocsPage, Note, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: what pamoq cleans",
-  "The fixes pamoq makes to incoming data, from stray spaces to misplaced values, and how to review or undo them.");
+export const metadata: Metadata = pageMetadata("docs-cleaning");
 
 export default function Page() {
   return (
@@ -17,7 +16,7 @@ export default function Page() {
         {
           id: "fixes", title: "What pamoq fixes",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">Problem</th><th scope="col">Example</th><th scope="col">Becomes</th></tr></thead>
               <tbody>
                 <tr><td>Values in the wrong column, or a row shifted sideways</td><td>An order number under Amount</td><td>Moved to the column it fits</td></tr>
@@ -29,7 +28,7 @@ export default function Page() {
                 <tr><td>The same category spelled differently</td><td>nairobi, NAIROBI</td><td>The most common spelling</td></tr>
                 <tr><td>Exact duplicate rows</td><td>The same row twice</td><td>Counted; removed only if you choose</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
         {

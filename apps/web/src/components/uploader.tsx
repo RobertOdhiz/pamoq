@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { api, type Dataset, type Preview } from "@/lib/api";
+import { trackOnboarding } from "@/lib/onboarding";
 import { DataReview, type ReviewResult } from "@/components/data-review";
 import { Alert, Spinner } from "@/components/ui";
 
@@ -16,6 +17,7 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
   const [busy, setBusy] = useState<null | "reading" | "creating">(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [sample, setSample] = useState(false);
   const [maxMb, setMaxMb] = useState<number | null>(null);
 
   // This server's upload limit (small servers set a lower one), checked before sending anything
@@ -23,7 +25,7 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
     api<{ max_upload_mb: number }>("/datasets/limits").then((l) => setMaxMb(l.max_upload_mb)).catch(() => {});
   }, []);
 
-  async function upload(file: File) {
+  async function upload(file: File, isSample = false) {
     setError(null);
     if (maxMb && file.size > maxMb * 1024 * 1024) {
       return setError(`This file is ${(file.size / 2 ** 20).toFixed(0)} MB; the limit here is ${maxMb} MB. Split it, or connect the source directly (Google Sheets, a link or a database).`);
@@ -35,6 +37,7 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
     try {
       const p = await api<Preview>("/datasets/preview", { method: "POST", body: form });
       setPreview(p);
+      setSample(isSample);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -51,6 +54,7 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
         method: "POST",
         body: JSON.stringify({ upload_id: preview.upload_id, ...review }),
       });
+      if (!sample) trackOnboarding("data_added");
       // This page stays alive after we leave; start clean when someone comes back to add more data
       setPreview(null);
       setBusy(null);
@@ -67,8 +71,9 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
     setBusy("reading");
     try {
       const res = await fetch("/samples/kenya-branch-sales.csv");
+      if (!res.ok) throw new Error("Sample unavailable");
       const blob = await res.blob();
-      await upload(new File([blob], "Kenya branch sales.csv", { type: "text/csv" }));
+      await upload(new File([blob], "Kenya branch sales.csv", { type: "text/csv" }), true);
     } catch {
       setError("Couldn't load the sample. Please try again.");
       setBusy(null);
@@ -132,7 +137,7 @@ export function Uploader({ big = false, startWithSample = false }: { big?: boole
         No file to hand?{" "}
         <button type="button" onClick={loadSample} disabled={busy !== null}
           className="font-medium text-accent hover:underline disabled:opacity-50">
-          Try it with sample sales data
+          Import sample sales data
         </button>
       </p>
       {error && <Alert>{error}</Alert>}

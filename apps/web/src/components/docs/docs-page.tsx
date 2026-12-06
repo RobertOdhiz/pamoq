@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { DOCS, docHref } from "@/lib/docs";
+import { SectionLinks, TopicNavigation } from "@/components/docs/topic-navigation";
+import { DOCS, DOC_GROUPS, docHref } from "@/lib/docs";
 
 export type DocSection = { id: string; title: string; body: ReactNode };
 
@@ -10,34 +11,28 @@ export type DocSection = { id: string; title: string; body: ReactNode };
 export function DocsPage({ slug, intro, sections }: { slug: string; intro: ReactNode; sections: DocSection[] }) {
   const i = DOCS.findIndex((d) => d.slug === slug);
   const page = DOCS[i];
+  const group = DOC_GROUPS.find(({ pages }) => pages.includes(page));
+  const anchors = sections.map(({ id, title }) => ({ id, title }));
   const prev = DOCS[i - 1];
   const next = DOCS[i + 1];
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
-      <main id="main" tabIndex={-1} className="mx-auto grid w-full max-w-7xl flex-1 gap-10 px-4 py-10 outline-none sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 lg:py-14 xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
-        <nav aria-label="Help topics" className="lg:sticky lg:top-24 lg:self-start">
-          <span className="mb-2 block text-xs font-medium uppercase tracking-wide text-muted">Help</span>
-          <ul className="flex flex-wrap gap-1 lg:flex-col">
-            {DOCS.map((d) => (
-              <li key={d.slug}>
-                <Link href={docHref(d.slug)} aria-current={d.slug === slug ? "page" : undefined}
-                  className={`block rounded-md px-2.5 py-1.5 text-sm ${d.slug === slug ? "bg-surface font-medium text-foreground" : "text-muted hover:bg-surface hover:text-foreground"}`}>
-                  {d.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <main id="main" tabIndex={-1} className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 outline-none sm:px-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8 lg:py-14 xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+        <TopicNavigation key={slug} slug={slug} sections={anchors} />
 
         <article className="flex min-w-0 max-w-3xl flex-col gap-12">
           <header className="flex flex-col gap-3 border-b border-line pb-8">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              {slug && <><Link href="/docs" className="hover:text-accent">Docs</Link><span aria-hidden>/</span></>}
+              <span>{group?.title}</span>
+            </nav>
             <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{page.title}</h1>
             <div className="text-lg leading-relaxed text-muted text-pretty">{intro}</div>
           </header>
           {sections.map((s) => (
-            <section key={s.id} id={s.id} className="flex scroll-mt-24 flex-col gap-4">
-              <h2 className="text-xl font-semibold text-balance">{s.title}</h2>
+            <section key={s.id} id={s.id} tabIndex={-1} className="flex scroll-mt-24 flex-col gap-4 border-b border-line pb-8 last-of-type:border-0 last-of-type:pb-0">
+              <h2 className="text-2xl font-semibold tracking-tight text-balance">{s.title}</h2>
               <div className="docs-prose flex flex-col gap-4 leading-relaxed text-foreground/90">{s.body}</div>
             </section>
           ))}
@@ -57,13 +52,8 @@ export function DocsPage({ slug, intro, sections }: { slug: string; intro: React
           </nav>
         </article>
 
-        <aside className="hidden xl:sticky xl:top-24 xl:block xl:self-start">
-          <nav aria-label="On this page" className="flex flex-col gap-1 text-sm">
-            <span className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">On this page</span>
-            {sections.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className="rounded-md px-2 py-1 text-muted hover:text-foreground">{s.title}</a>
-            ))}
-          </nav>
+        <aside className="hidden xl:sticky xl:top-24 xl:block xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto">
+          <SectionLinks sections={anchors} />
         </aside>
       </main>
       <SiteFooter />
@@ -86,8 +76,38 @@ export function Code({ children }: { children: ReactNode }) {
   return <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.9em]">{children}</code>;
 }
 
-export function Block({ children }: { children: string }) {
-  return <pre className="overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-sm leading-relaxed">{children}</pre>;
+export function DocTable({ children }: { children: ReactNode }) {
+  return (
+    <div role="region" aria-label="Scrollable table" tabIndex={0}
+      className="min-w-0 overflow-x-auto rounded-lg border border-line bg-surface px-3 focus-visible:outline-offset-[-3px]">
+      <table className="min-w-104">{children}</table>
+    </div>
+  );
+}
+
+export function Block({ children, label, placeholders = [], hint }: {
+  children: string;
+  label: string;
+  placeholders?: string[];
+  hint?: string;
+}) {
+  const pattern = placeholders.length
+    ? new RegExp(`(${placeholders.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g")
+    : null;
+
+  return (
+    <figure className="min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 text-sm">
+        <span className="font-semibold">{label}</span>
+        {hint && <span className="text-xs text-muted">{hint}</span>}
+      </figcaption>
+      <pre tabIndex={0} aria-label={label} className="overflow-x-auto bg-[#151422] px-4 py-4 font-mono text-sm leading-7 text-[#eeedfa] focus-visible:outline-offset-[-3px]">
+        <code>{pattern ? children.split(pattern).map((part, index) => index % 2
+          ? <mark key={index} className="rounded-sm bg-[#47341e] text-[#ffda91] underline decoration-dotted underline-offset-4">{part}</mark>
+          : part) : children}</code>
+      </pre>
+    </figure>
+  );
 }
 
 export function Ui({ children }: { children: ReactNode }) {

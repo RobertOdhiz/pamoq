@@ -1,7 +1,7 @@
 "use client";
 
 import { LayoutGrid, Rows3 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type ListView = "cards" | "table";
 
@@ -15,10 +15,10 @@ export function useListView(key: string): [ListView, (v: ListView) => void] {
       if (saved === "cards" || saved === "table") setView(saved);
     } catch { /* storage blocked: keep the default */ }
   }, [key]);
-  const set = (v: ListView) => {
+  const set = useCallback((v: ListView) => {
     setView(v);
     try { localStorage.setItem(`pamoq:view:${key}`, v); } catch { /* not critical */ }
-  };
+  }, [key]);
   return [view, set];
 }
 

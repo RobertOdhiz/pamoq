@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Block, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { Block, DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: connect an API or link",
-  "Connect pamoq to a JSON or CSV address or to several API routes, with Postman-style authorization, headers and query parameters. Read-only GET requests.");
+export const metadata: Metadata = pageMetadata("docs-apis");
 
 export default function Page() {
   return (
@@ -53,7 +52,7 @@ export default function Page() {
               <Shot shot={SHOTS.apiRoutes} />
               <h3>Routes that depend on another route</h3>
               <p>Some data is only available per record, such as each order&apos;s items at <code>/orders/123/items</code>. Write the route with the record&apos;s field in braces, and list the parent route as well:</p>
-              <Block>{"/orders\n/customers\n/orders/{id}/items"}</Block>
+              <Block label="API routes · One path per line" placeholders={["orders", "customers", "id", "items"]} hint="Replace highlighted names and keep the slashes and braces">{"/orders\n/customers\n/orders/{id}/items"}</Block>
               <ul>
                 <li>pamoq fetches <code>/orders</code>, then <code>/orders/&lt;id&gt;/items</code> for each order, using the order&apos;s <code>id</code> field. The name in braces must be a field of the parent&apos;s records (<code>{"{id}"}</code>, <code>{"{order_id}"}</code>…).</li>
                 <li>Each item gets a column such as <code>orders_id</code>, so pamoq can <Link href="/docs/compare#links">link</Link> items back to their orders.</li>
@@ -78,7 +77,7 @@ export default function Page() {
               <p>pamoq fetches data to analyse it, nothing else, so every request is a <Ui>GET</Ui>. It never sends POST, PUT, PATCH, DELETE or any other method, even to an API that would accept them, so it can&apos;t create, change or delete anything in your other tools. This is enforced on every request to your tools, not just in this form.</p>
               <Note>If an API only returns your data in answer to a POST (some reporting endpoints do), look in its documentation for a GET alternative, such as an export or list endpoint with filters as query parameters, or a scheduled CSV export you can link to.</Note>
               <h3>Authorization</h3>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col">Type</th><th scope="col">What pamoq sends</th><th scope="col">Use when the docs say…</th></tr></thead>
                 <tbody>
                   <tr><td>No auth</td><td>Nothing</td><td>The data is public</td></tr>
@@ -87,7 +86,7 @@ export default function Page() {
                   <tr><td>API key, in query params</td><td><code>?&lt;name&gt;=&lt;key&gt;</code> added to the address</td><td>“Add <code>api_key=…</code> to the URL”</td></tr>
                   <tr><td>Basic auth</td><td>Your username and password, encoded as the standard <code>Authorization: Basic …</code> header</td><td>“Basic authentication”, or a key used as the username with an empty or fixed password</td></tr>
                 </tbody>
-              </table>
+              </DocTable>
               <h3>Headers and query params</h3>
               <p>Add any extra header (such as <code>Accept: application/json</code> or an account ID) or parameter (such as <code>status=paid</code> or <code>limit=100</code>) the API needs. They&apos;re sent with every request, and for API with routes, with every route.</p>
               <Shot shot={SHOTS.requestParams} />
@@ -120,7 +119,7 @@ export default function Page() {
           body: (
             <>
               <p>pamoq understands the usual shapes: a list of records, or an object with the list inside it.</p>
-              <Block>{`[ { "id": 1, "total": 1200, "branch": "Nairobi" }, … ]
+              <Block label="JSON response shapes · List and paged object">{`[ { "id": 1, "total": 1200, "branch": "Nairobi" }, … ]
 
 { "orders": [ { "id": 1, … }, … ], "total": 208, "skip": 0, "limit": 30 }`}</Block>
               <ul>
@@ -136,14 +135,14 @@ export default function Page() {
           body: (
             <>
               <p>By default each sync reads every page of every route again. For large APIs, tick <Ui>Only fetch new and changed records</Ui> and fill in three names from the API&apos;s documentation:</p>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col">Field</th><th scope="col">What it is</th><th scope="col">Example</th></tr></thead>
                 <tbody>
                   <tr><td><Ui>Changed-at field</Ui></td><td>A field that gets newer whenever a record changes. Nested fields use dots.</td><td><code>updated_at</code>, <code>meta.modified</code></td></tr>
                   <tr><td><Ui>ID field</Ui></td><td>The field that identifies a record, so a changed record replaces its old copy.</td><td><code>id</code></td></tr>
                   <tr><td><Ui>“Changed since” parameter</Ui></td><td>The query parameter the API offers for “only records changed after…”. Optional.</td><td><code>updated_since</code>, <code>modified_after</code>, <code>since</code></td></tr>
                 </tbody>
-              </table>
+              </DocTable>
               <ul>
                 <li>After each sync pamoq remembers the newest changed-at value and sends it as the parameter next time, for example <code>?updated_since=2026-03-01T09:00:00Z</code>. Times are sent in ISO 8601, in UTC.</li>
                 <li>Without a parameter, pamoq still reads every page but only saves what changed: nothing is duplicated.</li>
@@ -157,7 +156,7 @@ export default function Page() {
         {
           id: "troubleshooting", title: "If something goes wrong",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">pamoq says</th><th scope="col">What to do</th></tr></thead>
               <tbody>
                 <tr><td>“… rejected the key (401)” or “(403)”</td><td>Check the auth type and the exact header or parameter name in the API docs, then that the key is correct, unexpired and has read access to that data.</td></tr>
@@ -167,7 +166,7 @@ export default function Page() {
                 <tr><td>“needs its parent route … in the list too”</td><td>Add the route before the placeholder (e.g. <code>/orders</code> for <code>/orders/{"{id}"}/items</code>).</td></tr>
                 <tr><td>“points to a private or internal network”</td><td>pamoq only connects to public internet addresses.</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
       ]}

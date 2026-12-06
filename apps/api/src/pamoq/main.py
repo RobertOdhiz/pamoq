@@ -1,7 +1,8 @@
 """pamoq API entrypoint."""
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,7 @@ from pamoq import model_providers, worker
 from pamoq.config import get_settings
 from pamoq.db import migrate
 from pamoq.deps import Services
+from pamoq.diagnostics import DiagnosticsMiddleware, maintain
 from pamoq.guard import SecurityMiddleware
 from pamoq.health import check_all
 from pamoq.routes import (
@@ -19,6 +21,7 @@ from pamoq.routes import (
     combined,
     connections,
     datasets,
+    diagnostics,
     google,
     models,
     questions,
@@ -47,7 +50,13 @@ async def lifespan(app: FastAPI):
         scheduler = await worker.start_engine(svc)
     else:
         svc.queue = HandOff()
-    yield
+    cleanup = asyncio.create_task(maintain(svc), name="diagnostics retention")
+    try:
+        yield
+    finally:
+        cleanup.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup
     if scheduler:
         scheduler.shutdown(wait=False)
     await svc.queue.stop()
@@ -65,6 +74,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(datasets.router)
+app.include_router(diagnostics.router)
 app.include_router(questions.router)
 app.include_router(connections.router)
 app.include_router(workspace.router)
@@ -74,6 +84,7 @@ app.include_router(google.router)
 app.include_router(account.router)
 app.include_router(combined.router)
 app.include_router(sql_routes.router)
+app.add_middleware(DiagnosticsMiddleware)
 app.add_middleware(SecurityMiddleware, allowed_origins=get_settings().web_origins)
 
 

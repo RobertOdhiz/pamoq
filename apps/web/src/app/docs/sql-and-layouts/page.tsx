@@ -5,8 +5,7 @@ import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: your own SQL, charts and layouts",
-  "Write SQL in pamoq with exact error checking and AI suggestions, browse your tables, and control every chart and dashboard layout.");
+export const metadata: Metadata = pageMetadata("docs-sql-and-layouts");
 
 export default function Page() {
   return (
@@ -25,7 +24,7 @@ export default function Page() {
                 <li>Click <Ui>Run</Ui>, or press <Ui>Ctrl+Enter</Ui> (<Ui>⌘+Enter</Ui> on a Mac). Give the result a name if you like.</li>
               </Steps>
               <Shot shot={SHOTS.sqlCheck} />
-              <Block>{`SELECT branch, SUM(sales_kes) AS total
+              <Block label="SQL · Total sales by branch" placeholders={["kenya_branch_sales", "sales_kes", "branch"]} hint="Replace the highlighted table and column names for your dataset">{`SELECT branch, SUM(sales_kes) AS total
 FROM kenya_branch_sales
 GROUP BY branch
 ORDER BY total DESC`}</Block>

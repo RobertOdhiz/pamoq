@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Connection, type Dataset } from "@/lib/api";
+import { OnboardingVisit } from "@/components/onboarding-visit";
 import { PageHeader, Section } from "@/components/page-header";
 import { useMe } from "@/components/session";
 import { StatusBadge } from "@/components/status-badge";
-import { LoadingCards } from "@/components/ui";
+import { ButtonLink, LoadingCards } from "@/components/ui";
 import { Uploader } from "@/components/uploader";
 import { ListTable } from "@/components/list-table";
 import { ViewToggle, useListView } from "@/components/view-toggle";
@@ -37,11 +38,48 @@ export function WorkspaceHome() {
   const [datasets, setDatasets] = useState<Dataset[] | null>(null);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [view, setView] = useListView("datasets");
+  const withoutData = connections.filter((c) => !c.datasets.length);
 
   useEffect(() => {
     api<Dataset[]>("/datasets").then(setDatasets).catch(() => setDatasets([]));
     api<Connection[]>("/connections").then(setConnections).catch(() => {});
   }, []);
+
+  const hasPending = withoutData.some((c) => ["new", "queued", "syncing"].includes(c.status));
+  useEffect(() => {
+    if (!hasPending) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const [nextConnections, nextDatasets] = await Promise.all([
+          api<Connection[]>("/connections"), api<Dataset[]>("/datasets"),
+        ]);
+        if (!cancelled) {
+          setConnections(nextConnections);
+          setDatasets(nextDatasets);
+        }
+      } catch {
+        // Keep displaying the last known sync status.
+      }
+      if (!cancelled) timer = setTimeout(refresh, 2500);
+    };
+    timer = setTimeout(refresh, 2500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [hasPending]);
+
+  const syncProgress = withoutData.length > 0 && (
+    <Section title="Connections awaiting data">
+      <ul aria-live="polite" className="divide-y divide-line rounded-xl border border-line bg-surface">
+        {withoutData.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+            <Link href={`/app/connections#${c.id}`} className="font-medium text-accent hover:underline">{c.name}</Link>
+            <span className="text-muted">{{ new: "Starting", queued: "Queued", syncing: "Fetching data", ok: "No data found", error: "Needs attention" }[c.status]}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
 
   if (datasets === null) {
     return (
@@ -57,12 +95,13 @@ export function WorkspaceHome() {
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
         <PageHeader title={`Welcome, ${me.name.split(" ")[0]}`}
           description="Start with a spreadsheet: sales, expenses, survey answers, anything with rows and columns. pamoq turns it into a dashboard." />
+        <OnboardingVisit />
+        {syncProgress}
         <Uploader big />
-        <p className="text-center text-sm text-muted">
-          Or{" "}
-          <Link href="/app/new?source=google_sheets" className="font-medium text-accent hover:underline">connect Google Sheets or another tool</Link>
-          {" "}and pamoq will keep it up to date.
-        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {me.workspace_role === "owner" && <ButtonLink href="/app/new?source=google_sheets" variant="secondary">Connect a data source</ButtonLink>}
+          <ButtonLink href="/demo" variant="secondary">Explore a sample dashboard</ButtonLink>
+        </div>
       </div>
     );
   }
@@ -79,6 +118,7 @@ export function WorkspaceHome() {
         actions={<ViewToggle view={view} onChange={setView} label="Show datasets as" />}
       />
 
+      {syncProgress}
       {view === "table" ? (
         <ListTable<Dataset>
           caption="Your datasets" rows={datasets} rowKey={(d) => d.id}

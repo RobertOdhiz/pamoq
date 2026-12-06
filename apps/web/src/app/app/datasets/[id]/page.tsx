@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -11,17 +12,18 @@ const API = process.env.API_URL_INTERNAL ?? "http://localhost:8000";
 export async function generateMetadata({ params }: PageProps<"/app/datasets/[id]">): Promise<Metadata> {
   const { id } = await params;
   const session = (await cookies()).get("pamoq_session")?.value;
-  if (!session) return { title: "Dashboard" };
+  const preview = pageMetadata("dashboard");
+  if (!session) return preview;
   try {
     const res = await fetch(`${API}/datasets/${id}`, {
       headers: { cookie: `pamoq_session=${session}` },
       signal: AbortSignal.timeout(3000),
     });
-    if (!res.ok) return { title: "Dashboard" };
+    if (!res.ok) return preview;
     const ds: { name: string } = await res.json();
-    return { title: ds.name };
+    return { ...preview, title: ds.name };
   } catch {
-    return { title: "Dashboard" };
+    return preview;
   }
 }
 

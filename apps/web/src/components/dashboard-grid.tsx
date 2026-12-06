@@ -164,7 +164,12 @@ export function DashboardGrid({ datasetId, version, onRebuild, endpoint, layoutE
 }
 
 function Body({ c }: { c: DashboardCard }) {
-  if (c.error) return <p className="text-sm text-muted">Couldn&apos;t load this chart: {c.error}</p>;
+  if (c.error) return (
+    <div className="space-y-1 text-sm text-muted">
+      <p>Couldn&apos;t load this chart: {c.error}</p>
+      {c.reference && <p className="break-all text-xs">Reference <code>{c.reference}</code></p>}
+    </div>
+  );
   if (c.chart === "number") return <Stat card={c} />;
   return <AnswerChart chart={c.chart} columns={c.columns} rows={c.rows} x={c.x} y={c.y} />;
 }

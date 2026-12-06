@@ -87,3 +87,43 @@ docker compose --env-file .env.prod --env-file current/images.env \
   -f current/docker-compose.prod.yml -f current/docker-compose.vps.yml \
   exec -T postgres pg_dumpall -U pamoq | gzip > "pamoq-$(date +%F).sql.gz"
 ```
+
+## Onboarding metrics
+
+Product analytics are off by default. For visits that opt in, the web service logs the first
+occurrence of each onboarding step per browser tab, elapsed seconds since the first measured step,
+and whether the same tab has opened the demo. Logs contain no account or dataset identifiers,
+questions, or answers.
+
+From the repository, set `PAMOQ_WEB_CONTAINER` to the running web container name and pipe its logs to the report.
+
+```sh
+docker logs "$PAMOQ_WEB_CONTAINER" --since 7d 2>&1 | python3 scripts/onboarding-report.py
+```
+
+The report covers the visits sampled by consent in that log window. A visit that starts before the
+window and finishes during it can contribute a later step without a matching visit count. Cross-tab
+and cross-device activity is outside these measurements.
+
+## Server-only workspace diagnostics
+
+The app database keeps up to 30 days of workspace diagnostic events. The API deletes expired rows
+on startup and hourly. Events include severity, category, a reference ID, and when available a
+dataset or connection UUID. Requests are recorded using route templates. Logs omit request
+bodies, query strings, credentials, SQL, and data values.
+
+From the VPS, use the API container's database connection to look up a reference shown with a
+dashboard error.
+
+```bash
+cd /opt/pamoq
+docker compose --env-file .env.prod --env-file current/images.env \
+  -f current/docker-compose.prod.yml -f current/docker-compose.vps.yml \
+  exec -T api python -m pamoq.diagnostic_logs --reference "$PAMOQ_ERROR_REFERENCE"
+```
+
+Use `--category connection --level error --hours 24` for recent sync errors. Add
+`--workspace UUID` or `--resource UUID` to narrow the results. Run with `--help` for all
+categories and filters. Failures before sign-in do not have a verified workspace, so look for
+their reference in the API container logs. Database snapshots taken before expiry may still
+contain diagnostic rows until those snapshots expire.

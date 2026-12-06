@@ -1,31 +1,9 @@
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/cookie-consent";
-import { SiteHeaderActions } from "@/components/session-cta";
 import { Logo } from "@/components/ui";
 import { COPYRIGHT_YEAR } from "@/lib/legal";
 
-// Shared navigation and footer for public pages.
-const NAV = [
-  { href: "/docs", label: "Help" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/status", label: "Status" },
-];
-
-export function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-        <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-1 text-sm md:flex">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-muted hover:text-foreground">{n.label}</Link>
-          ))}
-        </nav>
-        <SiteHeaderActions />
-      </div>
-    </header>
-  );
-}
+export { SiteHeader } from "@/components/site-header";
 
 export function SiteFooter() {
   const col = "flex flex-col gap-2 text-sm";

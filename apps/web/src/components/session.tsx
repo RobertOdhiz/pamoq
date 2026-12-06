@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, setActiveWorkspace, type Me } from "@/lib/api";
+import { api, reportBrowserIssue, ApiError, setActiveWorkspace, type Me } from "@/lib/api";
 import { Columns2, Database, Menu, Plug, Plus, Search, Users, X } from "lucide-react";
 import { CommandPalette, openPalette } from "@/components/command-palette";
 import { AccountMenu } from "@/components/account-menu";
@@ -47,6 +47,17 @@ export function SessionShell({ children }: { children: ReactNode }) {
         else setError(e.message);
       });
   }, [router]);
+
+  useEffect(() => {
+    if (!me) return;
+    const report = () => reportBrowserIssue("browser_error");
+    window.addEventListener("error", report);
+    window.addEventListener("unhandledrejection", report);
+    return () => {
+      window.removeEventListener("error", report);
+      window.removeEventListener("unhandledrejection", report);
+    };
+  }, [me]);
 
   if (!me) {
     return (

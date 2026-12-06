@@ -5,11 +5,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Cookie, Depends, HTTPException
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from pamoq import email_signin
 from pamoq.deps import Services, current_user, services, workspace_owner
+from pamoq.diagnostics import record
 from pamoq.guard import limiter
 from pamoq.routes.auth import normalise_email
 from pamoq.security import hash_token
@@ -111,12 +112,12 @@ async def invite(body: Invitation, svc: Svc, user: Owner) -> dict:
             )
             sent = True
         except httpx.HTTPError:
-            pass  # The invitation is still available in the signed-in inbox.
+            await record(svc, tenant_id, "team", "warning", "invite_email_failed")
     return {"email_sent": sent, "url": url}
 
 
 @router.post("/invitations/{invitation_id}/accept", status_code=204)
-async def accept(invitation_id: uuid.UUID, svc: Svc, user: User) -> None:
+async def accept(invitation_id: uuid.UUID, request: Request, svc: Svc, user: User) -> None:
     async with svc.app_db.connection() as conn, conn.transaction():
         row = await (await conn.execute(
             """SELECT t.id AS tenant_id FROM tenants t JOIN workspace_invitations i ON i.tenant_id = t.id
@@ -135,6 +136,7 @@ async def accept(invitation_id: uuid.UUID, svc: Svc, user: User) -> None:
             "INSERT INTO workspace_members (tenant_id, user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
             (accepted["tenant_id"], user["id"]),
         )
+    request.state.diagnostic_tenant = accepted["tenant_id"]
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204)

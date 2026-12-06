@@ -44,6 +44,7 @@ async def current_user(request: Request,
         user = await cur.fetchone()
     if not user:
         raise HTTPException(401, "Your session has expired. Please sign in again")
+    request.state.diagnostic_tenant = user["tenant_id"]
     expected = request.headers.get("X-Pamoq-Workspace")
     if expected and expected != str(user["tenant_id"]):
         raise HTTPException(409, "Your active workspace changed. Reload this page to continue.")

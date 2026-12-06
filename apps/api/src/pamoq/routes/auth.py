@@ -93,9 +93,12 @@ def _session_cookie(svc: Services, response: Response, raw: str, expires: dateti
                         secure=svc.settings.cookie_secure, expires=expires, path="/")
 
 
-async def start_session(svc: Services, response: Response, user_id) -> None:
+async def start_session(svc: Services, response: Response, user_id, request: Request) -> None:
     async with svc.app_db.connection() as conn:
         session = await _create_session(conn, svc, user_id)
+        user = await (await conn.execute("SELECT tenant_id FROM users WHERE id = %s", (user_id,))).fetchone()
+    request.state.diagnostic_tenant = user["tenant_id"]
+    request.state.diagnostic_session_created = True
     _session_cookie(svc, response, *session)
 
 
@@ -124,7 +127,7 @@ async def signup(body: SignUp, request: Request, response: Response,
         raise HTTPException(422, problems[0])
     user_id, workspace = await create_account(svc, body.email, body.name, hash_password(body.password),
                                               body.country, body.workspace, body.timezone)
-    await start_session(svc, response, user_id)
+    await start_session(svc, response, user_id, request)
     return {"id": str(user_id), "email": body.email, "name": body.name, "workspace": workspace}
 
 
@@ -183,18 +186,25 @@ async def login(body: Credentials, request: Request, response: Response,
             raise HTTPException(401, "Email or password is incorrect.")
         await conn.execute("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = %s",
                            (user["id"],))
-    await start_session(svc, response, user["id"])
+    await start_session(svc, response, user["id"], request)
     return me_payload(user)
 
 
 @router.post("/logout", status_code=204)
-async def logout(response: Response, svc: Annotated[Services, Depends(services)],
+async def logout(response: Response, request: Request, svc: Annotated[Services, Depends(services)],
                  pamoq_session: str | None = Cookie(default=None)) -> None:
     """Ends this browser's session only."""
     if pamoq_session:
         async with svc.app_db.connection() as conn:
-            await conn.execute("DELETE FROM sessions WHERE token_hash = %s",
-                               (hash_token(pamoq_session),))
+            ended = await (await conn.execute(
+                """DELETE FROM sessions AS s USING users AS u
+                   WHERE s.token_hash = %s AND u.id = s.user_id
+                   RETURNING COALESCE(
+                     (SELECT m.tenant_id FROM workspace_members m
+                      WHERE m.user_id = u.id AND m.tenant_id = s.active_tenant_id), u.tenant_id) AS tenant_id""",
+                (hash_token(pamoq_session),))).fetchone()
+        if ended:
+            request.state.diagnostic_tenant = ended["tenant_id"]
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
@@ -265,6 +275,7 @@ async def google_callback(request: Request, svc: Annotated[Services, Depends(ser
     flow = google_signin.read_cookie(request.cookies.get(google_signin.FLOW_COOKIE), svc.vault.decrypt)
 
     def back(path: str) -> RedirectResponse:
+        request.state.diagnostic_redirect_failed = path.startswith("/login?error=")
         r = RedirectResponse(base + path, status_code=302)
         r.delete_cookie(google_signin.FLOW_COOKIE, path="/")
         return r
@@ -288,7 +299,7 @@ async def google_callback(request: Request, svc: Annotated[Services, Depends(ser
             await conn.execute("UPDATE users SET google_sub = %s WHERE id = %s", (who.sub, user["id"]))
     if user:
         r = back(flow["next"])
-        await start_session(svc, r, user["id"])
+        await start_session(svc, r, user["id"], request)
         return r
     r = back("/signup/google")
     _set_cookie(svc, r, google_signin.PENDING_COOKIE,
@@ -326,7 +337,7 @@ async def google_complete(body: GoogleSignUp, request: Request, response: Respon
         raise HTTPException(409, "Our terms changed while you were signing up. Please reload the page and review them.")
     user_id, workspace = await create_account(svc, pending["email"], pending["name"], google_signin.NO_PASSWORD,
                                               body.country, body.workspace, body.timezone, pending["sub"])
-    await start_session(svc, response, user_id)
+    await start_session(svc, response, user_id, request)
     response.delete_cookie(google_signin.PENDING_COOKIE, path="/")
     return {"id": str(user_id), "email": pending["email"], "name": pending["name"], "workspace": workspace,
             "next": google_signin.safe_next(pending.get("next"))}
@@ -395,11 +406,13 @@ async def email_redeem(body: EmailToken, request: Request, response: Response,
         if not link:
             raise HTTPException(410, "This link has expired or already been used. Request a new link.")
         user = await (await conn.execute(
-            "SELECT id FROM users WHERE email = %s FOR UPDATE", (link["email"],)
+            "SELECT id, tenant_id FROM users WHERE email = %s FOR UPDATE", (link["email"],)
         )).fetchone()
         session = await _create_session(conn, svc, user["id"]) if user else None
 
     if session:
+        request.state.diagnostic_tenant = user["tenant_id"]
+        request.state.diagnostic_session_created = True
         _session_cookie(svc, response, *session)
         return {"next": link["return_path"]}
 
@@ -430,7 +443,7 @@ async def email_complete(body: EmailSignUp, request: Request, response: Response
     email = pending["email"]
     user_id, workspace = await create_account(svc, email, body.name, google_signin.NO_PASSWORD,
                                               body.country, body.workspace, body.timezone)
-    await start_session(svc, response, user_id)
+    await start_session(svc, response, user_id, request)
     response.delete_cookie(email_signin.PENDING_COOKIE, path="/")
     return {"id": str(user_id), "email": email, "name": body.name, "workspace": workspace,
             "next": google_signin.safe_next(pending.get("next"))}

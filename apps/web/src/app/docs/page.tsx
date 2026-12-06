@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
-import { DOCS, SHOTS, docHref } from "@/lib/docs";
+import { DOC_GROUPS, SHOTS, docHref } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: getting started",
-  "How to use pamoq: bring in your data, get a dashboard, ask questions and keep it up to date.");
+export const metadata: Metadata = pageMetadata("docs");
 
 export default function Page() {
   return (
     <DocsPage
       slug=""
-      intro={<p>pamoq turns a spreadsheet, a Google Sheet, an API or your own database into a dashboard you can ask questions of in plain words. This guide shows where everything is, with screenshots from the app.</p>}
+      intro={<p>pamoq turns a spreadsheet, a Google Sheet, an API or your own database into a dashboard you can ask questions of in plain words. This guide shows where everything is, with screenshots from the app. You can also <Link href="/demo" className="font-medium text-accent hover:underline">explore a sample dashboard</Link>.</p>}
       sections={[
         {
           id: "four-steps", title: "From your data to answers in four steps",
@@ -40,7 +39,7 @@ export default function Page() {
         {
           id: "ways-to-add-data", title: "Ways to bring in data",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">Your data is in…</th><th scope="col">Use</th><th scope="col">Stays up to date?</th></tr></thead>
               <tbody>
                 <tr><td>A CSV or Excel file on your computer</td><td><Link href="/docs/upload">Upload a file</Link></td><td>No, upload again to refresh</td></tr>
@@ -49,17 +48,27 @@ export default function Page() {
                 <tr><td>An API with several endpoints (orders, customers…)</td><td><Link href="/docs/apis#api-with-routes">API with routes</Link></td><td>Yes</td></tr>
                 <tr><td>A PostgreSQL, MySQL, MariaDB or MongoDB database</td><td><Link href="/docs/databases">Connect a database</Link></td><td>Yes: read live (nothing copied) or copied on a schedule</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
         {
           id: "all-topics", title: "All help topics",
           body: (
-            <ul>
-              {DOCS.filter((d) => d.slug).map((d) => (
-                <li key={d.slug}><Link href={docHref(d.slug)}>{d.title}</Link>: {d.description}</li>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {DOC_GROUPS.filter((group) => group.pages.some((page) => page.slug)).map((group) => (
+                <div key={group.title} className="rounded-xl border border-line bg-surface p-4">
+                  <h3>{group.title}</h3>
+                  <ul className="mt-3 space-y-3">
+                    {group.pages.map((page) => (
+                      <li key={page.slug}>
+                        <Link href={docHref(page.slug)} className="font-medium">{page.title}</Link>
+                        <p className="mt-1 text-sm text-muted">{page.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           ),
         },
         {

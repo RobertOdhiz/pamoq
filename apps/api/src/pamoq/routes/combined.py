@@ -22,6 +22,7 @@ from pamoq import (
     titles,
 )
 from pamoq.deps import Services, current_user, load_tenant, services
+from pamoq.diagnostics import mark_card_failures, record
 from pamoq.routes.questions import public as public_question
 
 log = logging.getLogger(__name__)
@@ -184,6 +185,9 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
         raise HTTPException(422, explain.explain(text, None, list(datasets.values()))) from None
     pin = route.pin
     q = await save_answer(svc, tenant, user, None, text, out, route.chart, pin)
+    if out.warning:
+        await record(svc, user["tenant_id"], "analysis", "warning", "answer_verification_incomplete",
+                     elapsed_ms=round(out.seconds * 1000))
     note = explain.substitution_note(text, list(datasets.values()))
     return {**public_question(q, out.result.rows), "warning": out.warning, "note": note, "pinned_now": pin}
 
@@ -303,4 +307,5 @@ async def across_dashboard(svc: Annotated[Services, Depends(services)],
             card |= {"columns": [{"name": n, "kind": k} for n, k in zip(r.columns, r.types, strict=True)],
                      "rows": r.rows, "error": None}
         cards.append(card)
+    await mark_card_failures(svc, user["tenant_id"], cards)
     return {"cards": cards, "needs_rebuild": False}

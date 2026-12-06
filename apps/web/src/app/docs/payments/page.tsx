@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Block, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { Block, DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: payments and M-Pesa",
-  "Bring Paystack and Flutterwave payments into pamoq with a secret key, read-only, and analyse M-Pesa statements.");
+export const metadata: Metadata = pageMetadata("docs-payments");
 
 export default function Page() {
   return (
@@ -85,7 +84,7 @@ export default function Page() {
                 <li><Ui>Encrypted at rest.</Ui> The key is encrypted before it&apos;s stored and never shown again. pamoq shows only its first and last few characters, so you can tell keys apart.</li>
               </ul>
               <p>To cut pamoq off, roll the secret key in the platform&apos;s dashboard, or remove the connection in pamoq, which deletes the stored key. After rolling a key, add a new connection with the new one.</p>
-              <Block>{`Paystack:     Settings → API Keys & Webhooks → Generate new secret key
+              <Block label="Rotate a secret key">{`Paystack:     Settings → API Keys & Webhooks → Generate new secret key
 Flutterwave:  Settings → API Keys → Generate secret key`}</Block>
               <Note>Rather not share a key? Both dashboards export transactions as CSV: <Link href="/docs/upload">upload the export</Link> instead.</Note>
             </>
@@ -94,14 +93,14 @@ Flutterwave:  Settings → API Keys → Generate secret key`}</Block>
         {
           id: "troubleshooting", title: "If something goes wrong",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">pamoq says</th><th scope="col">What to do</th></tr></thead>
               <tbody>
                 <tr><td>“That&apos;s the public key”</td><td>Copy the secret key instead (<code>sk_…</code> or <code>FLWSECK-…</code>).</td></tr>
                 <tr><td>“…didn&apos;t accept that secret key” / “refused the secret key”</td><td>The key was rolled or mistyped: copy it again from the dashboard.</td></tr>
                 <tr><td>An uploaded statement shows only one column</td><td>The export may be a PDF or an image. Export the statement as Excel or CSV.</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
       ]}

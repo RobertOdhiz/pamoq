@@ -5,6 +5,7 @@ import { SqlEditor } from "@/components/sql-editor";
 import { ChartControls } from "@/components/chart-controls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
+import { trackOnboarding } from "@/lib/onboarding";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
 import { Feedback } from "@/components/feedback";
 import { Alert, Button, Spinner } from "@/components/ui";
@@ -25,14 +26,20 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
   const [suggestions, setSuggestions] = useState<string[]>(starters);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [history, setHistory] = useState<Answer[]>([]);
+  const [hasAsked, setHasAsked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (datasetId) api<string[]>(`/datasets/${datasetId}/suggestions`).then(setSuggestions).catch(() => {});
-    api<Answer[]>(`${base}/questions`).then(setHistory).catch(() => {});
+    if (datasetId) api<string[]>(`/datasets/${datasetId}/suggestions`).then((items) => {
+      if (items.length > 0) setSuggestions(items);
+    }).catch(() => {});
+    api<Answer[]>(`${base}/questions`).then((items) => {
+      setHistory(items);
+      setHasAsked((previous) => previous === true || items.length > 0);
+    }).catch(() => {});
   }, [datasetId, base]);
 
   useEffect(() => {
@@ -60,6 +67,8 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
         onPinned();
       } else {
         const ans = a as Answer & { pinned_now?: boolean };
+        setHasAsked(true);
+        trackOnboarding("workspace_answer");
         setAnswers((prev) => [ans, ...prev]);
         setHistory((prev) => [ans, ...prev.filter((h) => h.id !== ans.id)]);
         if (ans.pinned_now) onPinned();
@@ -89,6 +98,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
   }
 
   function markPinned(id: string, pinned: boolean) {
+    if (pinned) trackOnboarding("answer_pinned");
     const upd = (list: Answer[]) => list.map((a) => (a.id === id ? { ...a, pinned } : a));
     setAnswers(upd);
     setHistory(upd);
@@ -126,6 +136,8 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
     }
   }
 
+  const firstQuestion = datasetId && hasAsked === false ? suggestions[0] : undefined;
+
   return (
     <section className="flex flex-col gap-4" aria-label="Ask a question">
       <div role="radiogroup" aria-label="How to ask" className="-mb-2 flex w-fit rounded-lg border border-line p-0.5 text-sm">
@@ -138,11 +150,20 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
       </div>
       {mode === "sql" ? (
         <div className="rounded-xl border border-line bg-surface p-4">
-          <SqlEditor datasetId={datasetId} table={table} onResult={(a) => { setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
+          <SqlEditor datasetId={datasetId} table={table} onResult={(a) => { setHasAsked(true); trackOnboarding("workspace_answer"); setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
         </div>
       ) : (
       <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
         <label htmlFor="ask" className="font-medium">{label}</label>
+        {firstQuestion && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-accent/5 p-3">
+            <span className="text-sm font-medium">Try your first question</span>
+            <button type="button" disabled={busy} onClick={() => ask(firstQuestion)}
+              className="rounded-lg border border-accent/30 bg-surface px-3 py-2 text-left text-sm font-medium text-accent hover:bg-accent/10 disabled:opacity-60">
+              {firstQuestion}
+            </button>
+          </div>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="ask"
@@ -158,7 +179,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
             {busy ? <><Spinner /> {THINKING[step]}</> : "Ask"}
           </Button>
         </div>
-        {!busy && answers.length === 0 && suggestions.length > 0 && (
+        {!busy && answers.length === 0 && !firstQuestion && suggestions.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <span className="text-sm text-muted">Try:</span>
             {suggestions.map((s) => (
@@ -170,7 +191,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
           </div>
         )}
         {error && <Alert>{error}</Alert>}
-        <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Add to dashboard</span>.</p>
+        <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Pin to dashboard</span>.</p>
       </form>
       )}
 
@@ -280,6 +301,20 @@ export function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: (pi
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{answer.question}</p>
         <h3 className="text-lg font-semibold leading-snug">{answer.summary}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-2 self-start">
+          {answer.pinned ? (
+            <>
+              <Feedback show>On your dashboard</Feedback>
+              <Button variant="ghost" onClick={() => pin(false)} disabled={pinning}>
+                {pinning && <Spinner />} Remove from dashboard
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => pin(true)} disabled={pinning}>
+              {pinning ? <Spinner /> : <LayoutDashboard className="h-4 w-4" aria-hidden />} Pin to dashboard
+            </Button>
+          )}
+        </div>
       </header>
 
       {answer.note && (
@@ -343,18 +378,6 @@ export function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: (pi
       {pinError && <Alert>{pinError}</Alert>}
 
       <footer className="flex flex-wrap items-center gap-2">
-        {answer.pinned ? (
-          <>
-            <Feedback show>On your dashboard</Feedback>
-            <Button variant="ghost" onClick={() => pin(false)} disabled={pinning}>
-              {pinning && <Spinner />} Remove from dashboard
-            </Button>
-          </>
-        ) : (
-          <Button variant="secondary" onClick={() => pin(true)} disabled={pinning}>
-            {pinning ? <Spinner /> : <LayoutDashboard className="h-4 w-4" aria-hidden />} Add to dashboard
-          </Button>
-        )}
         <Button variant="ghost" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
           {showHow ? "Hide details" : "How was this calculated?"}
         </Button>

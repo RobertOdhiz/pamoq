@@ -5,8 +5,7 @@ import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: upload a file",
-  "Upload a CSV or Excel file to pamoq, review what it tidied, choose your columns and create a dashboard.");
+export const metadata: Metadata = pageMetadata("docs-upload");
 
 export default function Page() {
   return (
@@ -55,6 +54,7 @@ export default function Page() {
           id: "review-fixes", title: "Review what pamoq tidied",
           body: (
             <>
+              <p>The review starts with a summary. Choose <Ui>Review cleaning and duplicates</Ui> for the individual fixes, or <Ui>Preview rows and edit columns</Ui> to see the data and adjust columns.</p>
               <p>If anything needed fixing (stray spaces, “N/A”, amounts written as “KES 1,200”, mixed date formats, values in the wrong column), pamoq lists every fix per column. Untick <Ui>Applied</Ui> to keep that column exactly as it was in your file.</p>
               <Shot shot={SHOTS.uploadFixes} />
               <p>Switch the preview to <Ui>Rows with changes</Ui> to see each changed cell, with your original value struck through underneath.</p>

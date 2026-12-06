@@ -57,7 +57,7 @@ const out = {
   "public/icon-192.png": await png(192),
   "public/icon-512.png": await png(512),
   // Maskable icons get cropped to a circle/squircle: keep the mark within the central 80%
-  "public/icon-maskable-512.png": await png(512, { padding: 52, background: "#111111" }),
+  "public/icon-maskable-512.png": await png(512, { padding: 52, background: "#100e22" }),
   "src/app/favicon.ico": ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await png(size) })))),
 };
 for (const [path, data] of Object.entries(out)) {

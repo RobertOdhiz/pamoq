@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: keeping data up to date",
-  "Choose how often pamoq syncs your Google Sheets, links and APIs, set your time zone, and sync on demand.");
+export const metadata: Metadata = pageMetadata("docs-syncing");
 
 export default function Page() {
   return (
@@ -41,7 +40,7 @@ export default function Page() {
         {
           id: "what-a-sync-reads", title: "What each sync reads",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">Source</th><th scope="col">Each sync</th></tr></thead>
               <tbody>
                 <tr><td>Google Sheets, CSV links</td><td>Downloads the data. If it&apos;s exactly what the last sync loaded, nothing is reloaded or re-analysed.</td></tr>
@@ -49,7 +48,7 @@ export default function Page() {
                 <tr><td>Database replicas</td><td>Only what changed: <Link href="/docs/databases#replica">see how</Link>.</td></tr>
                 <tr><td>Live databases</td><td>Nothing is copied; the sync only checks for new tables and columns.</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
         {

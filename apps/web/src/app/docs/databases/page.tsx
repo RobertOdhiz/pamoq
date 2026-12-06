@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Block, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { Block, DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: connect a database",
-  "Connect PostgreSQL, MySQL, MariaDB or MongoDB to pamoq with a read-only account over verified TLS. Query it live without copying your data, or keep a replica in pamoq that stays in sync.");
+export const metadata: Metadata = pageMetadata("docs-databases");
 
 export default function Page() {
   return (
@@ -40,8 +39,8 @@ export default function Page() {
               <p>It checks again on every sync, so an account that gains more rights later stops being used. Use a long random password (a password manager can generate one).</p>
 
               <h3 id="postgres">PostgreSQL</h3>
-              <p>Run this as an admin (for example in <code>psql</code> or your cloud console&apos;s query editor). Replace <code>shop</code> with your database and the table names with yours:</p>
-              <Block>{`-- 1. A login only pamoq uses
+              <p>Run this as an admin (for example in <code>psql</code> or your cloud console&apos;s query editor). Replace the highlighted values before running the commands.</p>
+              <Block label="PostgreSQL · Read-only account" placeholders={["a-long-random-password", "shop", "public.orders", "public.customers"]} hint="Replace the highlighted password, database and tables">{`-- 1. A login only pamoq uses
 CREATE ROLE pamoq_reader LOGIN PASSWORD 'a-long-random-password';
 
 -- 2. Read-only by default, with limits
@@ -69,13 +68,13 @@ REVOKE CREATE ON DATABASE shop FROM PUBLIC;`}</Block>
               <Note>To keep personal details out of pamoq entirely, create a <code>VIEW</code> without those columns (names, phone numbers, emails) in a separate schema and grant SELECT on the view only.</Note>
 
               <h3 id="mysql">MySQL and MariaDB</h3>
-              <Block>{`CREATE USER 'pamoq_reader'@'%' IDENTIFIED BY 'a-long-random-password' REQUIRE SSL;
+              <Block label="MySQL / MariaDB · Read-only account" placeholders={["a-long-random-password", "shop", "orders", "%"]} hint="Replace the highlighted password, database, table and allowed host">{`CREATE USER 'pamoq_reader'@'%' IDENTIFIED BY 'a-long-random-password' REQUIRE SSL;
 GRANT SELECT, SHOW VIEW ON shop.* TO 'pamoq_reader'@'%';      -- or ON shop.orders
 ALTER USER 'pamoq_reader'@'%' WITH MAX_USER_CONNECTIONS 5;`}</Block>
               <p>Replace <code>%</code> with pamoq&apos;s address to accept the account only from there. <code>REQUIRE SSL</code> makes the server itself refuse unencrypted logins.</p>
 
               <h3 id="mongodb">MongoDB</h3>
-              <Block>{`use shop
+              <Block label="MongoDB shell · Read-only account" placeholders={["shop"]} hint="Replace the highlighted database name">{`use shop
 db.createUser({
   user: "pamoq_reader",
   pwd: passwordPrompt(),
@@ -120,7 +119,7 @@ db.createUser({
           id: "live-or-replica", title: "Live or replica?",
           body: (
             <>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col"></th><th scope="col">In your database (live)</th><th scope="col">A replica in pamoq</th></tr></thead>
                 <tbody>
                   <tr><td>Where rows are stored</td><td>Only in your database</td><td>Also in pamoq, in your workspace&apos;s private space</td></tr>
@@ -131,7 +130,7 @@ db.createUser({
                   <tr><td>Compare and questions across datasets</td><td>Not available: the data isn&apos;t in pamoq</td><td>Available, like any other data</td></tr>
                   <tr><td>Size</td><td>No limit</td><td>Up to 5 million rows per table and 1 GB per workspace</td></tr>
                 </tbody>
-              </table>
+              </DocTable>
               <p>Live datasets show <Ui>live, not copied</Ui> under their name. Connections made with the earlier <Ui>Copy it into pamoq</Ui> option are now replicas: their next sync builds the replica.</p>
             </>
           ),
@@ -141,14 +140,14 @@ db.createUser({
           body: (
             <>
               <p>The first sync copies each chosen table. After that, pamoq keeps each table in sync the lightest way it allows, and the connection shows which one it uses:</p>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col">Method</th><th scope="col">Used when</th><th scope="col">What pamoq reads each sync</th></tr></thead>
                 <tbody>
                   <tr><td><Ui>Change log</Ui></td><td>MongoDB replica sets (Atlas always is one). PostgreSQL when you <a href="#change-log">set it up</a>.</td><td>Only the inserts, updates and deletes since the last sync, from the database&apos;s own change feed.</td></tr>
                   <tr><td><Ui>Changed rows</Ui></td><td>The table has a primary key and a column like <code>updated_at</code>, <code>modified</code> or <code>last_modified</code>. PostgreSQL tables without one use the row version instead.</td><td>Rows changed since the last sync, plus a 10-minute overlap so changes from slow transactions aren&apos;t missed. Once an hour, the primary keys, to remove deleted rows.</td></tr>
                   <tr><td><Ui>Full re-read</Ui></td><td>The table has no primary key, or no way to tell what changed.</td><td>The whole table, at most once an hour.</td></tr>
                 </tbody>
-              </table>
+              </DocTable>
               <ul>
                 <li><Ui>Faster syncs:</Ui> give tables a primary key and an indexed <code>updated_at</code> column that your app sets on every change.</li>
                 <li><Ui>Never half-updated:</Ui> a full copy is built aside and swapped in at once, so dashboards never see a half-copied table.</li>
@@ -168,7 +167,7 @@ db.createUser({
               <p>With the change log, pamoq reads only what changed, deletes included, instead of polling tables. It needs PostgreSQL 13 or newer and a few one-off settings, so it&apos;s optional.</p>
               <Steps>
                 <li>Turn on logical decoding and cap how much change history the server may keep for pamoq. Then restart PostgreSQL.
-                  <Block>{`ALTER SYSTEM SET wal_level = 'logical';
+                  <Block label="PostgreSQL · Logical replication settings" placeholders={["2GB"]} hint="Set the highlighted limit to fit your available disk space">{`ALTER SYSTEM SET wal_level = 'logical';
 ALTER SYSTEM SET max_slot_wal_keep_size = '2GB';   -- whatever your disk can spare`}</Block>
                   <ul>
                     <li><Ui>Amazon RDS / Aurora:</Ui> set <code>rds.logical_replication = 1</code> and <code>max_slot_wal_keep_size</code> in the parameter group, then reboot.</li>
@@ -177,7 +176,7 @@ ALTER SYSTEM SET max_slot_wal_keep_size = '2GB';   -- whatever your disk can spa
                   </ul>
                 </li>
                 <li>Let the read-only account read the change feed, and publish the tables pamoq should follow:
-                  <Block>{`ALTER ROLE pamoq_reader REPLICATION;
+                  <Block label="PostgreSQL · Publication" placeholders={["public.orders", "public.customers"]} hint="Replace the highlighted table names">{`ALTER ROLE pamoq_reader REPLICATION;
 CREATE PUBLICATION pamoq FOR TABLE public.orders, public.customers;`}</Block>
                   <p>Only publish tables that have a <strong>primary key</strong>. PostgreSQL refuses <code>UPDATE</code> and <code>DELETE</code> on a published table without one, which would break your app, so pamoq checks for this and stops with the table&apos;s name.</p>
                 </li>
@@ -189,7 +188,7 @@ CREATE PUBLICATION pamoq FOR TABLE public.orders, public.customers;`}</Block>
                 <li><Ui>Still no writes.</Ui> <code>REPLICATION</code> lets the account read the change feed and manage replication slots. It can&apos;t change your data, and pamoq still checks that the account can&apos;t write. The session stays read-only.</li>
                 <li><Ui>Your disk is protected.</Ui> pamoq keeps a bookmark on your server (a replication slot named <code>pamoq_…</code>). While pamoq is away, the server keeps change history for it, up to <code>max_slot_wal_keep_size</code>. pamoq won&apos;t use the change log without that cap. If the cap is reached, PostgreSQL drops the bookmark and pamoq copies the tables again on its next sync.</li>
                 <li><Ui>Removing the connection removes the bookmark.</Ui> If your database can&apos;t be reached at that moment, drop it yourself:
-                  <Block>{`SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots
+                  <Block label="PostgreSQL · Remove inactive pamoq slots">{`SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots
 WHERE slot_name LIKE 'pamoq\\_%' AND NOT active;`}</Block>
                 </li>
               </ul>
@@ -266,7 +265,7 @@ WHERE slot_name LIKE 'pamoq\\_%' AND NOT active;`}</Block>
         {
           id: "troubleshooting", title: "If something goes wrong",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">pamoq says</th><th scope="col">What to do</th></tr></thead>
               <tbody>
                 <tr><td>“This account can change data…” / “…can do more than read…”</td><td>Create the read-only account above and use it. Check it has no other roles granted.</td></tr>
@@ -280,7 +279,7 @@ WHERE slot_name LIKE 'pamoq\\_%' AND NOT active;`}</Block>
                 <tr><td>“…has more than 5,000,000 rows…” / “…past their 1,024 MB limit”</td><td>Leave that table out of the replica and connect it live instead, or remove other replicas.</td></tr>
                 <tr><td>“…can&apos;t be run on MongoDB” in an answer</td><td>pamoq rewrites the query automatically; if it still fails, ask about one collection at a time.</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
       ]}

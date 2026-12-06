@@ -205,7 +205,8 @@ export function DatasetView() {
       {ds.status === "error" && <Alert>{ds.detail ?? "Something went wrong."}</Alert>}
       {extraNote && <Alert tone="warn">{extraNote}</Alert>}
 
-      {ds.status === "ready" && <AskPanel datasetId={ds.id} table={ds.table_name} onPinned={() => setDashVersion((v) => v + 1)} />}
+      {ds.status === "ready" && <AskPanel key={ds.id} datasetId={ds.id} table={ds.table_name}
+        starters={ds.row_count ? ["How many rows are in this dataset?"] : []} onPinned={() => setDashVersion((v) => v + 1)} />}
 
       {(ds.status === "ready" || ds.status === "error") && (
         <section aria-label="Dataset details" className="flex flex-col gap-4">
@@ -254,10 +255,10 @@ function BuildNote() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <p className="pt-2 text-sm text-muted" aria-live="polite">
+    <li className="pt-2 text-sm text-muted">
       {slow
-        ? "Taking longer than usual: the AI is busy. You can leave this page; the dashboard keeps building and appears under Your data when it's ready."
-        : "This usually takes under a minute."}
-    </p>
+        ? "This is taking longer than usual. You can reopen this dashboard from Your data."
+        : "You can leave this page and reopen the dashboard from Your data."}
+    </li>
   );
 }

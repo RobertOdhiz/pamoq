@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { pageMetadata } from "@/lib/metadata";
 import { CookieConsent } from "@/components/cookie-consent";
 
 const geistSans = Geist({
@@ -14,18 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const DESCRIPTION =
-  "Upload a spreadsheet or connect your tools. pamoq builds dashboards and answers your questions in plain language.";
+const homeMetadata = pageMetadata("home");
 
-// Pages set their own `title`; images come from each route's opengraph-image / twitter-image
 export const metadata: Metadata = {
+  ...homeMetadata,
   metadataBase: new URL(SITE),
-  title: { default: "pamoq: understand your data without writing code", template: "%s · pamoq" },
-  description: DESCRIPTION,
+  title: { default: "pamoq · Turn your data into clear answers", template: "%s · pamoq" },
   applicationName: "pamoq",
   keywords: ["data analysis", "dashboards", "business intelligence", "spreadsheets", "AI analytics", "Africa"],
-  openGraph: { type: "website", siteName: "pamoq", locale: "en", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", description: DESCRIPTION },
   appleWebApp: { title: "pamoq", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

@@ -4,7 +4,7 @@ import { LegalPage } from "@/components/legal-page";
 import { COMPANY, TERMS_VERSION } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Terms of use", "The rules for using pamoq: your account, your data, acceptable use, and our responsibilities.");
+export const metadata: Metadata = pageMetadata("terms");
 
 export default function TermsPage() {
   return (

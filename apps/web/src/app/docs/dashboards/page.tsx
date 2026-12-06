@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: dashboards and questions",
-  "Read your pamoq dashboard, ask questions in plain words, see how each answer was checked, and choose which columns are analysed.");
+export const metadata: Metadata = pageMetadata("docs-dashboards");
 
 export default function Page() {
   return (
@@ -64,15 +63,15 @@ export default function Page() {
           body: (
             <>
               <p>Describe the chart you want. pamoq answers it like any question, through the same checks, and draws it:</p>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col">Type</th><th scope="col">What happens</th></tr></thead>
                 <tbody>
                   <tr><td>“Plot sales over time”, “Graph orders per product”, “Visualise orders per status”</td><td>A chart below the question. pamoq picks the chart type.</td></tr>
                   <tr><td>“Create a pie chart of orders by status”, “Show sales by branch <Ui>as a bar chart</Ui>”</td><td>A chart of the type you named, when the result fits it</td></tr>
                   <tr><td>“<Ui>Add</Ui> a pie chart of sales by category”, “Put a chart of orders per city <Ui>on my dashboard</Ui>”, “… <Ui>and pin it</Ui>”</td><td>The chart is made and goes straight onto the dashboard</td></tr>
                 </tbody>
-              </table>
-              <p>Every chart has <Ui>Add to dashboard</Ui> under it, and <Ui>Remove from dashboard</Ui> once it&apos;s there. <Ui>Customise</Ui> changes its type and columns before or after you add it.</p>
+              </DocTable>
+              <p>Every chart has <Ui>Pin to dashboard</Ui> above it, and <Ui>Remove from dashboard</Ui> once it&apos;s there. <Ui>Customise</Ui> changes its type and columns before or after you add it.</p>
             </>
           ),
         },
@@ -81,7 +80,7 @@ export default function Page() {
           body: (
             <>
               <p>Type a change into the same box. pamoq&apos;s dashboard agent works out which charts you mean, makes the change and says what it did:</p>
-              <table>
+              <DocTable>
                 <thead><tr><th scope="col">Type</th><th scope="col">What happens</th></tr></thead>
                 <tbody>
                   <tr><td>“Remove the payment method chart”, “Could you delete the orders by city chart?”</td><td>That chart is hidden (bring it back any time)</td></tr>
@@ -94,7 +93,7 @@ export default function Page() {
                   <tr><td>“Show the payment method chart again”, “Show the hidden charts”</td><td>Hidden charts come back</td></tr>
                   <tr><td>“Add a chart of orders per product and remove the payment status charts”</td><td>Several changes at once</td></tr>
                 </tbody>
-              </table>
+              </DocTable>
               <Shot shot={SHOTS.command} />
               <ul>
                 <li>Name charts by the words in their titles, or the words you used when you asked for them (“amount” finds a chart titled “Revenue”). If pamoq can&apos;t tell which chart you mean, it says so and changes nothing.</li>
@@ -108,7 +107,7 @@ export default function Page() {
         {
           id: "pin", title: "Add answers to the dashboard",
           body: (
-            <p>Click <Ui>Add to dashboard</Ui> under an answer to put it on the dataset&apos;s dashboard. Added charts are recalculated with fresh numbers every time. Take one off with <Ui>Remove from dashboard</Ui> under the answer, or the × on its card.</p>
+            <p>Click <Ui>Pin to dashboard</Ui> on an answer to put it on the dataset&apos;s dashboard. Added charts are recalculated with fresh numbers every time. Take one off with <Ui>Remove from dashboard</Ui> under the answer, or the × on its card.</p>
           ),
         },
         {

@@ -4,7 +4,7 @@ import { LegalPage } from "@/components/legal-page";
 import { COMPANY, DATA_REGION, PRIVACY_VERSION } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Privacy policy", "What pamoq collects, why, where it's stored, and the rights you have over your data.");
+export const metadata: Metadata = pageMetadata("privacy");
 
 export default function PrivacyPage() {
   return (
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
               <li><strong>To provide pamoq</strong>: building dashboards, answering questions, keeping connections in sync (performance of our contract with you).</li>
               <li><strong>To keep pamoq secure</strong>: rate limits, lockouts after failed sign-ins, and abuse prevention (our legitimate interest in protecting you and the service).</li>
               <li><strong>To meet legal obligations</strong>, such as responding to lawful requests.</li>
-              <li><strong>Optional product analytics</strong>, only if you switch them on in Cookie settings (your consent). None are in use today.</li>
+              <li><strong>Optional product analytics</strong>, only if you switch them on in Cookie settings (your consent). We record onboarding steps and elapsed time. The events contain no account identifiers, dataset names, questions, or answers.</li>
             </ul>
             <p><strong>AI answers.</strong> When you ask a question, the AI model receives your question, the names and types of the columns in that dataset, and a few example values. To phrase the one-sentence answer it also receives the first rows of the query result. Your workspace operator chooses the model. It can run entirely on pamoq&apos;s own servers, and sending results to the model can be switched off.</p>
           </>,

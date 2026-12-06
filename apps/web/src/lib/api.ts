@@ -1,8 +1,8 @@
 // Small typed client for the pamoq API (proxied at /api/v1).
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
+  constructor(public status: number, message: string, public reference: string | null = null) {
+    super(reference ? `${message} Reference: ${reference}` : message);
   }
 }
 
@@ -28,6 +28,28 @@ export function setActiveWorkspace(id: string) {
   activeWorkspace = id;
 }
 
+
+function diagnosticArea(path: string) {
+  if (path.startsWith("/app/datasets/")) return "build";
+  if (path.startsWith("/app/connections") || path.startsWith("/app/new")) return "connection";
+  if (path.startsWith("/app/team")) return "team";
+  if (path.startsWith("/app/compare")) return "analysis";
+  if (path.startsWith("/app/settings")) return "settings";
+  if (path === "/app") return "data";
+  return "frontend";
+}
+
+export async function reportBrowserIssue(event: "browser_error" | "network_error") {
+  if (!window.location.pathname.startsWith("/app")) return null;
+  const response = await fetch("/api/v1/diagnostics/browser", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(activeWorkspace ? { "X-Pamoq-Workspace": activeWorkspace } : {}) },
+    body: JSON.stringify({ event, area: diagnosticArea(window.location.pathname) }),
+    keepalive: true,
+  }).catch(() => null);
+  return response?.headers.get("X-Pamoq-Reference") ?? null;
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isForm = init.body instanceof FormData;
   const headers = new Headers(init.headers);
@@ -41,6 +63,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers,
     });
   } catch {
+    if (!init.signal?.aborted && navigator.onLine !== false && !path.startsWith("/diagnostics")) {
+      reportBrowserIssue("network_error");
+    }
     // The browser's own wording ("Failed to fetch", "Load failed") means nothing to people
     throw new ApiError(0, navigator.onLine === false
       ? "You're offline. Check your internet connection and try again."
@@ -56,7 +81,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     // The session ran out while working: sign in again and come back to the same page
     window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.hash)}`);
   }
-  if (!res.ok) throw new ApiError(res.status, messageFrom(body, res.status));
+  if (!res.ok) throw new ApiError(res.status, messageFrom(body, res.status), res.headers.get("X-Pamoq-Reference"));
   return body as T;
 }
 
@@ -128,7 +153,7 @@ export type ChartView = { chart?: ChartKind; x?: string | null; y?: string[] | n
 export type DashboardCard = {
   id: string; title: string; subtitle?: string | null; chart: ChartKind; width: "quarter" | "half" | "full"; pinned: boolean;
   hidden?: boolean; x?: string | null; y?: string[] | null; custom_title?: string | null;
-  columns: AnswerColumn[]; rows: Cell[][]; error: string | null;
+  columns: AnswerColumn[]; rows: Cell[][]; error: string | null; reference?: string;
 };
 export type Answer = {
   id: string;

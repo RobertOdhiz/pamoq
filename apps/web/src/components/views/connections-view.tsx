@@ -62,12 +62,15 @@ export function ConnectionsView() {
     const read = () => {
       const hash = window.location.hash.slice(1);
       if (hash === "add") router.replace("/app/new?source=google_sheets");  // old links
-      else setFocus(hash || null);
+      else {
+        setFocus(hash || null);
+        if (hash) setView("cards");
+      }
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, [load, router]);
+  }, [load, router, setView]);
 
   const busy = connections?.some((c) => ["new", "queued", "syncing"].includes(c.status) ||
     c.datasets.some((d) => d.status !== "ready" && d.status !== "error"));

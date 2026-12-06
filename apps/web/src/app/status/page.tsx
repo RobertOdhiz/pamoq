@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { ServiceStatus } from "@/components/service-status";
 import { SiteFooter, SiteHeader } from "@/components/site";
 
-export const metadata: Metadata = pageMetadata("System status", "Live health of pamoq’s database, analytics engine and AI model.");
+export const metadata: Metadata = pageMetadata("status");
 
 export default function StatusPage() {
   return (

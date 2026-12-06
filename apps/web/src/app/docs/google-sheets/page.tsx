@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
+import { DocTable, DocsPage, Note, Steps, Ui } from "@/components/docs/docs-page";
 import { Shot } from "@/components/docs/shot";
 import { SHOTS } from "@/lib/docs";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Help: connect Google Sheets",
-  "Connect a Google Sheet to pamoq privately with a service account, or with a view-only link, and keep it in sync.");
+export const metadata: Metadata = pageMetadata("docs-google-sheets");
 
 export default function Page() {
   return (
@@ -17,14 +16,14 @@ export default function Page() {
         {
           id: "which-option", title: "Private or link sharing?",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col"></th><th scope="col">Service account (private)</th><th scope="col">Anyone with the link</th></tr></thead>
               <tbody>
                 <tr><td>Who can open the sheet</td><td>You, people you shared it with, and that one service account</td><td>Anyone who gets the link</td></tr>
                 <tr><td>Setup</td><td>About 5 minutes, once per workspace</td><td>None</td></tr>
                 <tr><td>Best for</td><td>Customer, sales or staff data</td><td>Data that&apos;s already public</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
         {
@@ -96,7 +95,7 @@ export default function Page() {
         {
           id: "troubleshooting", title: "If something goes wrong",
           body: (
-            <table>
+            <DocTable>
               <thead><tr><th scope="col">pamoq says</th><th scope="col">What to do</th></tr></thead>
               <tbody>
                 <tr><td>“pamoq can&apos;t open this sheet yet. Share it with …”</td><td>Share the sheet with that exact email as a Viewer, then try again.</td></tr>
@@ -105,7 +104,7 @@ export default function Page() {
                 <tr><td>“That doesn&apos;t look like a Google Sheets link”</td><td>Copy the address of the sheet itself (docs.google.com/spreadsheets/…), not a Drive folder or a shortened link.</td></tr>
                 <tr><td>“Either set sharing to Anyone with the link can view…”</td><td>You chose link sharing but the sheet is private. Change its sharing, or use the private option.</td></tr>
               </tbody>
-            </table>
+            </DocTable>
           ),
         },
         {

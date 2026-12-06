@@ -29,6 +29,7 @@ from pamoq import (
 )
 from pamoq.config import Settings
 from pamoq.deps import Services, current_user, load_tenant, services, workspace_owner
+from pamoq.diagnostics import mark_card_failures, record
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/datasets", tags=["datasets"])
@@ -155,9 +156,18 @@ async def _update(svc: Services, dataset_id, **fields) -> None:
         )
 
 
+async def fail_dataset(svc: Services, tenant_id, dataset_id, detail: str, *, build: bool) -> None:
+    reference = uuid.uuid4()
+    await _update(svc, dataset_id, status="error", detail=f"{detail} Reference: {reference}")
+    await record(svc, tenant_id, "build" if build else "data", "error",
+                 "dashboard_build_failed" if build else "upload_failed",
+                 resource_id=dataset_id, reference=reference)
+
+
 async def process_upload(svc: Services, tenant_id, dataset_id, path: Path,
                          choices: list, remove_duplicates: bool = False) -> None:
     """Background pipeline. Each step updates status so the UI can show progress."""
+    building = False
     try:
         tenant = await load_tenant(svc, tenant_id)
         async with svc.app_db.connection() as conn:
@@ -176,18 +186,23 @@ async def process_upload(svc: Services, tenant_id, dataset_id, path: Path,
         if failed:
             parts = ", ".join(f"{n} in '{c}'" for c, n in list(failed.items())[:3])
             note = f" Some values couldn't be converted and were left empty ({parts})."
+        if failed:
+            await record(svc, tenant_id, "data", "warning", "values_could_not_be_converted",
+                         resource_id=dataset_id, affected_count=sum(failed.values()))
         await _update(svc, dataset_id, status="analysing", row_count=rows,
                       detail="Analysing your columns" + note)
 
         # 2–3. Column analysis + starter dashboard (shared with connector syncs)
+        building = True
         profiles = await asyncio.to_thread(autodash.profile, typed, columns)
         await publish_dataset(svc, tenant, ds, profiles, note)
     except ingest.IngestError as e:
-        await _update(svc, dataset_id, status="error", detail=str(e))
+        await fail_dataset(svc, tenant_id, dataset_id, str(e), build=building)
     except Exception as e:
         log.exception("dataset %s failed", dataset_id)
-        await _update(svc, dataset_id, status="error",
-                      detail=f"Something went wrong while preparing your data ({e.__class__.__name__}).")
+        await fail_dataset(svc, tenant_id, dataset_id,
+                           f"Something went wrong while preparing your data ({e.__class__.__name__}).",
+                           build=building)
     finally:
         path.unlink(missing_ok=True)
 
@@ -229,6 +244,7 @@ async def publish_dataset(svc: Services, tenant: dict, ds: dict,
     await _name(svc.settings, specs, analysis, use_ai=False)
     await _update(svc, ds["id"], status="ready", analysis=Jsonb(analysis), improving=True,
                   dashboard=Jsonb([card_record(c) for c in specs]), detail=("Ready." + note).strip())
+    await record(svc, tenant["id"], "build", "info", "dashboard_ready", resource_id=ds["id"])
     async with svc.app_db.connection() as conn:
         shown = await (await conn.execute("SELECT layout FROM datasets WHERE id = %s", (ds["id"],))).fetchone()
     from pamoq.routes.combined import detect_quietly  # local import: combined imports this module
@@ -241,6 +257,7 @@ async def publish_dataset(svc: Services, tenant: dict, ds: dict,
             specs, analysis = await planner.plan_dataset(settings, wh, tenant["slug"], ds["table_name"],
                                                          cols, profiles, profile, windows=windows)
         if analysis.get("source") != "ai":
+            await record(svc, tenant["id"], "build", "warning", "starter_dashboard_retained", resource_id=ds["id"])
             return
         await _name(settings, specs, analysis, use_ai=True)
         async with svc.app_db.connection() as conn:
@@ -257,7 +274,8 @@ async def publish_dataset(svc: Services, tenant: dict, ds: dict,
             fields["dashboard"] = Jsonb([card_record(c) for c in specs])
         await _update(svc, ds["id"], **fields)
     except Exception:
-        log.exception("AI refinement of %s failed; the rules' dashboard stays", ds["table_name"])
+        log.exception("AI refinement of %s failed; the rules' dashboard stays", ds["id"])
+        await record(svc, tenant["id"], "build", "warning", "starter_dashboard_retained", resource_id=ds["id"])
     finally:
         await _update(svc, ds["id"], improving=False)
 
@@ -313,8 +331,8 @@ async def rebuild(svc: Services, tenant_id, dataset_id) -> None:
         await publish_dataset(svc, tenant, ds, profiles)
     except Exception as e:
         log.exception("rebuild of %s failed", dataset_id)
-        await _update(svc, dataset_id, status="error",
-                      detail=f"Couldn't rebuild the dashboard ({e.__class__.__name__}).")
+        await fail_dataset(svc, tenant_id, dataset_id,
+                           f"Couldn't rebuild the dashboard ({e.__class__.__name__}).", build=True)
 
 
 async def resume_interrupted(svc: Services) -> None:
@@ -323,10 +341,12 @@ async def resume_interrupted(svc: Services) -> None:
     saved asks for the file again (the temporary copy may be gone)."""
     async with svc.app_db.connection() as conn:
         lost = await (await conn.execute(
-            "UPDATE datasets SET status = 'error', detail = %s WHERE status = 'loading' RETURNING id",
+            "UPDATE datasets SET status = 'error', detail = %s WHERE status = 'loading' RETURNING id, tenant_id",
             ("The upload was interrupted before it was saved. Please upload the file again.",))).fetchall()
         rows = await (await conn.execute(
             "SELECT id, tenant_id FROM datasets WHERE status IN ('analysing', 'building')")).fetchall()
+    for r in lost:
+        await record(svc, r["tenant_id"], "data", "error", "upload_interrupted", resource_id=r["id"])
     for r in rows:
         tasks.spawn(_limited(rebuild(svc, r["tenant_id"], r["id"]), svc), f"resume {r['id']}")
     if lost or rows:
@@ -431,6 +451,7 @@ async def dashboard(dataset_id: uuid.UUID, svc: Annotated[Services, Depends(serv
             card |= {"columns": [{"name": n, "kind": k} for n, k in zip(r.columns, r.types, strict=True)],
                      "rows": r.rows, "error": None}
         out.append(card)
+    await mark_card_failures(svc, user["tenant_id"], out, resource_id=dataset_id)
     return {"cards": out, "needs_rebuild": ds.get("dashboard") is None}
 
 

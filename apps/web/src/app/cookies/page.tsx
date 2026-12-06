@@ -4,7 +4,7 @@ import { LegalPage } from "@/components/legal-page";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = pageMetadata("Cookie policy", "The few cookies pamoq uses, what each one is for, and how to control them.");
+export const metadata: Metadata = pageMetadata("cookies");
 
 const COOKIES = [
   { name: "pamoq_session", purpose: "Keeps you signed in. HTTP-only, so scripts can't read it.", type: "Essential", duration: "14 days, or until you sign out" },
@@ -45,8 +45,8 @@ export default function CookiesPage() {
           ),
         },
         {
-          id: "optional", title: "Optional cookies",
-          body: <p>We don&apos;t use any optional cookies today. If we add product analytics, they will stay off unless you switch them on in Cookie settings.</p>,
+          id: "optional", title: "Optional product analytics",
+          body: <p>If you enable product analytics in Cookie settings, session storage remembers which onboarding steps you have already completed in this tab for up to 24 hours. You can turn it off and clear that storage from Cookie settings.</p>,
         },
         {
           id: "control", title: "Controlling cookies",

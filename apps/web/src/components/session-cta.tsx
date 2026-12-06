@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { AccountMenu } from "@/components/account-menu";
 import { ButtonLink, Skeleton } from "@/components/ui";
 import { useOptionalMe } from "@/lib/use-session";
@@ -20,5 +21,15 @@ export function SiteHeaderActions() {
       <ButtonLink href="/login" variant="ghost">Sign in</ButtonLink>
       <ButtonLink href="/signup">Get started</ButtonLink>
     </div>
+  );
+}
+
+
+export function DemoDataButton() {
+  const me = useOptionalMe();
+  return (
+    <ButtonLink href={me ? "/app/new" : { pathname: "/signup", query: { next: "/app/new" } }}>
+      Try it with your data <ArrowRight className="size-4" aria-hidden />
+    </ButtonLink>
   );
 }

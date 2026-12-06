@@ -14,8 +14,9 @@ from psycopg.types.json import Jsonb
 
 from pamoq import autodash, connectors, dbconnect, replica, schedule, sources, tenants
 from pamoq.deps import Services, load_tenant
+from pamoq.diagnostics import record
 from pamoq.ingest import Column, safe_identifier
-from pamoq.routes.datasets import _update, publish_dataset
+from pamoq.routes.datasets import _update, fail_dataset, publish_dataset
 from pamoq.routes.google import resolve_secrets
 from pamoq.sync_queue import NOW, SCHEDULED
 
@@ -97,8 +98,8 @@ async def _publish(svc: Services, tenant: dict, ds: dict, profiles, table: str) 
             await publish_dataset(svc, tenant, ds, profiles)
         except Exception as e:
             log.exception("publishing %s failed", table)
-            await _update(svc, ds["id"], status="error",
-                          detail=f"Couldn't build the dashboard ({e.__class__.__name__}).")
+            await fail_dataset(svc, tenant["id"], ds["id"],
+                               f"Couldn't build the dashboard ({e.__class__.__name__}).", build=True)
 
 
 async def register_live(svc: Services, tenant: dict, connection: dict, secrets: dict) -> str:
@@ -159,8 +160,8 @@ async def _publish_live(svc: Services, tenant: dict, ds: dict) -> None:
             await publish_dataset(svc, tenant, ds, profiles)
         except Exception as e:
             log.exception("publishing live %s failed", ds["table_name"])
-            await _update(svc, ds["id"], status="error",
-                          detail=f"Couldn't build the dashboard ({e.__class__.__name__}).")
+            await fail_dataset(svc, tenant["id"], ds["id"],
+                               f"Couldn't build the dashboard ({e.__class__.__name__}).", build=True)
 
 
 async def sync_replica(svc: Services, tenant: dict, connection: dict, secrets: dict) -> str:
@@ -337,17 +338,23 @@ def is_transient(exc: BaseException) -> bool:
 
 
 async def finish(svc: Services, connection: dict, status: str, detail: str,
-                 retry_soon: bool = False) -> None:
+                 retry_soon: bool = False, *, event: str | None = None) -> None:
     """Records the result and when the next sync is due (soon after a network failure)."""
     now = datetime.now(UTC)
     tenant = await load_tenant(svc, connection["tenant_id"])
     nxt = next_sync(connection, tenant["timezone"], now)
     if retry_soon:
         nxt = min(nxt, now + RETRY_SOON) if nxt else now + RETRY_SOON
+    reference = uuid.uuid4()
+    if status == "error":
+        detail = f"{detail} Reference: {reference}"
     async with svc.app_db.connection() as conn:
         await conn.execute(
             "UPDATE connections SET status = %s, detail = %s, last_sync_at = %s, next_sync_at = %s "
             "WHERE id = %s", (status, detail, now, nxt, connection["id"]))
+    await record(svc, connection["tenant_id"], "connection", "error" if status == "error" else "info",
+                 event or ("sync_failed" if status == "error" else "sync_succeeded"),
+                 resource_id=connection["id"], reference=reference)
 
 
 async def run_sync(svc: Services, connection_id) -> None:
@@ -385,6 +392,8 @@ async def run_sync(svc: Services, connection_id) -> None:
                     raise
                 log.warning("sync %s attempt %d hit a network error, retrying: %s",
                             connection_id, attempt, e.__class__.__name__)
+                await record(svc, connection["tenant_id"], "connection", "warning", "sync_retrying",
+                             resource_id=connection["id"])
                 await asyncio.sleep(3 * attempt)
         for table in synced:
             await register_table(svc, tenant, connection, table)
@@ -441,7 +450,7 @@ async def timed_out(svc: Services, connection_id: str) -> None:
     if c:
         await finish(svc, c, "error", f"The sync took longer than "
                      f"{svc.settings.sync_timeout_minutes} minutes and was stopped. It will retry "
-                     "on schedule.")
+                     "on schedule.", event="sync_timed_out")
 
 
 async def reset_stuck(svc: Services) -> None:
