@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Plus, RefreshCw, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowLeftRight, Check, Eye, Layers3, Plus, RefreshCw, Trash2, TriangleAlert, WandSparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Answer, type CompareItem, type Dataset, type DatasetLink } from "@/lib/api";
@@ -22,7 +22,12 @@ export function CompareView() {
 
   const loadLinks = useCallback(() => api<DatasetLink[]>("/links").then(setLinks).catch(() => setLinks([])), []);
   useEffect(() => {
-    api<Dataset[]>("/datasets").then((d) => setDatasets(d.filter((x) => x.status === "ready"))).catch(() => setDatasets([]));
+    api<Dataset[]>("/datasets").then((all) => {
+      const ready = all.filter((x) => x.status === "ready");
+      const warehouse = ready.filter((x) => x.source !== "live");
+      const live = ready.filter((x) => x.source === "live");
+      setDatasets(warehouse.length ? warehouse : live.length ? live.filter((x) => x.connection_id === live[0].connection_id) : []);
+    }).catch(() => setDatasets([]));
     loadLinks();
   }, [loadLinks]);
 
@@ -62,10 +67,143 @@ export function CompareView() {
         <LinksPanel links={links} onChange={loadLinks} />
       </Section>
 
+      <Section id="merge" title="Merge tables" description="Append compatible tables into a live, read-only table on your combined dashboard. Review every mapping before saving.">
+        <MergeBuilder datasets={datasets} onPinned={() => setPinVersion((v) => v + 1)} />
+      </Section>
+
       <Section id="side-by-side" title="Compare side by side"
         description="Each dataset is totalled on its own, then shown together. Nothing is joined, so nothing is double counted.">
         <CompareBuilder datasets={datasets} links={links ?? []} onPinned={() => setPinVersion((v) => v + 1)} />
       </Section>
+    </div>
+  );
+}
+
+type MergeField = {
+  name: string; label: string; mappings: Record<string, string | null>;
+  transforms?: Record<string, "identity" | "country_code_to_name">;
+  value_maps?: Record<string, Record<string, string>>;
+  confidence?: string; reason?: string;
+};
+type MergePlan = {
+  datasets: { id: string; name: string; columns: Dataset["columns"] }[];
+  fields: MergeField[]; table_pairs: { left: string; right: string; reason: string }[];
+  note: string; conflicts: string[]; country_samples: Record<string, string[]>;
+};
+type MergePreview = { columns: { name: string; kind: string }[]; rows: (string | number | null)[][]; row_count: number; warnings: string[] };
+
+function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: () => void }) {
+  const [selected, setSelected] = useState<string[]>(() => {
+    const first = datasets[0];
+    if (!first) return [];
+    const sourceKey = (d: Dataset) => d.source === "live" ? `live:${d.connection_id}` : "warehouse";
+    return datasets.filter((d) => sourceKey(d) === sourceKey(first)).slice(0, 2).map((d) => d.id);
+  });
+  const [plan, setPlan] = useState<MergePlan | null>(null);
+  const [fields, setFields] = useState<MergeField[]>([]);
+  const [preview, setPreview] = useState<MergePreview | null>(null);
+  const [busy, setBusy] = useState<"suggest" | "preview" | "save" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const selectedDatasets = datasets.filter((d) => selected.includes(d.id));
+  const selectedSource = selectedDatasets[0] ? (selectedDatasets[0].source === "live" ? `live:${selectedDatasets[0].connection_id}` : "warehouse") : null;
+  const sourceKey = (d: Dataset) => d.source === "live" ? `live:${d.connection_id}` : "warehouse";
+
+  function choose(id: string) {
+    setSelected((current) => {
+      const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+      return next.length <= 6 ? next : current;
+    });
+    setPlan(null); setFields([]); setPreview(null);
+  }
+  async function suggest() {
+    setBusy("suggest"); setError(null); setSaved(false); setPreview(null);
+    try {
+      const value = await api<MergePlan>("/merges/suggest", { method: "POST", body: JSON.stringify({ dataset_ids: selected }) });
+      setPlan(value); setFields(value.fields);
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't suggest a merge"); }
+    finally { setBusy(null); }
+  }
+  function updateField(i: number, patch: Partial<MergeField>) {
+    setFields((current) => current.map((f, n) => n === i ? { ...f, ...patch } : f));
+    setPreview(null);
+  }
+  function payload() { return { dataset_ids: selected, fields: fields.map((f) => ({ ...f, transforms: f.transforms ?? {}, value_maps: f.value_maps ?? {} })) }; }
+  async function previewMerge() {
+    setBusy("preview"); setError(null);
+    try { setPreview(await api<MergePreview>("/merges/preview", { method: "POST", body: JSON.stringify(payload()) })); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't preview this merge"); }
+    finally { setBusy(null); }
+  }
+  async function saveMerge() {
+    setBusy("save"); setError(null);
+    try {
+      await api("/merges/save", { method: "POST", body: JSON.stringify(payload()) });
+      onPinned(); setError(null); setSaved(true); setPreview(null); setPlan(null); setFields([]);
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't add the merged table"); }
+    finally { setBusy(null); }
+  }
+  const select = "w-full rounded-lg border border-line bg-background px-2.5 py-2 text-sm";
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {datasets.map((d) => (
+          <label key={d.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${selected.includes(d.id) ? "border-accent bg-accent/5" : "border-line bg-surface hover:border-accent/50"}`}>
+          <input type="checkbox" checked={selected.includes(d.id)} onChange={() => choose(d.id)} disabled={(!selected.includes(d.id) && selected.length >= 6) || (!!selectedSource && sourceKey(d) !== selectedSource)} className="mt-1 accent-[var(--accent)]" />
+            <span className="min-w-0"><span className="block font-medium">{d.name}</span><span className="mt-1 block text-xs text-muted">{d.columns.length} columns · {d.source === "live" ? "live source" : "workspace data"}</span></span>
+          </label>
+        ))}
+      </div>
+      {selectedDatasets.length > 0 && <p className="text-xs text-muted">Choose 2–6 tables from the same source. Rows are read from their current source; pamoq does not copy them.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={suggest} disabled={busy !== null || selected.length < 2}><WandSparkles className="h-4 w-4" aria-hidden />{busy === "suggest" ? "Finding compatible tables…" : "Suggest a merge"}</Button>
+        {plan && <span className="text-sm text-muted">{plan.note}</span>}
+      </div>
+      {error && <Alert>{error}</Alert>}
+      {saved && <p role="status" className="rounded-lg border border-accent/20 bg-accent/5 px-4 py-3 text-sm">Merged table added to the Combined dashboard.</p>}
+      {plan && <>
+        {plan.table_pairs.length > 0 && <div className="rounded-xl border border-accent/20 bg-accent/5 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4" aria-hidden />Model table suggestions</h3>
+          <ul className="mt-2 flex flex-col gap-1 text-sm text-muted">{plan.table_pairs.map((p, i) => <li key={i}>{plan.datasets.find((d) => d.id === p.left)?.name} + {plan.datasets.find((d) => d.id === p.right)?.name}: {p.reason}</li>)}</ul>
+        </div>}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Output columns</h3><p className="text-sm text-muted">Matching columns are suggested together. Choose the source field for each table; leave it blank to output an empty value.</p></div><Button variant="secondary" onClick={() => { setFields((list) => [...list, { name: `field_${list.length + 1}`, label: `Field ${list.length + 1}`, mappings: Object.fromEntries(selected.map((id) => [id, null])) }]); setPreview(null); }}><Plus className="h-4 w-4" aria-hidden />Add output column</Button></div>
+          {fields.map((field, index) => <div key={`${field.name}-${index}`} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
+              <label className="flex flex-col gap-1 text-xs text-muted">Output label<input className={select} value={field.label} onChange={(e) => updateField(index, { label: e.target.value })} /></label>
+              <label className="flex flex-col gap-1 text-xs text-muted">Output column name<input className={select} value={field.name} onChange={(e) => updateField(index, { name: e.target.value })} /></label>
+            </div>
+            {field.reason && <p className="text-xs text-muted">{field.reason} {field.confidence === "review" && <span className="text-warn">Review mapping</span>}</p>}
+            <div className="grid gap-3 md:grid-cols-2">
+              {selectedDatasets.map((d) => {
+                const current = field.mappings[d.id] ?? "";
+                const transform = field.transforms?.[d.id] ?? "identity";
+                const codeLike = /country|nation/i.test(field.label) || /country|nation/i.test(current);
+                return <div key={d.id} className="flex flex-col gap-2 rounded-lg border border-line/70 p-3">
+                  <label className="flex flex-col gap-1 text-xs text-muted">{d.name}<select className={select} value={current} onChange={(e) => updateField(index, { mappings: { ...field.mappings, [d.id]: e.target.value || null } })}>
+                    <option value="">No source column</option>{d.columns.map((c) => <option key={c.name} value={c.name}>{c.label} · {c.type}</option>)}
+                  </select></label>
+                  {current && codeLike && <label className="flex flex-col gap-1 text-xs text-muted">Normalize values<select className={select} value={transform} onChange={(e) => updateField(index, { transforms: { ...field.transforms, [d.id]: e.target.value as "identity" | "country_code_to_name" } })}>
+                    <option value="identity">Keep as provided</option><option value="country_code_to_name">Country code → name</option>
+                  </select></label>}
+                  {current && codeLike && transform === "country_code_to_name" && <div className="flex flex-col gap-2 text-xs text-muted"><span>Map observed codes to country names. Unmapped values stay unchanged.</span>
+                    {(plan.country_samples[d.id] ?? []).slice(0, 20).map((code) => <label key={code} className="grid grid-cols-[4rem_1fr] items-center gap-2"><code className="rounded bg-background px-2 py-1 font-mono">{code}</code><input className={select} placeholder="Country name" value={field.value_maps?.[d.id]?.[code.toLowerCase()] ?? ""} onChange={(e) => updateField(index, { value_maps: { ...field.value_maps, [d.id]: { ...field.value_maps?.[d.id], [code.toLowerCase()]: e.target.value } } })} /></label>)}
+                    {(plan.country_samples[d.id] ?? []).length === 0 && <span>No sample codes were available; values will remain as provided.</span>}
+                  </div>}
+                </div>;
+              })}
+            </div>
+          </div>)}
+          {fields.length === 0 && <p className="rounded-xl border border-dashed border-line p-5 text-sm text-muted">No shared fields found yet. Add output columns and select which source columns belong in each one.</p>}
+          {plan.conflicts.length > 0 && <div className="rounded-xl border border-warn/30 bg-warn/5 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><TriangleAlert className="h-4 w-4" aria-hidden />Review before merging</h3><ul className="mt-2 list-disc pl-5 text-sm text-muted">{plan.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></div>}
+          <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={previewMerge} disabled={busy !== null || fields.length === 0}><Eye className="h-4 w-4" aria-hidden />{busy === "preview" ? "Building preview…" : "Preview merged rows"}</Button>
+            {preview && <Button onClick={saveMerge} disabled={busy !== null}>{busy === "save" ? "Adding…" : "Add merged table to dashboard"}</Button>}</div>
+        </div>
+      </>}
+      {preview && <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="border-b border-line p-4"><h3 className="font-semibold">Preview · {preview.row_count} sample rows</h3><p className="text-xs text-muted">The preview is limited to 50 rows. The dashboard card refreshes from the sources.</p><ul className="mt-2 list-disc pl-5 text-sm text-warn">{preview.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>
+        <div className="overflow-x-auto"><table className="min-w-full text-left text-xs"><thead><tr>{preview.columns.map((c) => <th key={c.name} className="whitespace-nowrap px-3 py-2 font-semibold">{c.name}</th>)}</tr></thead><tbody>{preview.rows.slice(0, 12).map((row, i) => <tr key={i} className="border-t border-line/70">{row.map((value, j) => <td key={j} className="max-w-56 truncate px-3 py-2">{value == null ? "—" : String(value)}</td>)}</tr>)}</tbody></table></div>
+      </div>}
     </div>
   );
 }

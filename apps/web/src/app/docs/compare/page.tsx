@@ -26,7 +26,7 @@ export default function Page() {
               </ul>
               <Steps>
                 <li>Read each suggestion and click <Ui>Confirm</Ui> if it&apos;s right, or <Ui>Not related</Ui> if not.</li>
-                <li>Click <Ui>Look for links again</Ui> after adding data. pamoq also looks automatically whenever new data arrives.</li>
+                <li>Click <Ui>Look for links again</Ui> after adding data. Live database tables are checked when you request a scan.</li>
               </Steps>
               <Note>Only confirmed links let a question join two datasets row by row. A fixed safety rule enforces this, so a wrong guess can never silently multiply your numbers.</Note>
             </>
@@ -35,7 +35,22 @@ export default function Page() {
         {
           id: "ask-across", title: "Ask across all your data",
           body: (
-            <p>The question box at the top of the Compare page sees every dataset in your workspace, for example “Which orders have a different amount in the sheet than in the shop?”. Answers go through the same checks as single-dataset questions, and can be added to the <Ui>Combined dashboard</Ui> on the same page.</p>
+            <p>The question box at the top of the Compare page sees datasets available from the same query source, for example “Which orders have a different amount in the sheet than in the shop?”. Live database tables can be asked about together when they come from the same connection. Answers go through the same checks as single-dataset questions, and can be added to the <Ui>Combined dashboard</Ui> on the same page.</p>
+          ),
+        },
+        {
+          id: "merge", title: "Merge tables",
+          body: (
+            <>
+              <p>Use <Ui>Merge tables</Ui> to append rows from compatible tables into one refreshable table on the Combined dashboard. pamoq suggests related tables and columns, but you review each mapping.</p>
+              <Steps>
+                <li>Select two or more tables from the same source and choose <Ui>Suggest a merge</Ui>.</li>
+                <li>Review the suggested output columns. Choose which source column fills each output field; fields left blank become empty for that table.</li>
+                <li>For country codes and names, select the code-to-name option and enter an explicit mapping. Values without a mapping remain unchanged.</li>
+                <li>Preview the merged rows and check the warnings before adding the table to your dashboard.</li>
+              </Steps>
+              <Note>Merge uses UNION ALL: it appends rows and preserves duplicates. It reads live tables in place and does not copy their rows into pamoq.</Note>
+            </>
           ),
         },
         {

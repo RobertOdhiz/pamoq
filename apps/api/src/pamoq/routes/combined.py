@@ -2,10 +2,12 @@
 a combined dashboard of pinned answers."""
 
 import logging
+import re
 import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
@@ -19,6 +21,7 @@ from pamoq import (
     links,
     model_providers,
     sqlguard,
+    sources,
     titles,
 )
 from pamoq.deps import Services, current_user, load_tenant, services
@@ -29,13 +32,244 @@ log = logging.getLogger(__name__)
 router = APIRouter(tags=["combined"])
 
 
+class MergeSuggestIn(BaseModel):
+    dataset_ids: list[uuid.UUID] = Field(min_length=2, max_length=6)
+
+
+class MergeFieldIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    label: str = Field(min_length=1, max_length=100)
+    mappings: dict[str, str | None]
+    transforms: dict[str, Literal["identity", "country_code_to_name"]] = Field(default_factory=dict)
+    value_maps: dict[str, dict[str, str]] = Field(default_factory=dict)
+
+
+class MergePreviewIn(BaseModel):
+    dataset_ids: list[uuid.UUID] = Field(min_length=2, max_length=6)
+    fields: list[MergeFieldIn] = Field(min_length=1, max_length=40)
+
+
+def _normal_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def _merge_sql(datasets: list[dict], fields: list[MergeFieldIn]) -> tuple[str, list[str]]:
+    allowed_ids = {str(d["id"]): d for d in datasets}
+    if len(allowed_ids) != len(datasets) or len(datasets) < 2:
+        raise HTTPException(422, "Choose at least two different datasets.")
+    names: set[str] = set()
+    selects = []
+    coerce_to_text: dict[str, bool] = {}
+    warnings = ["This uses UNION ALL, so repeated rows are kept. Review duplicate risk before pinning."]
+    for field in fields:
+        name = re.sub(r"[^a-zA-Z0-9_]", "_", field.name).strip("_")
+        if not name or name in names:
+            raise HTTPException(422, "Output column names must be unique and use letters, numbers, or underscores.")
+        names.add(name)
+        kinds = {column["type"] for d in datasets
+                 if (raw := field.mappings.get(str(d["id"]))) is not None
+                 for column in d["columns"] if column["name"] == raw}
+        coerce_to_text[field.name] = len(kinds) > 1
+        if len(kinds) > 1:
+            warnings.append(f"{field.label}: source fields have different types ({', '.join(sorted(kinds))}); values are shown as text in the merged table.")
+    for ds in datasets:
+        known = {c["name"]: c for c in ds["columns"]}
+        projections = []
+        for field in fields:
+            raw = field.mappings.get(str(ds["id"]))
+            if raw is None:
+                projections.append(f"NULL AS {sql.Identifier(field.name).as_string()}")
+                continue
+            if raw not in known:
+                raise HTTPException(422, f"{raw} is not a column in {ds['name']}.")
+            col = sql.Identifier(raw).as_string()
+            if field.transforms.get(str(ds["id"])) == "country_code_to_name":
+                mapping = {k: v for k, v in field.value_maps.get(str(ds["id"]), {}).items() if v.strip()}
+                if len(mapping) > 300 or any(len(k) > 20 or len(v) > 80 for k, v in mapping.items()):
+                    raise HTTPException(422, "Country mappings are too large.")
+                cases = " ".join(f"WHEN '{k.lower().replace(chr(39), chr(39)*2)}' THEN '{v.replace(chr(39), chr(39)*2)}'" for k, v in mapping.items())
+                projections.append(f"CASE lower(trim(CAST({col} AS TEXT))) {cases} ELSE CAST({col} AS TEXT) END AS {sql.Identifier(field.name).as_string()}")
+                if mapping:
+                    warnings.append(f"{field.label}: values missing from the country mapping stay unchanged.")
+            else:
+                expr = f"CAST({col} AS TEXT)" if coerce_to_text.get(field.name) else col
+                projections.append(f"{expr} AS {sql.Identifier(field.name).as_string()}")
+        table = sql.Identifier(ds["table_name"]).as_string()
+        selects.append(f"SELECT {', '.join(projections)} FROM {table}")
+    return " UNION ALL ".join(selects), list(dict.fromkeys(warnings))
+
+
+@router.post("/merges/suggest")
+async def suggest_merge(body: MergeSuggestIn, svc: Annotated[Services, Depends(services)],
+                        user: Annotated[dict, Depends(current_user)]) -> dict:
+    ready = await _ready_datasets(svc, user["tenant_id"])
+    ids = list(dict.fromkeys(str(i) for i in body.dataset_ids))
+    if len(ids) != len(body.dataset_ids) or any(i not in ready for i in ids):
+        raise HTTPException(422, "Choose ready datasets from the same available source.")
+    selected = [ready[i] for i in ids]
+    # Deterministic column alignment is a safe fallback; names and types are evidence, never an auto-merge.
+    groups: dict[str, list[dict]] = {}
+    for ds in selected:
+        for col in ds["columns"]:
+            key = _normal_name(col["label"])
+            if key:
+                groups.setdefault(key, []).append({"dataset_id": str(ds["id"]), "column": col["name"],
+                                                    "label": col["label"], "type": col["type"]})
+    fields = []
+    for key, items in groups.items():
+        countryish = "country" in key or "nation" in key
+        if len(items) < 2 and not countryish:
+            continue
+        first = items[0]
+        mappings = {str(d["id"]): next((c["name"] for c in d["columns"] if _normal_name(c["label"]) == key), None)
+                    for d in selected}
+        country_codes = [x for x in items if "code" in _normal_name(x["label"]) or "iso" in _normal_name(x["label"])]
+        country_names = [x for x in items if "country" in _normal_name(x["label"]) and x not in country_codes]
+        fields.append({"name": re.sub(r"[^a-zA-Z0-9_]", "_", first["column"]), "label": first["label"],
+                       "mappings": mappings, "confidence": "strong" if len(items) == len(selected) else "review",
+                       "reason": f"Similar column names in {len(items)} of {len(selected)} selected tables.",
+                       "country_code_candidates": country_codes, "country_name_candidates": country_names,
+                       "types": list(dict.fromkeys(x["type"] for x in items))})
+    country_columns = []
+    for ds in selected:
+        candidates = [c for c in ds["columns"] if "country" in _normal_name(c["label"]) or "nation" in _normal_name(c["label"])]
+        candidates.sort(key=lambda c: ("code" in _normal_name(c["label"]) or "iso" in _normal_name(c["label"]), c["label"]))
+        if candidates:
+            c = candidates[0]
+            country_columns.append({"dataset_id": str(ds["id"]), "column": c["name"], "label": c["label"], "type": c["type"]})
+    if len(country_columns) >= 2:
+        fields = [f for f in fields if "country" not in _normal_name(f["label"]) and "nation" not in _normal_name(f["label"])]
+        country_by_dataset = {str(c["dataset_id"]): c["column"] for c in country_columns}
+        mappings = {str(d["id"]): country_by_dataset.get(str(d["id"])) for d in selected}
+        transforms = {str(c["dataset_id"]): "country_code_to_name" for c in country_columns
+                      if "code" in _normal_name(c["label"]) or "iso" in _normal_name(c["label"])}
+        fields.append({"name": "country", "label": "Country", "mappings": mappings, "transforms": transforms,
+                       "value_maps": {}, "confidence": "review", "reason": "Country columns can be aligned; code-to-name conversion needs an explicit mapping.",
+                       "country_code_candidates": [c for c in country_columns if str(c["dataset_id"]) in transforms],
+                       "country_name_candidates": [c for c in country_columns if str(c["dataset_id"]) not in transforms],
+                       "types": list(dict.fromkeys(c["type"] for c in country_columns))})
+    # Ask the configured model to identify semantically related table pairs from schema metadata.
+    model_note = "Suggestions use column names and types; confirm mappings in the preview."
+    try:
+        from pydantic_ai import Agent
+        class TablePair(BaseModel):
+            left: str
+            right: str
+            reason: str
+        class PairList(BaseModel):
+            pairs: list[TablePair]
+        settings = await model_providers.for_tenant(svc, user["tenant_id"])
+        payload = [{"id": str(d["id"]), "name": d["name"], "columns": [c["label"] for c in d["columns"]]} for d in selected]
+        agent = Agent(ask.make_model(settings), output_type=ask.output_spec(settings, PairList),
+                      instructions="Suggest only table pairs that could be safely combined as appended rows (same kind of records). Never infer certainty from names alone.", retries=1)
+        model_result = (await agent.run(str(payload))).output
+        valid = {str(d["id"]) for d in selected}
+        pairs = [{"left": p.left, "right": p.right, "reason": p.reason} for p in model_result.pairs
+                 if p.left in valid and p.right in valid and p.left != p.right]
+        if pairs:
+            model_note = "AI suggestions are based on schema names and need your review."
+        else:
+            pairs = []
+    except Exception as e:  # noqa: BLE001
+        log.info("merge suggestions fell back to schema rules: %s", e.__class__.__name__)
+        pairs = []
+    country_samples = {}
+    if country_columns:
+        source = await sources.for_datasets(svc, await load_tenant(svc, user["tenant_id"]), selected)
+        sample_queries = []
+        for item in country_columns:
+            ds = next(d for d in selected if str(d["id"]) == item["dataset_id"])
+            sample_queries.append(sql.SQL("SELECT DISTINCT {c} AS value FROM {t} WHERE {c} IS NOT NULL LIMIT 40")
+                                  .format(c=sql.Identifier(item["column"]), t=sql.Identifier(ds["table_name"])).as_string())
+        samples = await source.run_many(sample_queries)
+        for item, result in zip(country_columns, samples, strict=True):
+            if not isinstance(result, str):
+                country_samples[item["dataset_id"]] = [str(row[0]) for row in result.rows if row and row[0] is not None]
+    country_suggestions = {}
+    if country_samples:
+        try:
+            from pydantic_ai import Agent
+            class CountryMapProposal(BaseModel):
+                mappings: dict[str, dict[str, str]]
+            settings = await model_providers.for_tenant(svc, user["tenant_id"])
+            agent = Agent(ask.make_model(settings), output_type=ask.output_spec(settings, CountryMapProposal),
+                          instructions="Map only recognized ISO country codes in the supplied sample to their common English country names. Do not guess unknown values. Return only codes actually present, preserving each dataset ID.", retries=1)
+            proposed = (await agent.run(str(country_samples))).output.mappings
+            for dataset_id, mapping in proposed.items():
+                observed = {v.lower() for v in country_samples.get(dataset_id, [])}
+                country_suggestions[dataset_id] = {k.lower(): v for k, v in mapping.items()
+                                                   if k.lower() in observed and len(k) <= 20 and len(v) <= 80}
+            for field in fields:
+                if "country" in _normal_name(field["label"]):
+                    field["value_maps"] = country_suggestions
+                    if country_suggestions:
+                        field["reason"] += " pamoq proposed names for recognized country codes; review them."
+        except Exception as e:  # noqa: BLE001
+            log.info("country mapping suggestions unavailable: %s", e.__class__.__name__)
+    type_conflicts = [f"{f['label']}: mixed source types ({', '.join(f['types'])})." for f in fields if len(f.get("types", [])) > 1]
+    return {"datasets": [{"id": str(d["id"]), "name": d["name"], "columns": d["columns"]} for d in selected],
+            "fields": fields, "table_pairs": pairs, "note": model_note,
+            "country_samples": country_samples,
+            "country_suggestions": country_suggestions,
+            "conflicts": ["Appending tables can preserve duplicate records.", *type_conflicts]}
+
+
+@router.post("/merges/preview")
+async def preview_merge(body: MergePreviewIn, svc: Annotated[Services, Depends(services)],
+                        user: Annotated[dict, Depends(current_user)]) -> dict:
+    ready = await _ready_datasets(svc, user["tenant_id"])
+    ids = list(dict.fromkeys(str(i) for i in body.dataset_ids))
+    if len(ids) != len(body.dataset_ids) or any(i not in ready for i in ids):
+        raise HTTPException(422, "Choose ready datasets from the same available source.")
+    selected = [ready[i] for i in ids]
+    tenant = await load_tenant(svc, user["tenant_id"])
+    query, warnings = _merge_sql(selected, body.fields)
+    allowed = {d["table_name"] for d in selected}
+    checked = sqlguard.check(query, schema=tenant["slug"], allowed_tables=allowed)
+    source = await sources.for_datasets(svc, tenant, selected)
+    source.check(checked.sql)
+    # The preview is bounded and never writes to a source.
+    preview_sql = f"SELECT * FROM ({checked.sql}) AS merged_preview LIMIT 50"
+    result = await source.run(preview_sql)
+    if isinstance(result, str):
+        raise HTTPException(422, result)
+    return {"columns": [{"name": n, "kind": k} for n, k in zip(result.columns, result.types, strict=True)],
+            "rows": result.rows, "warnings": warnings, "row_count": len(result.rows), "sql": checked.original}
+
+
+@router.post("/merges/save")
+async def save_merge(body: MergePreviewIn, svc: Annotated[Services, Depends(services)],
+                     user: Annotated[dict, Depends(current_user)]) -> dict:
+    preview = await preview_merge(body, svc, user)
+    ready = await _ready_datasets(svc, user["tenant_id"])
+    selected = [ready[str(i)] for i in body.dataset_ids]
+    tenant = await load_tenant(svc, user["tenant_id"])
+    user_row = user
+    cols = preview["columns"]
+    async with svc.app_db.connection() as conn:
+        q = await (await conn.execute(
+            """INSERT INTO questions (id,tenant_id,user_id,dataset_id,question,title,subtitle,summary,explanation,sql,chart,
+               columns,attempts,seconds,model,checks,pinned_at,source_dataset_ids)
+               VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,'table',%s,1,0,'merge',%s,now(),%s) RETURNING *""",
+            (uuid.uuid4(), tenant["id"], user_row["id"], "Merged table: " + ", ".join(d["name"] for d in selected),
+             "Merged data", "Read-only union of selected tables", f"Previewed {preview['row_count']} rows.",
+             "Rows are appended with UNION ALL; duplicate rows are preserved.", preview["sql"], Jsonb(cols),
+             Jsonb([{"agent": "Merge preview", "status": "passed", "note": w} for w in preview["warnings"]]),
+             Jsonb([str(d["id"]) for d in selected])))).fetchone()
+    return {**public_question(q, preview["rows"]), "pinned_now": True, "warnings": preview["warnings"]}
+
+
 async def _ready_datasets(svc: Services, tenant_id) -> dict[str, dict]:
     async with svc.app_db.connection() as conn:
         rows = await (await conn.execute(
             "SELECT * FROM datasets WHERE tenant_id = %s AND status = 'ready' ORDER BY created_at",
             (tenant_id,))).fetchall()
-    # Live databases are read where they are, so they can't be joined with pamoq's tables
-    return {str(d["id"]): d for d in rows if d.get("source") != "live"}
+    warehouse = [d for d in rows if d.get("source") != "live"]
+    live = [d for d in rows if d.get("source") == "live"]
+    # A single live database can be queried as a group. Never mix remote sources or warehouse data.
+    if live and len({str(d.get("connection_id")) for d in live}) == 1 and not warehouse:
+        return {str(d["id"]): d for d in live}
+    return {str(d["id"]): d for d in warehouse}
 
 
 async def _links(svc: Services, tenant_id, status: str | None = None) -> list[dict]:
@@ -92,17 +326,22 @@ async def detect_links(svc: Annotated[Services, Depends(services)],
     tenant = await load_tenant(svc, user["tenant_id"])
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
     async with svc.app_db.connection() as app, svc.warehouse.connection() as wh:
-        found = await links.detect(settings, app, wh, tenant)
+        found = await links.detect(settings, app, wh, tenant, svc)
     return {"found": found}
 
 
 async def detect_quietly(svc: Services, tenant_id) -> None:
     """After a dataset is ready: look for links in the background; never fails the import."""
     try:
+        async with svc.app_db.connection() as conn:
+            live = await (await conn.execute("SELECT 1 FROM datasets WHERE tenant_id = %s AND status = 'ready' AND source = 'live' LIMIT 1",
+                                             (tenant_id,))).fetchone()
+        if live:
+            return  # Live link scans are explicit; avoid repeatedly querying a customer's database in background.
         tenant = await load_tenant(svc, tenant_id)
         settings = await model_providers.for_tenant(svc, tenant_id)
         async with svc.app_db.connection() as app, svc.warehouse.connection() as wh:
-            await links.detect(settings, app, wh, tenant)
+            await links.detect(settings, app, wh, tenant, svc)
     except Exception:
         log.exception("link detection failed for tenant %s", tenant_id)
 
@@ -132,14 +371,16 @@ class AskBody(BaseModel):
 
 async def _save(svc: Services, tenant: dict, user: dict, question: str, title: str, summary: str,
                 explanation: str, sql: str, chart: str, columns: list, rounds: int, seconds: float,
-                model: str, checks: list, subtitle: str | None = None) -> dict:
+                model: str, checks: list, subtitle: str | None = None,
+                source_dataset_ids: list[str] | None = None) -> dict:
     async with svc.app_db.connection() as conn:
         return await (await conn.execute(
             """INSERT INTO questions (id, tenant_id, user_id, dataset_id, question, title, subtitle, summary,
-                 explanation, sql, chart, columns, attempts, seconds, model, checks)
-               VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                 explanation, sql, chart, columns, attempts, seconds, model, checks, source_dataset_ids)
+               VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
             (uuid.uuid4(), tenant["id"], user["id"], question, title, subtitle, summary, explanation, sql,
-             chart, Jsonb(columns), rounds, seconds, model, Jsonb(checks)))).fetchone()
+             chart, Jsonb(columns), rounds, seconds, model, Jsonb(checks),
+             Jsonb(source_dataset_ids) if source_dataset_ids else None))).fetchone()
 
 
 async def combined_cards(svc: Services, tenant: dict) -> list[dict]:
@@ -166,7 +407,9 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
         raise HTTPException(409, "Add some data first.")
     tenant = await load_tenant(svc, user["tenant_id"])
     confirmed = await _links(svc, user["tenant_id"], "confirmed")
-    links_text = links.describe_for_ai(confirmed, datasets)
+    source = await sources.for_datasets(svc, tenant, list(datasets.values()))
+    compatible_links = [k for k in confirmed if str(k["left_dataset"]) in datasets and str(k["right_dataset"]) in datasets]
+    links_text = links.describe_for_ai(compatible_links, datasets)
     joins = _allowed_joins(confirmed, datasets)
     text = body.question.strip()
     route = commands.route(text)
@@ -176,15 +419,17 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
                 await conn.execute("UPDATE tenants SET combined_layout = %s WHERE id = %s", (Jsonb(value), tenant["id"]))
         return await run_command(svc, tenant, user, text, await combined_cards(svc, tenant),
                                  tenant.get("combined_layout"), list(datasets.values()), None, save_layout,
-                                 links_text, joins)
+                                 links_text, joins, source=source,
+                                 source_dataset_ids=[str(d["id"]) for d in datasets.values()] if source.live else None)
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
     try:
         out = await agents.answer(settings, svc.vault, tenant, list(datasets.values()), route.question,
-                                  links_text=links_text, allowed_joins=joins)
+                                  links_text=links_text, allowed_joins=joins, source=source)
     except agents.Failed:
         raise HTTPException(422, explain.explain(text, None, list(datasets.values()))) from None
     pin = route.pin
-    q = await save_answer(svc, tenant, user, None, text, out, route.chart, pin)
+    q = await save_answer(svc, tenant, user, None, text, out, route.chart, pin,
+                          [str(d["id"]) for d in datasets.values()] if source.live else None)
     if out.warning:
         await record(svc, user["tenant_id"], "analysis", "warning", "answer_verification_incomplete",
                      elapsed_ms=round(out.seconds * 1000))
@@ -248,7 +493,13 @@ async def compare_datasets(body: compare.CompareIn, svc: Annotated[Services, Dep
     tables = {d["table_name"] for d in datasets.values()}
     checked = sqlguard.check(built.sql, schema=tenant["slug"], allowed_tables=tables)
     sqlguard.check_joins(built.sql, set())
-    result = await ask.run_readonly(ask.reader_conninfo(svc.settings, svc.vault, tenant), checked.sql)
+    try:
+        source = await sources.for_datasets(svc, tenant, list(datasets.values()))
+        source.check(checked.sql)
+        result = await source.run(checked.sql) if source.live else await ask.run_readonly(
+            ask.reader_conninfo(svc.settings, svc.vault, tenant), checked.sql)
+    except sources.QueryError as e:
+        raise HTTPException(409, str(e)) from None
     columns = [{"name": c, "kind": k} for c, k in zip(result.columns, result.types, strict=True)]
     checks = [{"agent": "Safety gates", "status": "passed", "note": "Written by pamoq; one read-only SELECT."},
               {"agent": "Executor", "status": "passed",
@@ -260,7 +511,8 @@ async def compare_datasets(body: compare.CompareIn, svc: Annotated[Services, Dep
     title, subtitle = named or (built.title, None)
     q = await _save(svc, tenant, user, built.question, title, _compare_summary(body.by, result.rows, built.relative),
                     explanation, checked.original, built.chart, columns, 1, round(result.ms / 1000, 1),
-                    "compare", checks, subtitle)
+                    "compare", checks, subtitle,
+                    [str(it.dataset_id) for it in body.items] if source.live else None)
     return public_question(q, result.rows[:ask.UI_ROWS])
 
 
@@ -276,31 +528,50 @@ async def across_dashboard(svc: Annotated[Services, Depends(services)],
     tables = {d["table_name"] for d in datasets.values()}
     async with svc.app_db.connection() as conn:
         pinned = await (await conn.execute(
-            "SELECT id, title, subtitle, chart, sql, view FROM questions WHERE tenant_id = %s AND dataset_id IS NULL "
+            "SELECT id, title, subtitle, chart, sql, view, source_dataset_ids FROM questions WHERE tenant_id = %s AND dataset_id IS NULL "
             "AND pinned_at IS NOT NULL ORDER BY pinned_at", (user["tenant_id"],))).fetchall()
     ordered = layout.apply([{"id": str(q["id"]), "chart": q["chart"], "view": q["view"],
                              "width": "quarter" if q["chart"] == "number" else "half"} for q in pinned],
                            tenant.get("combined_layout"))
     by_id = {str(q["id"]): q for q in pinned}
     pinned = [{**by_id[c["id"]], "_card": c} for c in ordered]
-    queries, errors = [], {}
+    queries, errors, source_by_card = [], {}, {}
     for q in pinned:
         try:
-            sqlguard.check_joins(q["sql"], allowed)
-            queries.append(sqlguard.check(q["sql"], schema=tenant["slug"], allowed_tables=tables).sql)
+            source_ids = [str(i) for i in (q.get("source_dataset_ids") or [])]
+            if source_ids:
+                selected = [datasets[i] for i in source_ids if i in datasets]
+                if len(selected) != len(source_ids):
+                    raise sqlguard.UnsafeSQL("A source table for this card is no longer available.")
+                checked = sqlguard.check(q["sql"], schema=tenant["slug"], allowed_tables={d["table_name"] for d in selected})
+                source_by_card[str(q["id"])] = await sources.for_datasets(svc, tenant, selected)
+                source_by_card[str(q["id"])].check(checked.sql)
+                queries.append(checked.sql)
+            else:
+                sqlguard.check_joins(q["sql"], allowed)
+                queries.append(sqlguard.check(q["sql"], schema=tenant["slug"], allowed_tables=tables).sql)
         except sqlguard.UnsafeSQL as e:
             queries.append("")
             errors[str(q["id"])] = ("A link this chart relied on is no longer confirmed."
                                     if "link" in str(e) else str(e))
-    to_run = [q for q in queries if q]
-    results = iter(await ask.run_many_readonly(ask.reader_conninfo(svc.settings, svc.vault, tenant), to_run)
-                   if to_run else [])
+    to_run = [query for query, card in zip(queries, pinned, strict=True)
+              if query and str(card["id"]) not in source_by_card]
+    result_by_card = {}
+    if to_run:
+        warehouse_results = iter(await ask.run_many_readonly(ask.reader_conninfo(svc.settings, svc.vault, tenant), to_run))
+        for card, query in zip(pinned, queries, strict=True):
+            if query and str(card["id"]) not in source_by_card:
+                result_by_card[str(card["id"])] = next(warehouse_results)
+    for card, query in zip(pinned, queries, strict=True):
+        card_id = str(card["id"])
+        if query and card_id in source_by_card:
+            result_by_card[card_id] = await source_by_card[card_id].run(query)
     cards = []
     for q, sql_text in zip(pinned, queries, strict=True):
         lay = q["_card"]
         card = {"id": str(q["id"]), "title": lay["title"], "subtitle": q["subtitle"], "pinned": True,
                 **{k: lay[k] for k in ("custom_title", "chart", "width", "hidden", "x", "y")}}
-        r = next(results) if sql_text else errors.get(str(q["id"]), "Not available")
+        r = result_by_card.get(str(q["id"])) if sql_text else errors.get(str(q["id"]), "Not available")
         if isinstance(r, str):
             card |= {"columns": [], "rows": [], "error": r}
         else:

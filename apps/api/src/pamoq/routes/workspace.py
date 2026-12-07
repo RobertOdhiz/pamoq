@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from pamoq import schedule, sync
 from pamoq.deps import Services, current_user, load_tenant, services, workspace_owner
@@ -29,6 +29,13 @@ async def list_timezones(user: Annotated[dict, Depends(current_user)]) -> list[s
 class UpdateWorkspace(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     timezone: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def nonblank_name(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("Workspace name cannot be blank.")
+        return value.strip() if value is not None else None
 
 
 @router.patch("")

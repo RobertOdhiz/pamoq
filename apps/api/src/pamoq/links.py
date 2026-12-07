@@ -49,10 +49,11 @@ class ColumnValues:
     filled: int
     text: set[str]
     digits: set[str]
+    distinct: int | None = None
 
     @property
     def unique(self) -> bool:
-        return self.filled > 0 and len(self.text) / self.filled >= KEY_UNIQUE
+        return self.filled > 0 and (self.distinct if self.distinct is not None else len(self.text)) / self.filled >= KEY_UNIQUE
 
 
 @dataclass
@@ -93,6 +94,43 @@ async def read_columns(conn, schema: str, ds: dict) -> list[ColumnValues]:
             continue
         out.append(ColumnValues(str(ds["id"]), ds["name"], ds["table_name"], col["name"], col["label"], role,
                                 filled, values, {d for d in map(_digits, values) if len(d) >= 3}))
+    return out
+
+
+async def read_live_columns(source, ds: dict) -> list[ColumnValues]:
+    """Read comparable values and full cardinality from one live source, without copying rows."""
+    roles = {c["name"]: c.get("role") for c in (ds.get("analysis") or {}).get("columns", [])}
+    queries: list[str] = []
+    specs: list[tuple[dict, str | None]] = []
+    for col in ds["columns"]:
+        role = roles.get(col["name"])
+        if col["type"] not in ("text", "integer") or role not in LINKABLE_ROLES:
+            continue
+        if col["type"] == "integer" and role != "identifier" and not (
+                role is None and re.search(r"(^|_)(id|no|code|number|ref)($|_)", col["name"])):
+            continue
+        table = sql.Identifier(ds["table_name"])
+        name = sql.Identifier(col["name"])
+        # Values are sampled for overlap; distinct count is computed over the whole source column.
+        queries.append(sql.SQL("SELECT lower(trim({c})) AS v FROM {t} WHERE {c} IS NOT NULL AND trim({c}) <> '' GROUP BY 1 LIMIT {n}")
+                       .format(c=name, t=table, n=sql.Literal(MAX_VALUES)).as_string())
+        queries.append(sql.SQL("SELECT COUNT({c}) AS filled, COUNT(DISTINCT lower(trim({c}))) AS n_distinct FROM {t}")
+                       .format(c=name, t=table).as_string())
+        specs.append((col, role))
+    results = await source.run_many(queries) if queries else []
+    out = []
+    for i, (col, role) in enumerate(specs):
+        values_result, count_result = results[i * 2:i * 2 + 2]
+        if isinstance(values_result, str) or isinstance(count_result, str):
+            log.info("skipping inaccessible live link column %s.%s", ds["name"], col["label"])
+            continue
+        values = {str(r[0]) for r in values_result.rows if r and r[0] is not None}
+        if not values:
+            continue
+        filled = int(count_result.rows[0][0] or 0) if count_result.rows else 0
+        distinct = int(count_result.rows[0][1] or 0) if count_result.rows else 0
+        out.append(ColumnValues(str(ds["id"]), ds["name"], ds["table_name"], col["name"], col["label"], role,
+                                filled, values, {d for d in map(_digits, values) if len(d) >= 3}, distinct))
     return out
 
 
@@ -215,15 +253,38 @@ async def review(settings: Settings, cands: list[Candidate]) -> None:
             cands[r.index].description = r.description.strip()
 
 
-async def detect(settings: Settings, app_conn, wh_conn, tenant: dict) -> int:
+async def detect(settings: Settings, app_conn, wh_conn, tenant: dict, svc=None) -> int:
     """Finds candidate links between every pair of the workspace's ready datasets and stores them.
     Decisions people already made (confirmed/rejected) are kept. Returns the number of suggestions."""
-    cur = await app_conn.execute("SELECT * FROM datasets WHERE tenant_id = %s AND status = 'ready' AND source <> 'live'",
+    cur = await app_conn.execute("SELECT * FROM datasets WHERE tenant_id = %s AND status = 'ready'",
                                  (tenant["id"],))
     datasets = await cur.fetchall()
-    cols = {str(d["id"]): await read_columns(wh_conn, tenant["slug"], d) for d in datasets}
+    cols = {}
+    for d in datasets:
+        if d.get("source") != "live":
+            cols[str(d["id"])] = await read_columns(wh_conn, tenant["slug"], d)
+    if svc:
+        from pamoq.sources import LiveSource
+        live_groups: dict[str, list[dict]] = {}
+        for d in datasets:
+            if d.get("source") == "live":
+                live_groups.setdefault(str(d["connection_id"]), []).append(d)
+        for connection_id, group in live_groups.items():
+            connection = await (await app_conn.execute(
+                "SELECT * FROM connections WHERE id = %s AND tenant_id = %s", (connection_id, tenant["id"]))).fetchone()
+            if not connection:
+                continue
+            source = LiveSource(svc, tenant, connection, group)
+            for d in group:
+                cols[str(d["id"])] = await read_live_columns(source, d)
     cands: list[Candidate] = []
+    by_id = {str(d["id"]): d for d in datasets}
     for a, b in itertools.combinations(sorted(cols), 2):
+        da, db = by_id[a], by_id[b]
+        if (da.get("source") == "live" or db.get("source") == "live") and not (
+                da.get("source") == db.get("source") == "live" and
+                str(da.get("connection_id")) == str(db.get("connection_id"))):
+            continue
         found = [c for x in cols[a] for y in cols[b] if (c := compare(x, y))]
         # Per pair of datasets keep the strongest link per column, so one ID column doesn't link to everything
         found.sort(key=lambda c: (c.kind == "key", c.match_pct, c.matched), reverse=True)
@@ -249,9 +310,10 @@ async def detect(settings: Settings, app_conn, wh_conn, tenant: dict) -> int:
              c.kind, c.normalise, c.match_pct, c.matched, c.description, c.plausible))).fetchone()
         seen.append(row["id"])
     # Suggestions that no longer hold (data changed) disappear; decisions stay
-    await app_conn.execute(
-        "DELETE FROM dataset_links WHERE tenant_id = %s AND status = 'suggested' AND NOT (id = ANY(%s))",
-        (tenant["id"], seen))
+    if not any(d.get("source") == "live" for d in datasets):
+        await app_conn.execute(
+            "DELETE FROM dataset_links WHERE tenant_id = %s AND status = 'suggested' AND NOT (id = ANY(%s))",
+            (tenant["id"], seen))
     return len(cands)
 
 

@@ -158,9 +158,10 @@ function WorkspaceSettings({ ws, zones, onSaved }: { ws: Workspace; zones: strin
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Name</span>
+        <span className="font-medium">Workspace name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100}
           className="rounded-lg border border-line bg-background px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20" />
+        <span className="text-xs text-muted">This name is shown to everyone in the workspace.</span>
       </label>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium">Time zone</span>
@@ -179,7 +180,7 @@ function WorkspaceSettings({ ws, zones, onSaved }: { ws: Workspace; zones: strin
       </label>
       <Feedback show={!!msg?.ok}>{msg?.text}</Feedback>
       {msg && !msg.ok && <Alert>{msg.text}</Alert>}
-      <div><Button onClick={save} disabled={busy || !dirty}>{busy && <Spinner />} Save</Button></div>
+      <div><Button onClick={save} disabled={busy || !dirty || !name.trim()}>{busy && <Spinner />} Save changes</Button></div>
     </div>
   );
 }

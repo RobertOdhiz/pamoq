@@ -37,7 +37,7 @@ def public(q: dict, rows: list | None = None) -> dict:
 
 
 async def save_answer(svc: Services, tenant: dict, user: dict, dataset_id, question: str, out: agents.Outcome,
-                      chart: str | None = None, pin: bool = False) -> dict:
+                      chart: str | None = None, pin: bool = False, source_dataset_ids: list[str] | None = None) -> dict:
     """Stores a checked answer. `chart`: a chart type the person asked for (fitted to the result);
     `pin`: they asked for it to go on the dashboard."""
     columns = [{"name": c, "kind": k} for c, k in zip(out.result.columns, out.result.types, strict=True)]
@@ -45,18 +45,18 @@ async def save_answer(svc: Services, tenant: dict, user: dict, dataset_id, quest
     async with svc.app_db.connection() as conn:
         return await (await conn.execute(
             """INSERT INTO questions (id, tenant_id, user_id, dataset_id, question, title, subtitle, summary,
-                 explanation, sql, chart, columns, attempts, seconds, model, checks, pinned_at)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, CASE WHEN %s THEN now() END) RETURNING *""",
+                 explanation, sql, chart, columns, attempts, seconds, model, checks, pinned_at, source_dataset_ids)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, CASE WHEN %s THEN now() END,%s) RETURNING *""",
             (uuid.uuid4(), tenant["id"], user["id"], dataset_id, question, out.presentation.title,
              out.presentation.subtitle or None, out.presentation.summary, out.draft.intent, out.result.sql,
              final_chart, Jsonb(columns), out.rounds, out.seconds, "analysis",
-             Jsonb([asdict(c) for c in out.checks]), pin))).fetchone()
+             Jsonb([asdict(c) for c in out.checks]), pin, Jsonb(source_dataset_ids) if source_dataset_ids else None))).fetchone()
 
 
 async def run_command(svc: Services, tenant: dict, user: dict, text: str, cards: list[dict],
                       current_layout: dict | None, datasets: list[dict], dataset_id,
                       save_layout, links_text: str = "", allowed_joins: set | None = None,
-                      source=None) -> dict:
+                      source=None, source_dataset_ids: list[str] | None = None) -> dict:
     """A request to change the dashboard: plan with the model, validate, apply. Returns what changed and
     the previous layout, so the person can undo it in one click."""
     settings = await model_providers.for_tenant(svc, tenant["id"])
@@ -85,7 +85,8 @@ async def run_command(svc: Services, tenant: dict, user: dict, text: str, cards:
             log.info("dashboard command add failed after %d checks", len(e.checks))
             done.append(f"Couldn't make a chart for “{a.question}”. Try asking it as a question first.")
             continue
-        q = await save_answer(svc, tenant, user, dataset_id, a.question.strip(), out, a.chart, pin=True)
+        q = await save_answer(svc, tenant, user, dataset_id, a.question.strip(), out, a.chart, pin=True,
+                              source_dataset_ids=source_dataset_ids)
         added.append({**public(q, out.result.rows), "warning": out.warning})
         if a.position == "top":
             new_layout["order"].insert(0, str(q["id"]))
@@ -121,7 +122,7 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
                 await conn.execute("UPDATE datasets SET layout = %s WHERE id = %s", (Jsonb(value), ds["id"]))
         cards = await dashboard_cards(svc, ds)
         return await run_command(svc, tenant, user, text, cards, ds.get("layout"), [ds], ds["id"], save_layout,
-                                 source=source)
+                                 source=source, source_dataset_ids=[str(ds["id"])] if source.live else None)
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
