@@ -2,3 +2,7 @@ node_modules
 .next
 .env
 .env.*
+._*
+**/._*
+.DS_Store
+**/.DS_Store
