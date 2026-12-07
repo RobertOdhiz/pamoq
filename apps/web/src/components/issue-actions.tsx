@@ -39,7 +39,7 @@ export function IncidentView({ token }: { token: string }) {
     {incident.events.map((event,index)=><section key={index} className="border-t border-line pt-4 text-sm">
       <p className="font-medium">{String(event.level)} · {String(event.category)} · {String(event.event)}</p>
       <p className="mt-1 text-muted">{String(event.created_at)} {event.operation ? `· ${String(event.operation)}` : ""}</p>
-      {event.details && <pre className="mt-3 overflow-auto whitespace-pre-wrap rounded-lg bg-background p-3 text-xs">{JSON.stringify(event.details,null,2)}</pre>}
+      {event.details != null && <pre className="mt-3 overflow-auto whitespace-pre-wrap rounded-lg bg-background p-3 text-xs">{JSON.stringify(event.details,null,2)}</pre>}
     </section>)}
   </article>;
 }
