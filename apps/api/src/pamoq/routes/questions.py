@@ -135,7 +135,14 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
             others = await (await conn.execute(
                 "SELECT id, name, columns FROM datasets WHERE tenant_id = %s AND status = 'ready'",
                 (tenant["id"],))).fetchall()
-        raise HTTPException(422, explain.explain(text, ds, list(others)), headers={REFERENCE_HEADER: str(reference)}) from None
+        notes = " ".join(c.note.lower() for c in e.checks)
+        if "lacking privileges for underlying table" in notes:
+            message = ("Your question is valid, but the connected database account lacks permission to "
+                       "verify queries against an underlying table. Check that this read-only account "
+                       "has SELECT access to the table and its schema, then reconnect the database.")
+        else:
+            message = explain.explain(text, ds, list(others))
+        raise HTTPException(422, message, headers={REFERENCE_HEADER: str(reference)}) from None
     pin = route.pin
     q = await save_answer(svc, tenant, user, ds["id"], text, out, route.chart, pin)
     if out.warning:

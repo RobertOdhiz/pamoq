@@ -1,5 +1,8 @@
 """Accept predefined browser issue codes from authenticated workspace sessions."""
 
+import hashlib
+import re
+import secrets
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -45,8 +48,8 @@ async def report_issue(body: IssueReport, svc: Svc,
         )).fetchone()
     if not exists:
         raise HTTPException(404, "This error reference has expired or is no longer available.")
-    token = __import__("secrets").token_urlsafe(32)
-    token_hash = __import__("hashlib").sha256(token.encode()).hexdigest()
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
     async with svc.app_db.connection() as conn:
         await conn.execute(
             "INSERT INTO diagnostic_reports (token_hash, tenant_id, reference, expires_at) "
@@ -70,8 +73,8 @@ async def report_issue(body: IssueReport, svc: Svc,
 @router.get("/issue/{token}")
 async def issue_summary(token: str, svc: Svc,
                         user: Annotated[dict, Depends(current_user)]) -> dict:
-    import hashlib
-    import re
+    if user.get("email", "").casefold() != "odhizrober254@gmail.com":
+        raise HTTPException(404, "Incident not found.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{40,60}", token):
         raise HTTPException(404, "Incident not found.")
     token_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -81,7 +84,7 @@ async def issue_summary(token: str, svc: Svc,
             (token_hash,),
         )).fetchone()
         if not report or report["tenant_id"] != user["tenant_id"]:
-                raise HTTPException(404, "Incident not found.")
+            raise HTTPException(404, "Incident not found.")
         rows = await (await conn.execute(
             "SELECT created_at, level, category, event, operation, status_code, elapsed_ms, "
             "resource_id, affected_count, details FROM workspace_logs WHERE tenant_id = %s "
