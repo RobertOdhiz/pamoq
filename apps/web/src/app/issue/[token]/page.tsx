@@ -4,7 +4,11 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Issue details · pamoq", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Issue details · pamoq",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
 
 export default async function Page({ params }: PageProps<"/issue/[token]">) {
   const { token } = await params;
