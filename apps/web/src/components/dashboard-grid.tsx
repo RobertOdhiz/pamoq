@@ -1,3 +1,4 @@
+import { IssueActions } from "@/components/issue-actions";
 "use client";
 
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, RefreshCw, RotateCcw, SlidersHorizontal, X } from "lucide-react";
@@ -167,7 +168,7 @@ function Body({ c }: { c: DashboardCard }) {
   if (c.error) return (
     <div className="space-y-1 text-sm text-muted">
       <p>Couldn&apos;t load this chart: {c.error}</p>
-      {c.reference && <p className="break-all text-xs">Reference <code>{c.reference}</code></p>}
+      {c.reference && <p className="break-all text-xs">Reference <code>{c.reference}</code></p><IssueActions reference={c.reference} />}
     </div>
   );
   if (c.chart === "number") return <Stat card={c} />;

@@ -39,7 +39,7 @@ function diagnosticArea(path: string) {
   return "frontend";
 }
 
-export async function reportBrowserIssue(event: "browser_error" | "network_error") {
+export async function reportBrowserIssue(event: "browser_error" | "network_error"): Promise<string | null> {
   if (!window.location.pathname.startsWith("/app")) return null;
   const response = await fetch("/api/v1/diagnostics/browser", {
     method: "POST",

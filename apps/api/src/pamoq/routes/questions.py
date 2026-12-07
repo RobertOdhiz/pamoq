@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from pamoq import agents, ask, autodash, commands, explain, model_providers, sources, sqlguard
 from pamoq.deps import Services, current_user, load_tenant, services
-from pamoq.diagnostics import record
+from pamoq.diagnostics import REFERENCE_HEADER, record
 from pamoq.ingest import Column
 from pamoq.routes.datasets import _get_owned, dashboard_cards
 
@@ -125,12 +125,17 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
     except agents.Failed as e:
-        log.info("answer failed after %d checks", len(e.checks))
+        reference = await record(svc, user["tenant_id"], "analysis", "error", "answer_checks_failed",
+                                 resource_id=dataset_id, details={"checks": [
+                                     {"agent": c.agent, "status": c.status, "note": c.note}
+                                     for c in e.checks
+                                 ]})
+        log.info("answer failed after %d checks ref=%s", len(e.checks), reference)
         async with svc.app_db.connection() as conn:
             others = await (await conn.execute(
                 "SELECT id, name, columns FROM datasets WHERE tenant_id = %s AND status = 'ready'",
                 (tenant["id"],))).fetchall()
-        raise HTTPException(422, explain.explain(text, ds, list(others))) from None
+        raise HTTPException(422, explain.explain(text, ds, list(others)), headers={REFERENCE_HEADER: str(reference)}) from None
     pin = route.pin
     q = await save_answer(svc, tenant, user, ds["id"], text, out, route.chart, pin)
     if out.warning:

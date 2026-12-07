@@ -3,9 +3,10 @@
 import asyncio
 import logging
 import time
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
+from psycopg.types.json import Jsonb
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
@@ -22,7 +23,8 @@ RETENTION = "now() - interval '30 days'"
 async def record(svc: Services, tenant_id: UUID, category: Category, level: Level, event: str, *,
                  reference: UUID | None = None, operation: str | None = None,
                  status_code: int | None = None, elapsed_ms: int | None = None,
-                 resource_id: UUID | None = None, affected_count: int | None = None) -> UUID:
+                 resource_id: UUID | None = None, affected_count: int | None = None,
+                 details: dict[str, Any] | None = None) -> UUID:
     reference = reference or uuid4()
     try:
         # A diagnostics failure should not prevent the user's operation from completing.
@@ -30,10 +32,10 @@ async def record(svc: Services, tenant_id: UUID, category: Category, level: Leve
             await conn.execute(
                 """INSERT INTO workspace_logs
                    (tenant_id, reference, level, category, event, operation, status_code,
-                    elapsed_ms, resource_id, affected_count)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    elapsed_ms, resource_id, affected_count, details)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 (tenant_id, reference, level, category, event, operation, status_code,
-                 elapsed_ms, resource_id, affected_count),
+                 elapsed_ms, resource_id, affected_count, Jsonb(details) if details else None),
             )
     except Exception as exc:  # noqa: BLE001 — keep the request or cleanup loop running
         log.warning("diagnostics write failed ref=%s category=%s event=%s type=%s",
@@ -54,6 +56,7 @@ async def mark_card_failures(svc: Services, tenant_id: UUID, cards: list[dict], 
 async def purge(svc: Services) -> int:
     async with svc.app_db.connection() as conn:
         result = await conn.execute(f"DELETE FROM workspace_logs WHERE created_at <= {RETENTION}")
+        await conn.execute("DELETE FROM diagnostic_reports WHERE expires_at <= now()")
         return result.rowcount
 
 
@@ -70,6 +73,8 @@ async def maintain(svc: Services) -> None:
 def category_for(template: str) -> Category | None:
     parts = template.strip("/").split("/")
     first = parts[0]
+    if first == "diagnostics":
+        return None
     if first in {"auth", "account"}:
         return "session"
     if first == "workspace" and len(parts) > 1:

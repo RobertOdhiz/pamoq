@@ -1,10 +1,11 @@
+import { IssueActions } from "@/components/issue-actions";
 "use client";
 
 import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
 import { SqlEditor } from "@/components/sql-editor";
 import { ChartControls } from "@/components/chart-controls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
+import { ApiError, api, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
 import { trackOnboarding } from "@/lib/onboarding";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
 import { Feedback } from "@/components/feedback";
@@ -30,6 +31,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [errorReference, setErrorReference] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,6 +57,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
     setStep(0);
     setBusy(true);
     setError(null);
+    setErrorReference(null);
     try {
       const a = await api<Answer | DashboardChange>(`${base}/ask`, {
         method: "POST",
@@ -76,6 +79,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
       setQuestion("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
+      setErrorReference(e instanceof ApiError ? e.reference : null);
     } finally {
       setBusy(false);
       input.current?.focus();
@@ -190,7 +194,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
             ))}
           </div>
         )}
-        {error && <Alert>{error}</Alert>}
+        {error && <><Alert>{error}</Alert>{errorReference && <div className="flex flex-col gap-2"><p className="break-all text-xs text-muted">Reference <code>{errorReference}</code></p><IssueActions reference={errorReference} /></div>}</>}
         <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Pin to dashboard</span>.</p>
       </form>
       )}
