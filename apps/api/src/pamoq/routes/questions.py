@@ -6,7 +6,7 @@ import uuid
 from dataclasses import asdict
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
@@ -106,6 +106,7 @@ async def _source(svc: Services, tenant: dict, datasets: list[dict]):
 @router.post("/datasets/{dataset_id}/ask")
 async def ask_question(dataset_id: uuid.UUID, body: AskBody,
                        svc: Annotated[Services, Depends(services)],
+                       request: Request,
                        user: Annotated[dict, Depends(current_user)]) -> dict:
     ds = await _get_owned(svc, user, dataset_id)
     if ds["status"] != "ready":
@@ -125,7 +126,9 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
     except agents.Failed as e:
+        reference = getattr(request.state, "diagnostic_reference", None)
         reference = await record(svc, user["tenant_id"], "analysis", "error", "answer_checks_failed",
+                                 reference=reference,
                                  resource_id=dataset_id, details={"checks": [
                                      {"agent": c.agent, "status": c.status, "note": c.note}
                                      for c in e.checks
