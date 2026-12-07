@@ -119,7 +119,9 @@ async def report_issue(body: IssueReport, svc: Svc,
 
 @router.get("/issue/{token}")
 async def issue_summary(token: str, svc: Svc,
-                        ) -> dict:
+                        response: Response) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
     report, rows = await _issue_events(token, svc)
     return {"reference": str(report["reference"]), "events": rows}
 
@@ -129,7 +131,10 @@ class IncidentQuestion(BaseModel):
 
 
 @router.post("/issue/{token}/ask")
-async def ask_about_issue(token: str, body: IncidentQuestion, svc: Svc) -> dict:
+async def ask_about_issue(token: str, body: IncidentQuestion, svc: Svc,
+                          response: Response) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
     claims = _issue_claims(token, svc)
     limiter.check(f"diagnostic-ask:{claims['jti']}", 12, 3600)
     _, rows = await _issue_events(token, svc)
