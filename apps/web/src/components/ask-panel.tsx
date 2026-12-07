@@ -1,5 +1,6 @@
-import { IssueActions } from "@/components/issue-actions";
 "use client";
+
+import { IssueActions } from "@/components/issue-actions";
 
 import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
 import { SqlEditor } from "@/components/sql-editor";
