@@ -32,6 +32,14 @@ MAX_ROUNDS = 3
 RESULT_SAMPLE = 20
 
 
+def _mysql_explain_permission_error(source, error: Exception) -> bool:
+    message = str(error).lower()
+    return getattr(source, "engine", None) == "mysql" and (
+        "lacking privileges for underlying table" in message
+        or ("explain" in message and "denied" in message)
+    )
+
+
 # --- What each agent returns --------------------------------------------------------------------------
 
 class Draft(BaseModel):
@@ -235,10 +243,18 @@ async def answer(settings: Settings, vault: Vault, tenant: dict, datasets: list[
             await source.dry_run(checked.sql)
         except QueryError as e:
             msg = str(e)
-            checks.append(Check("Dry run", "revised", msg))
-            feedback.append(f"The database rejected the query: {msg}")
-            continue
-        checks.append(Check("Dry run", "passed", "Valid against your tables; nothing was run."))
+            if _mysql_explain_permission_error(source, e):
+                checks.append(Check(
+                    "Dry run", "skipped",
+                    "MySQL denied EXPLAIN access to an underlying table or view. Continuing to the "
+                    "read-only query; the query still must pass the safety gates and database permissions.",
+                ))
+            else:
+                checks.append(Check("Dry run", "revised", msg))
+                feedback.append(f"The database rejected the query: {msg}")
+                continue
+        else:
+            checks.append(Check("Dry run", "passed", "Valid against your tables; nothing was run."))
 
         # Gate 3: AI review of the logic
         try:
@@ -265,6 +281,16 @@ async def answer(settings: Settings, vault: Vault, tenant: dict, datasets: list[
             result = await source.run(checked.sql)
         except QueryError as e:
             msg = "The query took too long; write a simpler, more aggregated query." if e.timeout else str(e)
+            if getattr(source, "engine", None) == "mysql" and (
+                "denied to user" in msg.lower() or "access denied" in msg.lower()
+            ):
+                checks.append(Check(
+                    "Executor", "failed",
+                    "MySQL denied read access to this table or view. Grant the connected read-only account "
+                    "SELECT on the requested object and any required underlying tables, then reconnect.",
+                ))
+                raise Failed("The connected MySQL account cannot read the table used by this query. "
+                             "Check its read-only SELECT grants and reconnect.", checks) from None
             checks.append(Check("Executor", "revised", msg))
             feedback.append(msg if e.timeout else f"Database error: {msg}")
             continue

@@ -6,7 +6,7 @@ import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle,
 import { SqlEditor } from "@/components/sql-editor";
 import { ChartControls } from "@/components/chart-controls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, api, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
+import { ApiError, api, type AgentCheck, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
 import { trackOnboarding } from "@/lib/onboarding";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
 import { Feedback } from "@/components/feedback";
@@ -33,6 +33,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [errorReference, setErrorReference] = useState<string | null>(null);
+  const [failedChecks, setFailedChecks] = useState<AgentCheck[]>([]);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
     setBusy(true);
     setError(null);
     setErrorReference(null);
+    setFailedChecks([]);
     try {
       const a = await api<Answer | DashboardChange>(`${base}/ask`, {
         method: "POST",
@@ -81,6 +83,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
       setErrorReference(e instanceof ApiError ? e.reference : null);
+      setFailedChecks(e instanceof ApiError ? e.checks : []);
     } finally {
       setBusy(false);
       input.current?.focus();
@@ -195,7 +198,24 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
             ))}
           </div>
         )}
-        {error && <><Alert>{error}</Alert>{errorReference && <div className="flex flex-col gap-2"><p className="break-all text-xs text-muted">Reference <code>{errorReference}</code></p><IssueActions reference={errorReference} /></div>}</>}
+        {error && <>
+          <Alert>{error}</Alert>
+          {failedChecks.length > 0 && <details open className="rounded-md bg-background p-3 text-sm">
+            <summary className="cursor-pointer font-medium">Model plan and checks</summary>
+            <p className="mt-2 text-xs text-muted">The query intent and validation steps pamoq recorded for this attempt.</p>
+            <ol className="mt-3 flex flex-col gap-2" aria-label="Steps pamoq took">
+              {failedChecks.map((check, i) => {
+                const Icon = check.status === "passed" ? CheckCircle2 : check.status === "revised" ? RotateCcw : check.status === "failed" ? XCircle : MinusCircle;
+                const tone = check.status === "passed" ? "text-ok" : check.status === "revised" ? "text-warn" : check.status === "failed" ? "text-bad" : "text-muted";
+                return <li key={i} className="flex items-start gap-2">
+                  <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} aria-hidden />
+                  <span><span className="font-medium">{check.agent}</span>{" "}<span className="text-muted">{check.note}</span></span>
+                </li>;
+              })}
+            </ol>
+          </details>}
+          {errorReference && <div className="flex flex-col gap-2"><p className="break-all text-xs text-muted">Reference <code>{errorReference}</code></p><IssueActions reference={errorReference} /></div>}
+        </>}
         <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Pin to dashboard</span>.</p>
       </form>
       )}

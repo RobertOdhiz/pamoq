@@ -139,13 +139,17 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
                 "SELECT id, name, columns FROM datasets WHERE tenant_id = %s AND status = 'ready'",
                 (tenant["id"],))).fetchall()
         notes = " ".join(c.note.lower() for c in e.checks)
-        if "lacking privileges for underlying table" in notes:
-            message = ("Your question is valid, but the connected database account lacks permission to "
-                       "verify queries against an underlying table. Check that this read-only account "
-                       "has SELECT access to the table and its schema, then reconnect the database.")
+        if ("lacking privileges for underlying table" in notes
+                or "cannot read the table used by this query" in str(e).lower()):
+            message = ("The connected read-only MySQL account cannot verify or read an underlying table. "
+                       "Grant it SELECT on the requested table or view and any required underlying tables, "
+                       "then reconnect. If the object is a view, its definition may also require SHOW VIEW.")
         else:
             message = explain.explain(text, ds, list(others))
-        raise HTTPException(422, message, headers={REFERENCE_HEADER: str(reference)}) from None
+        raise HTTPException(422, {
+            "message": message,
+            "checks": [{"agent": c.agent, "status": c.status, "note": c.note} for c in e.checks],
+        }, headers={REFERENCE_HEADER: str(reference)}) from None
     pin = route.pin
     q = await save_answer(svc, tenant, user, ds["id"], text, out, route.chart, pin)
     if out.warning:

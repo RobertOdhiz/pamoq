@@ -1,7 +1,10 @@
 // Small typed client for the pamoq API (proxied at /api/v1).
 
+export type AgentCheck = { agent: string; status: "passed" | "revised" | "failed" | "skipped"; note: string };
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public reference: string | null = null) {
+  constructor(public status: number, message: string, public reference: string | null = null,
+              public checks: AgentCheck[] = []) {
     super(reference ? `${message} Reference: ${reference}` : message);
   }
 }
@@ -81,7 +84,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     // The session ran out while working: sign in again and come back to the same page
     window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.hash)}`);
   }
-  if (!res.ok) throw new ApiError(res.status, messageFrom(body, res.status), res.headers.get("X-Pamoq-Reference"));
+  if (!res.ok) {
+    const detail = (body as { detail?: { checks?: unknown } } | null)?.detail;
+    const checks = detail && Array.isArray(detail.checks) ? detail.checks as AgentCheck[] : [];
+    throw new ApiError(res.status, messageFrom(body, res.status), res.headers.get("X-Pamoq-Reference"), checks);
+  }
   return body as T;
 }
 
@@ -175,7 +182,6 @@ export type Answer = {
   note?: string | null;          // e.g. "This data has no country column, so the answer uses “city” instead."
   created_at: string;
 };
-export type AgentCheck = { agent: string; status: "passed" | "revised" | "failed" | "skipped"; note: string };
 export type ColumnRole = "measure" | "category" | "date" | "identifier" | "contact" | "free_text" | "ignore";
 export type AnalysedColumn = {
   name: string; header: string; type: ColumnType; filled_pct: number; distinct: number;
