@@ -61,7 +61,8 @@ for ((i=0;i<60;i++)); do
 done
 docker exec "$api_name" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=3)" >/dev/null
 docker run -d --name "$web_name" --network "$network" --restart unless-stopped --memory 256m \
-  -e NODE_OPTIONS=--max-old-space-size=160 -p "172.22.1.1:$next:3000" "$PAMOQ_WEB_IMAGE" >/dev/null
+  -e NODE_OPTIONS=--max-old-space-size=160 -e API_URL_INTERNAL=http://api:8000 \
+  -p "172.22.1.1:$next:3000" "$PAMOQ_WEB_IMAGE" >/dev/null
 for ((i=0;i<45;i++)); do
   if curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/login" >/dev/null 2>&1 &&
      curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/api/health" >/dev/null 2>&1; then break; fi
@@ -86,7 +87,8 @@ if ! docker exec "$proxy" nginx -t >/dev/null 2>&1 ||
   docker exec "$proxy" nginx -s reload >/dev/null 2>&1 || true
   exit 1
 fi
-if ! curl --noproxy pamoq.com --resolve pamoq.com:443:127.0.0.1 -fsS --max-time 12 https://pamoq.com/api/health >/dev/null; then
+if ! curl -fsS --max-time 12 -H 'Cache-Control: no-cache' https://pamoq.com/api/health |
+     python3 -c 'import json,sys; d=json.load(sys.stdin); s=d.get("services",{}); sys.exit(not (d.get("status")=="ok" and s.get("app_db",{}).get("ok") and s.get("warehouse",{}).get("ok")))'; then
   cp -p "$release/pamoq-origin.conf.backup" "$route"
   docker exec "$proxy" nginx -s reload >/dev/null 2>&1 || true
   exit 1
