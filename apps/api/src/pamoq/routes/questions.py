@@ -138,9 +138,9 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
     except agents.Failed as e:
         from pamoq.routes import combined
-        compatible = await combined._ready_datasets(svc, user["tenant_id"])
+        compatible = await combined._ready_datasets(svc, user["tenant_id"], dataset_id)
         if str(ds["id"]) in compatible and len(compatible) > 1:
-            answer = await combined.ask_across(body, svc, user, request)
+            answer = await combined.ask_across(body, svc, user, request, preferred_dataset_id=dataset_id)
             if "kind" not in answer:
                 answer["note"] = "This answer used other available tables after the selected dataset could not produce a checked answer."
                 source_ids = list(dict.fromkeys([str(ds["id"]), *(answer.get("source_dataset_ids") or [])]))

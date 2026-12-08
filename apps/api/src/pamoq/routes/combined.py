@@ -292,13 +292,20 @@ async def save_merge(body: MergePreviewIn, svc: Annotated[Services, Depends(serv
     return {**public_question(q, preview["rows"]), "pinned_now": True, "warnings": preview["warnings"]}
 
 
-async def _ready_datasets(svc: Services, tenant_id) -> dict[str, dict]:
+async def _ready_datasets(svc: Services, tenant_id, preferred_dataset_id=None) -> dict[str, dict]:
     async with svc.app_db.connection() as conn:
         rows = await (await conn.execute(
             "SELECT * FROM datasets WHERE tenant_id = %s AND status = 'ready' ORDER BY created_at",
             (tenant_id,))).fetchall()
     warehouse = [d for d in rows if d.get("source") != "live"]
     live = [d for d in rows if d.get("source") == "live"]
+    if preferred_dataset_id is not None:
+        preferred = next((d for d in rows if str(d["id"]) == str(preferred_dataset_id)), None)
+        if preferred is None:
+            return {}
+        if preferred.get("source") == "live":
+            return {str(d["id"]): d for d in live if d.get("connection_id") == preferred.get("connection_id")}
+        return {str(d["id"]): d for d in warehouse}
     # A single live database can be queried as a group. Never mix remote sources or warehouse data.
     if live and len({str(d.get("connection_id")) for d in live}) == 1 and not warehouse:
         return {str(d["id"]): d for d in live}
@@ -429,13 +436,14 @@ async def combined_cards(svc: Services, tenant: dict) -> list[dict]:
 
 @router.post("/across/ask")
 async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
-                     user: Annotated[dict, Depends(current_user)], request: Request) -> dict:
+                     user: Annotated[dict, Depends(current_user)], request: Request,
+                     preferred_dataset_id: uuid.UUID | None = None) -> dict:
     from pamoq.routes.questions import (  # local import: questions imports datasets
         run_command,
         save_answer,
     )
 
-    datasets = await _ready_datasets(svc, user["tenant_id"])
+    datasets = await _ready_datasets(svc, user["tenant_id"], preferred_dataset_id)
     if not datasets:
         raise HTTPException(409, "Add some data first.")
     tenant = await load_tenant(svc, user["tenant_id"])
