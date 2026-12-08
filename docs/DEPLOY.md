@@ -27,18 +27,23 @@ Bootstrap uses `/opt/pamoq` and puts the invoking login account in the Docker gr
 releases over SSH. Docker group access is equivalent to administrator access on the VPS. On a
 rerun, the installed `/opt/pamoq/.env.prod` takes precedence over the checkout copy. [Docker Linux post-install setup](https://docs.docker.com/engine/install/linux-postinstall/)
 
-On an existing shared host, install a host-specific `/opt/pamoq/edge.compose.yml` to replace the
-Caddy overlay. Release activation uses that file when present. Configure the existing proxy to serve
-`pamoq.com` with HTTPS and forward to the web container through a private listener. Activation
-checks the loopback listener on port 3000 in this mode. GitHub Actions then checks public HTTPS.
+On the current shared host, `/opt/pamoq/edge.compose.yml` replaces the Caddy overlay. The host
+nginx proxy forwards `pamoq.com` to a private listener. New releases start a second web and API
+pair on the alternate private port (3000 or 3001), check it, then reload nginx to switch traffic.
+The old pair stays available for accepted requests and active jobs; a background retirement task
+waits for them before stopping it. PostgreSQL remains running throughout the release. The candidate
+skips startup recovery routines while the previous API still owns active work. A failed readiness
+check leaves the old pair serving traffic. This overlap requires free memory and a free alternate
+port. Database migrations must remain compatible with both application versions during the overlap.
 
 ## Deploy on pushes to main
 
 The workflow runs API lint and the complete API suite against PostgreSQL, plus web lint, type checks,
 and a production build. Pull requests to `main` run verification. After a push to `main` passes
 verification, the workflow builds versioned images on the runner and sends them over SSH. The
-server checks readiness and restores the previous image release if activation fails. Database
-migrations apply at startup and are left in place during image rollback.
+server checks readiness before switching traffic. On the shared host, failed candidates are removed
+without switching; the previous containers remain live. Database migrations apply at startup and
+are left in place after a failed candidate or rollback.
 
 After bootstrap succeeds, set up a dedicated SSH key pair for the workflow. Add its public key to
 the VPS deployment user's `~/.ssh/authorized_keys` and verify that the user can run `docker info`
@@ -60,11 +65,8 @@ host key you put in `VPS_SSH_KNOWN_HOSTS`. For a custom port, the known-hosts en
 
 ## Apply changes to the VPS env file
 
-After editing `/opt/pamoq/.env.prod`, reapply the current release:
-
-```bash
-/opt/pamoq/current/scripts/activate-release.sh /opt/pamoq/current
-```
+After editing `/opt/pamoq/.env.prod`, deploy a new release so the new API starts with the updated
+environment. Reusing the current release name would collide with the active slot.
 
 The health page reports platform AI availability at `https://pamoq.com/status`. To verify email
 delivery after changing Brevo settings, request an email link from the sign-in page and complete it.

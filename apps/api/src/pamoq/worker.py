@@ -47,7 +47,8 @@ async def start_engine(svc: Services, poll_seconds: float | None = None) -> Asyn
         min_workers=s.sync_workers_min, max_workers=s.sync_workers_max,
         per_worker=s.sync_per_worker, per_tenant=s.sync_per_tenant,
         timeout_s=s.sync_timeout_minutes * 60)
-    await sync.reset_stuck(svc)
+    if s.reset_stuck_on_startup:
+        await sync.reset_stuck(svc)
     scheduler = AsyncIOScheduler()
     if poll_seconds:
         scheduler.add_job(sync.run_due_syncs, "interval", args=[svc], seconds=poll_seconds,

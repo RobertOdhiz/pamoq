@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, Fragment } from "react";
-import { Search } from "lucide-react";
+import { ArrowRight, Clock3, Database, Search } from "lucide-react";
 import { api, type Connection, type ConnectorInfo, type Schedule, type Workspace } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { useMe } from "@/components/session";
@@ -23,7 +23,6 @@ const STATUS: Record<Connection["status"], [string, string]> = {
 };
 
 function ConnectionStatus({ c }: { c: Connection }) {
-  if (c.status === "ok") return null;
   const [label, cls] = STATUS[c.status];
   const working = ["new", "queued", "syncing"].includes(c.status);
   const text = c.status === "queued" && c.queue_position
@@ -51,12 +50,14 @@ export function ConnectionsView() {
   const [connections, setConnections] = useState<Connection[] | null>(null);
   const [tz, setTz] = useState("UTC");
   const [focus, setFocus] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useListView("connections");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "attention">("all");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = useCallback(() => api<Connection[]>("/connections").then(setConnections).catch(() => setConnections([])), []);
+  const load = useCallback(() => api<Connection[]>("/connections").then((items) => { setConnections(items); setLoadError(null); }).catch((e) => setLoadError(e instanceof Error ? e.message : "Could not load connections")), []);
 
   useEffect(() => {
     api<ConnectorInfo[]>("/connectors").then(setCatalog).catch(() => {});
@@ -68,6 +69,7 @@ export function ConnectionsView() {
       if (hash === "add") router.replace("/app/new?source=google_sheets");  // old links
       else {
         setFocus(hash || null);
+        if (hash) setSelectedId(hash);
         if (hash) setView("cards");
       }
     };
@@ -91,6 +93,13 @@ export function ConnectionsView() {
   });
   const activeCount = connections?.filter((c) => ["new", "queued", "syncing"].includes(c.status)).length ?? 0;
   const errorCount = connections?.filter((c) => c.status === "error").length ?? 0;
+  const selected = filtered.find((c) => c.id === selectedId) ?? filtered[0];
+
+  function selectConnection(id: string) {
+    setSelectedId(id);
+    setFocus(null);
+    window.history.replaceState(null, "", `/app/connections#${id}`);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,10 +109,11 @@ export function ConnectionsView() {
         actions={owner && <ButtonLink href="/app/new?source=google_sheets">Add connection</ButtonLink>}
       />
       {actionError && <Alert>{actionError}</Alert>}
+      {loadError && <Alert>{loadError}</Alert>}
 
-      {!!connections?.length && <><div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Connections</p><p className="mt-1 text-2xl font-semibold tabular-nums">{connections.length}</p></div><div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Syncing or queued</p><p className="mt-1 text-2xl font-semibold tabular-nums">{activeCount}</p></div><div className={`rounded-xl border p-4 ${errorCount ? "border-bad/40 bg-bad/5" : "border-line bg-surface"}`}><p className="text-xs text-muted">Needs attention</p><p className="mt-1 text-2xl font-semibold tabular-nums">{errorCount}</p></div></div><div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3"><label className="relative min-w-48 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden /><span className="sr-only">Search connections</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search sources or tables" className="w-full rounded-lg border border-line bg-background py-2 pl-9 pr-3 text-sm" /></label><label htmlFor="connection-filter" className="sr-only">Filter connections</label><select id="connection-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="rounded-lg border border-line bg-background px-3 py-2 text-sm"><option value="all">All statuses</option><option value="active">Syncing or queued</option><option value="attention">Needs attention</option></select><ViewToggle view={view} onChange={setView} label="Show connections as" /></div></>}
+      {!!connections?.length && <div className="flex flex-col gap-3"><div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted"><span><strong className="font-semibold text-foreground">{connections.length}</strong> sources</span><span><strong className={activeCount ? "font-semibold text-warn" : "font-semibold text-foreground"}>{activeCount}</strong> syncing or queued</span><span><strong className={errorCount ? "font-semibold text-bad" : "font-semibold text-foreground"}>{errorCount}</strong> need attention</span></div><div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3"><label className="relative min-w-48 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden /><span className="sr-only">Search connections</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search sources or tables" className="w-full rounded-lg border border-line bg-background py-2 pl-9 pr-3 text-sm" /></label><label htmlFor="connection-filter" className="sr-only">Filter connections</label><select id="connection-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="rounded-lg border border-line bg-background px-3 py-2 text-sm"><option value="all">All statuses</option><option value="active">Syncing or queued</option><option value="attention">Needs attention</option></select><ViewToggle view={view} onChange={setView} label="Show connections as" /></div></div>}
 
-      {connections === null ? <LoadingCards count={2} label="Loading connections" /> : connections.length === 0 ? (
+      {connections === null ? (loadError ? <Button variant="secondary" onClick={() => void load()}>Try loading again</Button> : <LoadingCards count={2} label="Loading connections" />) : connections.length === 0 ? (
         owner ? <section aria-labelledby="first-title" className="flex flex-col gap-4">
           <h2 id="first-title" className="font-medium">Connect your first tool</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -141,22 +151,26 @@ export function ConnectionsView() {
               <span className="tabular-nums text-muted">{c.next_sync_at ? formatWhen(c.next_sync_at, tz) : "Manual"}</span>) },
             { key: "status", label: "Status", nowrap: true, sortValue: (c) => c.status, render: (c) => c.status === "ok"
               ? <span className="text-muted">Synced {ago(c.last_sync_at)}</span> : <ConnectionStatus c={c} /> },
-            { key: "actions", label: "Actions", nowrap: true, align: "right", render: (c) => owner && (
+            { key: "actions", label: "Actions", nowrap: true, align: "right", render: (c) => (
               <span className="flex justify-end gap-1">
-                <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={["new", "queued", "syncing"].includes(c.status)}
-                  onClick={() => { setActionError(null); void api(`/connections/${c.id}/sync`, { method: "POST" }).then(load).catch((e) => setActionError(e instanceof Error ? e.message : "Could not start sync")); }}>Sync now</Button>
+                {owner && <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={["new", "queued", "syncing"].includes(c.status)}
+                  onClick={() => { setActionError(null); void api(`/connections/${c.id}/sync`, { method: "POST" }).then(load).catch((e) => setActionError(e instanceof Error ? e.message : "Could not start sync")); }}>Sync now</Button>}
                 <Button variant="ghost" className="px-3 py-1.5 text-xs"
-                  onClick={() => { setView("cards"); window.location.hash = c.id; }}>Edit</Button>
+                  onClick={() => { setView("cards"); selectConnection(c.id); }}>Details</Button>
               </span>) },
           ]}
         />
       ) : (
-        <ul className="grid items-start gap-4 lg:grid-cols-2" aria-label="Your connections">
-          {filtered.map((c) => (
-            <ConnectionCard key={c.id} c={c} tz={tz} focused={owner && focus === c.id} owner={owner}
-              title={catalog.find((k) => k.kind === c.kind)?.title ?? c.kind} onChange={load} />
-          ))}
-        </ul>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.7fr)]">
+          <nav aria-label="Choose a connection" className="max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-surface p-2">
+            {filtered.map((c) => <button key={c.id} type="button" onClick={() => selectConnection(c.id)} aria-current={selected?.id === c.id ? "true" : undefined}
+              className={`flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left transition ${selected?.id === c.id ? "bg-accent/10 ring-1 ring-accent/20" : "hover:bg-background"}`}>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{c.name}</span><span className="mt-1 block text-xs text-muted">{catalog.find((k) => k.kind === c.kind)?.title ?? c.kind} · {c.datasets.length} {c.datasets.length === 1 ? "table" : "tables"}</span></span><span className="flex shrink-0 items-center gap-2">{c.status === "error" ? <span className="size-2 rounded-full bg-bad" aria-label="Needs attention" /> : c.status === "ok" ? <span className="size-2 rounded-full bg-ok" aria-label="Up to date" /> : <span className="size-2 animate-pulse rounded-full bg-warn" aria-label="Syncing" />}<ArrowRight className="h-4 w-4 text-muted" aria-hidden /></span>
+            </button>)}
+          </nav>
+          {selected && <ConnectionCard key={selected.id} c={selected} tz={tz} focused={owner && focus === selected.id} owner={owner}
+            title={catalog.find((k) => k.kind === selected.kind)?.title ?? selected.kind} onChange={load} />}
+        </div>
       )}
     </div>
   );
@@ -187,28 +201,29 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
   }
 
   return (
-    <li id={c.id} className={`flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-surface p-4 sm:p-5 ${focused ? "border-accent" : "border-line"}`}>
+    <section id={c.id} aria-label={`${c.name} details`} className={`flex min-w-0 scroll-mt-24 flex-col gap-5 rounded-2xl border bg-surface p-4 sm:p-6 ${focused ? "border-accent" : "border-line"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="font-semibold">{c.name}</h2>
-          <span className="text-sm text-muted">
-            {title}{c.database_text ? ` · ${c.database_text.split(" · ").slice(1).join(" · ")}` : c.request_text ? ` · ${c.request_text}` : c.secret_hint ? ` · key ${c.secret_hint}` : ""}{c.config.service_account ? " · private (service account)" : ""} · synced {ago(c.last_sync_at)}
-          </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
+          <h2 className="mt-1 break-words text-xl font-semibold">{c.name}</h2>
         </div>
         <ConnectionStatus c={c} />
       </div>
 
       {c.status === "error" && c.detail && <Alert>{c.detail}</Alert>}
 
+      <dl className="grid gap-3 rounded-xl bg-background p-4 text-sm sm:grid-cols-3"><div><dt className="flex items-center gap-1.5 text-xs text-muted"><Database className="h-3.5 w-3.5" aria-hidden />Tables</dt><dd className="mt-1 font-semibold tabular-nums">{c.datasets.length}</dd></div><div><dt className="flex items-center gap-1.5 text-xs text-muted"><Clock3 className="h-3.5 w-3.5" aria-hidden />Last sync</dt><dd className="mt-1 font-medium">{ago(c.last_sync_at)}</dd></div><div><dt className="text-xs text-muted">Next sync</dt><dd className="mt-1 font-medium">{c.next_sync_at ? formatWhen(c.next_sync_at, tz) : "Manual"}</dd></div></dl>
+      {(c.database_text || c.request_text || c.secret_hint || c.config.service_account) && <details className="rounded-xl border border-line px-3 py-2 text-sm"><summary className="cursor-pointer font-medium">Connection details</summary><p className="mt-2 break-words text-xs text-muted">{c.database_text || c.request_text || (c.secret_hint ? `Key ${c.secret_hint}` : "")}{c.config.service_account ? " · Private service account" : ""}</p></details>}
+
       {c.datasets.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <ul className="flex flex-wrap gap-2" aria-label="Datasets from this connection">
+        <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">Tables from this source</h3>
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" aria-label="Datasets from this connection">
             {c.datasets.map((d) => (
               <li key={d.id}>
                 <Link href={`/app/datasets/${d.id}`}
-                  className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm hover:border-accent/60">
-                  {d.name}
-                  {d.row_count != null && <span className="text-muted">{d.row_count.toLocaleString()} rows</span>}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm hover:bg-background hover:text-accent">
+                  <span className="min-w-0 truncate font-medium">{d.name}</span>
+                  <span className="text-xs text-muted">{d.row_count != null ? `${d.row_count.toLocaleString()} rows` : "Rows pending"}</span>
                   {d.status !== "ready" && <StatusBadge status={d.status} />}
                 </Link>
               </li>
@@ -218,9 +233,7 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3 text-sm">
-        <span className="text-muted">
-          {c.schedule_text}{c.next_sync_at && <> · next {formatWhen(c.next_sync_at, tz)}</>}
-        </span>
+        <span className="text-muted">Schedule: <span className="font-medium text-foreground">{c.schedule_text}</span></span>
         {owner && <div className="ml-auto flex flex-wrap items-center gap-1">
           <Button variant="secondary" disabled={working} onClick={() => act(() => api(`/connections/${c.id}/sync`, { method: "POST" }))}>
             Sync now
@@ -254,6 +267,6 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
         </div>
       )}
       {error && <Alert>{error}</Alert>}
-    </li>
+    </section>
   );
 }

@@ -104,11 +104,10 @@ async def invite(body: Invitation, svc: Svc, user: Owner) -> dict:
     sent = False
     if email_signin.enabled(svc.settings):
         try:
+            text, html = email_signin.invitation_email(svc.settings.public_url, user["name"], user["tenant_name"])
             await email_signin.send_message(
-                svc.settings, body.email, "You’re invited to a pamoq workspace",
-                f"{user['name']} invited you to {user['tenant_name']} on pamoq.\n\n"
-                f"Sign in with this email address and accept the invitation.\n{url}\n\n"
-                "This invitation expires in seven days.",
+                svc.settings, body.email, f"Invitation to {user['tenant_name']} on pamoq",
+                text, html,
             )
             sent = True
         except httpx.HTTPError:

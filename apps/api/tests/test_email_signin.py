@@ -36,9 +36,19 @@ async def test_brevo_message_uses_brand_theme_and_one_time_link():
         assert "https://app.example.com/terms" in payload[part]
         assert "https://app.example.com/privacy" in payload[part]
         assert f"© {datetime.now(UTC).year} pamoq. All rights reserved." in payload[part]
-    assert f"\n      https://app.example.com/login/email#token={token}\n" in payload["htmlContent"]
+    assert payload["htmlContent"].count(f"https://app.example.com/login/email#token={token}") == 2
     assert "copy and paste this link into your browser" in payload["htmlContent"]
     assert "prefers-color-scheme: dark" in payload["htmlContent"]
+
+
+def test_incident_email_has_one_private_action_and_escapes_reference():
+    from pamoq.email_signin import incident_email
+
+    url = "https://app.example.com/issue/private-token"
+    _, html = incident_email(url, 'ref-<unsafe>')
+    assert html.count("<a ") == 1
+    assert "ref-&lt;unsafe&gt;" in html
+    assert url in html
 
 
 @pytest.mark.skipif(not APP_DB, reason="requires app and warehouse Postgres databases")

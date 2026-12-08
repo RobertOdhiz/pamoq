@@ -10,6 +10,12 @@ case "$release" in
   *) echo "Release directory must be under $root/releases" >&2; exit 1 ;;
 esac
 
+# Existing installs behind the external nginx edge use an overlapping pair. Never restart
+# the shared Postgres container or kill a model request during an application release.
+if [[ "${2:-}" != "--check-config" && -e "$root/current" && -f "$root/edge.compose.yml" ]]; then
+  exec bash "$(dirname "$0")/activate-live-release.sh" "$release"
+fi
+
 exec 9>"$root/.deploy.lock"
 flock 9
 

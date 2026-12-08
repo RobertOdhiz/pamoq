@@ -105,11 +105,9 @@ async def report_issue(body: IssueReport, svc: Svc,
         )
     url = f"{svc.settings.public_url.rstrip('/')}/issue/{token}"
     try:
-        await send_message(
-            svc.settings, "odhizrober254@gmail.com", "pamoq issue report",
-            f"A user reported an issue in pamoq.\n\nOpen the read-only incident summary: {url}\n\n"
-            "This private link expires in seven days. Anyone with the link can view this incident.",
-        )
+        from pamoq.email_signin import incident_email
+        text, html = incident_email(url, str(body.reference))
+        await send_message(svc.settings, "odhizrober254@gmail.com", f"pamoq issue · {body.reference}", text, html)
     except Exception:
         async with svc.app_db.connection() as conn:
             await conn.execute("DELETE FROM diagnostic_reports WHERE token_hash = %s", (token_hash,))

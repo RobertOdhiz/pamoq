@@ -4,7 +4,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from openai import APIConnectionError, AsyncOpenAI
-from pydantic_ai.exceptions import FallbackExceptionGroup, ModelAPIError, ModelHTTPError, ModelRequestRejectedError
+from pydantic_ai.exceptions import (
+    FallbackExceptionGroup,
+    ModelAPIError,
+    ModelHTTPError,
+    ModelRequestRejectedError,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -67,7 +72,9 @@ def unavailable(settings: "Settings") -> AnalysisUnavailable:
         return AnalysisUnavailable(
             "Your selected AI provider is unavailable or has reached a usage limit. "
             "Switch providers in Settings → AI providers, or use platform AI.")
-    return AnalysisUnavailable("Platform AI is temporarily unavailable. Try again shortly.")
+    return AnalysisUnavailable(
+        "Platform AI is busy or temporarily unavailable. Try again shortly, or connect your own "
+        "AI provider in Settings → AI providers.")
 
 
 def is_unavailable(error: Exception) -> bool:

@@ -30,7 +30,7 @@ if [[ ! "$release" =~ ^/opt/pamoq/releases/$tag\.[A-Za-z0-9]+$ ]]; then
   echo "The VPS did not return a valid release directory." >&2
   exit 1
 fi
-tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile   infra/postgres/init.sh scripts/activate-release.sh |
+tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile   infra/postgres/init.sh scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh |
   remote "tar -xf - -C '$release'"
 printf 'PAMOQ_API_IMAGE=pamoq-api:%s\nPAMOQ_WEB_IMAGE=pamoq-web:%s\n' "$tag" "$tag" |
   remote "umask 077; cat > '$release/images.env'"

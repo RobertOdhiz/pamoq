@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { IssueActions } from "@/components/issue-actions";
 
 import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
@@ -210,6 +211,7 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
         )}
         {error && <>
           <Alert>{error}</Alert>
+          {/AI provider|Platform AI|selected AI provider/i.test(error) && <Link href="/app/settings#ai-providers" className="w-fit text-sm font-medium text-accent hover:underline">Connect your own AI provider</Link>}
           {failedChecks.length > 0 && <details open className="rounded-md bg-background p-3 text-sm">
             <summary className="cursor-pointer font-medium">Model plan and checks</summary>
             <p className="mt-2 text-xs text-muted">The query intent and validation steps pamoq recorded for this attempt.</p>

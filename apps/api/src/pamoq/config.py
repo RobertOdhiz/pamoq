@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     sync_timeout_minutes: int = 15
     # Who runs syncs: the api itself ("api"), or separate `python -m pamoq.worker` processes ("worker")
     sync_runner: Literal["api", "worker"] = "api"
+    # During an overlapping release, the previous API still owns in-flight work.
+    resume_interrupted_on_startup: bool = True
+    reset_stuck_on_startup: bool = True
     worker_poll_seconds: int = 5             # how quickly a worker picks up "Sync now"
     # Connections per pool (app database and warehouse). Small servers: 4 (see docker-compose.prod.yml)
     db_pool_size: int = 10

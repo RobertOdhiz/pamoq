@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Overlap two app pairs, switch nginx only after the candidate is healthy, then drain the old pair.
+set -euo pipefail
+umask 077
+
+root=/opt/pamoq
+release=$(realpath "${1:?Release directory required}")
+case "$release" in "$root"/releases/*) ;; *) exit 1 ;; esac
+route=/opt/mailcow-dockerized/data/conf/nginx/pamoq-origin.conf
+proxy=mailcowdockerized-nginx-mailcow-1
+[[ -f "$route" && -f "$release/images.env" && -d "$root/current" ]] || exit 1
+source "$release/images.env"
+
+exec 9>"$root/.deploy.lock"
+flock 9
+active=$(sed -n 's/.*proxy_pass http:\/\/172\.22\.1\.1:\(300[01]\);.*/\1/p' "$route" | head -1)
+[[ "$active" == 3000 || "$active" == 3001 ]] || { echo "Cannot identify the active port" >&2; exit 1; }
+next=$([[ "$active" == 3000 ]] && echo 3001 || echo 3000)
+tag=${release##*/}
+network="pamoq_next_${tag//-/_}"
+api_name="pamoq-api-${tag}"
+web_name="pamoq-web-${tag}"
+old_api=pamoq-api-1
+old_web=pamoq-web-1
+old_network=pamoq_default
+if [[ -f "$root/active-slot.env" ]]; then
+  source "$root/active-slot.env"
+  old_api=$ACTIVE_API
+  old_web=$ACTIVE_WEB
+  old_network=$ACTIVE_NETWORK
+fi
+docker container inspect "$old_api" "$old_web" >/dev/null
+env_file=$(mktemp "$root/.api-env.XXXXXX")
+switched=0
+cleanup() {
+  rm -f "$env_file"
+  if [[ "$switched" == 0 ]]; then
+    docker rm -f "$web_name" "$api_name" >/dev/null 2>&1 || true
+    docker network disconnect "$network" pamoq-postgres-1 >/dev/null 2>&1 || true
+    docker network rm "$network" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+docker inspect "$old_api" --format '{{range .Config.Env}}{{println .}}{{end}}' > "$env_file"
+docker network create "$network" >/dev/null
+docker network connect --alias postgres "$network" pamoq-postgres-1
+hosts=()
+while IFS= read -r host; do [[ -z "$host" ]] || hosts+=(--add-host "$host"); done < <(
+  docker inspect "$old_api" --format '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}')
+mounts=(-v pamoq_uploads:/data/uploads -v pamoq_dlt:/data/dlt)
+if [[ -f /etc/pamoq-quickdrop/dbconnect.py ]]; then
+  mounts+=(-v /etc/pamoq-quickdrop/dbconnect.py:/app/src/pamoq/dbconnect.py:ro)
+fi
+docker run -d --name "$api_name" --network "$network" --network-alias api \
+  --restart unless-stopped --memory 640m --env-file "$env_file" \
+  -e RESUME_INTERRUPTED_ON_STARTUP=false -e RESET_STUCK_ON_STARTUP=false \
+  "${hosts[@]}" "${mounts[@]}" "$PAMOQ_API_IMAGE" >/dev/null
+for ((i=0;i<60;i++)); do
+  if docker exec "$api_name" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=3)" >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+docker exec "$api_name" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=3)" >/dev/null
+docker run -d --name "$web_name" --network "$network" --restart unless-stopped --memory 256m \
+  -e NODE_OPTIONS=--max-old-space-size=160 -p "172.22.1.1:$next:3000" "$PAMOQ_WEB_IMAGE" >/dev/null
+for ((i=0;i<45;i++)); do
+  if curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/login" >/dev/null 2>&1 &&
+     curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/api/health" >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/api/health" >/dev/null
+
+cp -p "$route" "$release/pamoq-origin.conf.backup"
+python3 - "$route" "$active" "$next" <<'PY'
+from pathlib import Path
+import sys
+path, old, new = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+before = path.read_text()
+needle = f"proxy_pass http://172.22.1.1:{old};"
+if before.count(needle) != 1:
+    raise SystemExit("Expected exactly one pamoq upstream")
+path.write_text(before.replace(needle, f"proxy_pass http://172.22.1.1:{new};"))
+PY
+if ! docker exec "$proxy" nginx -t >/dev/null 2>&1 ||
+   ! docker exec "$proxy" nginx -s reload >/dev/null 2>&1; then
+  cp -p "$release/pamoq-origin.conf.backup" "$route"
+  docker exec "$proxy" nginx -s reload >/dev/null 2>&1 || true
+  exit 1
+fi
+if ! curl --noproxy pamoq.com --resolve pamoq.com:443:127.0.0.1 -fsS --max-time 12 https://pamoq.com/api/health >/dev/null; then
+  cp -p "$release/pamoq-origin.conf.backup" "$route"
+  docker exec "$proxy" nginx -s reload >/dev/null 2>&1 || true
+  exit 1
+fi
+printf 'ACTIVE_API=%s\nACTIVE_WEB=%s\nACTIVE_NETWORK=%s\n' "$api_name" "$web_name" "$network" > "$root/active-slot.env"
+ln -s "$release" "$root/.current.$$"
+mv -Tf "$root/.current.$$" "$root/current"
+switched=1
+nohup bash "$release/scripts/retire-live-slot.sh" "$old_api" "$old_web" "$old_network" \
+  > "$release/retire.log" 2>&1 < /dev/null &
+echo "Traffic switched to $tag; previous requests and jobs are draining."

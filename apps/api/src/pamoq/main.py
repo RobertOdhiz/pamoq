@@ -43,7 +43,8 @@ async def lifespan(app: FastAPI):
     await svc.warehouse.open(wait=True, timeout=30)
     await migrate(svc.app_db)
     app.state.services = svc
-    await datasets.resume_interrupted(svc)
+    if settings.resume_interrupted_on_startup:
+        await datasets.resume_interrupted(svc)
     # Syncs run here by default; with SYNC_RUNNER=worker, separate processes run them (worker.py)
     scheduler = None
     if settings.sync_runner == "api":
@@ -59,6 +60,7 @@ async def lifespan(app: FastAPI):
             await cleanup
     if scheduler:
         scheduler.shutdown(wait=False)
+        await svc.queue.drain()
     await svc.queue.stop()
     await svc.app_db.close()
     await svc.warehouse.close()

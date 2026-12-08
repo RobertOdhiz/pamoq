@@ -93,7 +93,7 @@ PY
 
 tag="bootstrap-$(date -u +%Y%m%d%H%M%S)-$$"
 release=$(mktemp -d "$root/releases/$tag.XXXXXX")
-tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile   infra/postgres/init.sh scripts/activate-release.sh | tar -xf - -C "$release"
+tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile   infra/postgres/init.sh scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh | tar -xf - -C "$release"
 printf 'PAMOQ_API_IMAGE=pamoq-api:%s\nPAMOQ_WEB_IMAGE=pamoq-web:%s\n' "$tag" "$tag" > "$release/images.env"
 chown -R "$deploy_user:$deploy_group" "$release"
 touch "$root/.deploy.lock"
