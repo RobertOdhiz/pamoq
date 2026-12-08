@@ -141,6 +141,27 @@ def _sample(result: ask.Result) -> str:
     return f"{len(result.rows)} row(s). Header first: {rows}"
 
 
+def _compact_schema(datasets: list[dict]) -> str:
+    """Keep every available column, without sending large samples and planner prose for every table."""
+    parts = []
+    for ds in datasets:
+        lines = [f'Table {ds["table_name"]} -- "{ds["name"]}", {ds.get("row_count") or 0} rows']
+        for col in ds["columns"]:
+            label = f' -- "{col["label"]}"' if col["label"] != col["name"] else ""
+            lines.append(f'  {col["name"]} {col["type"]}{label}')
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts)
+
+
+def _oversized(error: BaseException) -> bool:
+    if getattr(error, "status_code", None) == 413 or "payload too large" in str(error).lower():
+        return True
+    nested = list(getattr(error, "exceptions", ()))
+    if error.__cause__ is not None:
+        nested.append(error.__cause__)
+    return any(_oversized(item) for item in nested)
+
+
 def _present_fallback(question: str, draft: Draft, result: ask.Result) -> Presentation:
     return Presentation(summary=draft.intent, title=question[:80], chart=ask.fit_chart("table", result))
 
@@ -181,7 +202,7 @@ def _validate_presentation(p: Presentation, result: ask.Result, question: str = 
 
 async def answer(settings: Settings, vault: Vault, tenant: dict, datasets: list[dict],
                  question: str, links_text: str = "", allowed_joins: set | None = None,
-                 source=None) -> Outcome:
+                 source=None, compact_schema: bool = False) -> Outcome:
     """`links_text` and `allowed_joins` come from confirmed dataset links (workspace questions).
     `source`: where the rows are read (pamoq's warehouse unless the data is a live database)."""
     from pamoq.sources import QueryError, WarehouseSource
@@ -189,7 +210,7 @@ async def answer(settings: Settings, vault: Vault, tenant: dict, datasets: list[
     source = source or WarehouseSource(settings, vault, tenant)
     schema = tenant["slug"]
     tables = {d["table_name"] for d in datasets}
-    described = await source.describe(datasets)
+    described = _compact_schema(datasets) if compact_schema else await source.describe(datasets)
     if len(datasets) > 1:
         described += "\n\n" + (links_text or "")
     writer = _agent(settings, Draft, f"{WRITER}\n\n{described}")
@@ -209,9 +230,13 @@ async def answer(settings: Settings, vault: Vault, tenant: dict, datasets: list[
         try:
             draft = (await writer.run(prompt)).output
         except Exception as e:  # noqa: BLE001
+            if _oversized(e):
+                checks.append(Check("Writer", "failed", "The model rejected the table schema as too large."))
+                raise Failed("The model could not accept the table schema.", checks) from None
             if model_providers.is_unavailable(e):
                 raise model_providers.unavailable(settings) from None
-            checks.append(Check("Writer", "failed", f"Couldn't produce a query ({e.__class__.__name__})."))
+            note = "The model rejected the schema as too large." if "413" in str(e) or "payload too large" in str(e).lower() else f"Couldn't produce a query ({e.__class__.__name__})."
+            checks.append(Check("Writer", "failed", note))
             continue
         checks.append(Check("Writer", "passed", draft.intent))
         feedback = []

@@ -114,6 +114,16 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
   }
 
   const earlier = history.filter((h) => !answers.some((a) => a.id === h.id)).slice(0, 6);
+  const tableUse = new Map<string, number>();
+  const relationships = new Map<string, number>();
+  for (const answer of history) {
+    const tables = [...new Set(answer.used_tables ?? [])];
+    for (const name of tables) tableUse.set(name, (tableUse.get(name) ?? 0) + 1);
+    if (tables.length > 1) {
+      const label = tables.join(" + ");
+      relationships.set(label, (relationships.get(label) ?? 0) + 1);
+    }
+  }
   const [changes, setChanges] = useState<(DashboardChange & { key: string; request: string; undone?: boolean })[]>([]);
   const layoutUrl = datasetId ? `/datasets/${datasetId}/layout` : "/across/layout";
 
@@ -253,6 +263,8 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
       )}
       {answers.map((a) => <AnswerCard key={a.id} answer={a} onPinned={(p) => markPinned(a.id, p)} />)}
 
+      {tableUse.size > 0 && <details className="rounded-xl border border-line bg-surface p-4 text-sm"><summary className="cursor-pointer font-medium">Tables used in your questions</summary><div className="mt-3 flex flex-wrap gap-2">{[...tableUse].sort((a, b) => b[1] - a[1]).map(([name, count]) => <span key={name} className="rounded-full border border-line bg-background px-3 py-1"><code>{name}</code> <span className="text-muted">· {count}</span></span>)}</div>{relationships.size > 0 && <><h4 className="mt-4 font-medium">Tables used together</h4><div className="mt-2 flex flex-wrap gap-2">{[...relationships].sort((a, b) => b[1] - a[1]).map(([name, count]) => <span key={name} className="rounded-full border border-line bg-background px-3 py-1">{name} <span className="text-muted">· {count}</span></span>)}</div></>}</details>}
+
       {earlier.length > 0 && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -326,6 +338,7 @@ export function AnswerCard({ answer, onPinned }: { answer: Answer; onPinned: (pi
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{answer.question}</p>
         <h3 className="text-lg font-semibold leading-snug">{answer.summary}</h3>
+        {!!answer.used_tables?.length && <p className="text-xs text-muted">Answered from {answer.used_tables.join(" + ")}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2 self-start">
           {answer.pinned ? (
             <>

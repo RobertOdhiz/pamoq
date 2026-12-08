@@ -9,6 +9,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
+import sqlglot
+from sqlglot import exp
 
 from pamoq import agents, ask, autodash, commands, explain, model_providers, sources, sqlguard
 from pamoq.deps import Services, current_user, load_tenant, services
@@ -25,6 +27,12 @@ class AskBody(BaseModel):
 
 
 def public(q: dict, rows: list | None = None) -> dict:
+    try:
+        parsed = sqlglot.parse_one(q["sql"], read="postgres")
+        ctes = {cte.alias_or_name.lower() for cte in parsed.find_all(exp.CTE)}
+        used_tables = list(dict.fromkeys(t.name for t in parsed.find_all(exp.Table) if t.name.lower() not in ctes))
+    except Exception:
+        used_tables = []
     return {
         "id": str(q["id"]), "question": q["question"], "title": q["title"], "subtitle": q.get("subtitle"),
         "summary": q["summary"], "explanation": q["explanation"], "sql": q["sql"], "view": q.get("view"),
@@ -32,6 +40,8 @@ def public(q: dict, rows: list | None = None) -> dict:
         "pinned": q.get("pinned_at") is not None, "seconds": q["seconds"],
         "checks": q.get("checks") or [], "rounds": q["attempts"],
         "warning": next((c["note"] for c in (q.get("checks") or []) if c.get("status") == "failed"), None),
+        "source_dataset_ids": q.get("source_dataset_ids") or ([str(q["dataset_id"])] if q.get("dataset_id") else []),
+        "used_tables": used_tables,
         "created_at": q["created_at"],
     }
 
@@ -127,10 +137,26 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
     except agents.Failed as e:
+        from pamoq.routes import combined
+        compatible = await combined._ready_datasets(svc, user["tenant_id"])
+        if str(ds["id"]) in compatible and len(compatible) > 1:
+            answer = await combined.ask_across(body, svc, user, request)
+            if "kind" not in answer:
+                answer["note"] = "This answer used other available tables after the selected dataset could not produce a checked answer."
+                source_ids = list(dict.fromkeys([str(ds["id"]), *(answer.get("source_dataset_ids") or [])]))
+                async with svc.app_db.connection() as conn:
+                    await conn.execute("UPDATE questions SET source_dataset_ids = %s WHERE id = %s AND tenant_id = %s",
+                                       (Jsonb(source_ids), uuid.UUID(answer["id"]), tenant["id"]))
+                answer["source_dataset_ids"] = source_ids
+            return answer
         reference = getattr(request.state, "diagnostic_reference", None)
+        attempted_tables = list(dict.fromkeys(re.findall(r"(?:no table called|not) ([a-z][a-z0-9_]*)",
+                                                        " ".join(c.note.lower() for c in e.checks))))
+        available_tables = [ds["table_name"]]
         reference = await record(svc, user["tenant_id"], "analysis", "error", "answer_checks_failed",
                                  reference=reference,
-                                 resource_id=dataset_id, details={"checks": [
+                                 resource_id=dataset_id, details={"attempted_tables": attempted_tables,
+                                                                  "available_tables": available_tables, "checks": [
                                      {"agent": c.agent, "status": c.status, "note": c.note}
                                      for c in e.checks
                                  ]})
@@ -145,6 +171,9 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
             message = ("The connected read-only MySQL account cannot verify or read an underlying table. "
                        "Grant it SELECT on the requested table or view and any required underlying tables, "
                        "then reconnect. If the object is a view, its definition may also require SHOW VIEW.")
+        elif attempted_tables:
+            message = (f"The query referenced {', '.join(attempted_tables)}, which is not this dataset's table. "
+                       f"Available table: {ds['table_name']}.")
         else:
             message = explain.explain(text, ds, list(others))
         raise HTTPException(422, {
@@ -166,8 +195,8 @@ async def list_questions(dataset_id: uuid.UUID, svc: Annotated[Services, Depends
     await _get_owned(svc, user, dataset_id)
     async with svc.app_db.connection() as conn:
         cur = await conn.execute(
-            "SELECT * FROM questions WHERE dataset_id = %s ORDER BY created_at DESC LIMIT 30",
-            (dataset_id,))
+            "SELECT * FROM questions WHERE dataset_id = %s OR (tenant_id = %s AND dataset_id IS NULL AND source_dataset_ids ? %s) ORDER BY created_at DESC LIMIT 30",
+            (dataset_id, user["tenant_id"], str(dataset_id)))
         return [public(q) for q in await cur.fetchall()]
 
 

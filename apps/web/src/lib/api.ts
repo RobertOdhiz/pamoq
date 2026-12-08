@@ -194,6 +194,8 @@ export type Answer = {
   checks: AgentCheck[];
   rounds: number;
   warning: string | null;
+  source_dataset_ids?: string[];
+  used_tables?: string[];
   note?: string | null;          // e.g. "This data has no country column, so the answer uses “city” instead."
   created_at: string;
 };

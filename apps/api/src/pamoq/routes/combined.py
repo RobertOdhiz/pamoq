@@ -6,10 +6,12 @@ import re
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
+import sqlglot
+from sqlglot import exp
 
 from pamoq import (
     agents,
@@ -25,7 +27,7 @@ from pamoq import (
     titles,
 )
 from pamoq.deps import Services, current_user, load_tenant, services
-from pamoq.diagnostics import mark_card_failures, record
+from pamoq.diagnostics import REFERENCE_HEADER, mark_card_failures, record
 from pamoq.routes.questions import public as public_question
 
 log = logging.getLogger(__name__)
@@ -427,7 +429,7 @@ async def combined_cards(svc: Services, tenant: dict) -> list[dict]:
 
 @router.post("/across/ask")
 async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
-                     user: Annotated[dict, Depends(current_user)]) -> dict:
+                     user: Annotated[dict, Depends(current_user)], request: Request) -> dict:
     from pamoq.routes.questions import (  # local import: questions imports datasets
         run_command,
         save_answer,
@@ -453,14 +455,68 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
                                  links_text, joins, source=source,
                                  source_dataset_ids=[str(d["id"]) for d in datasets.values()] if source.live else None)
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
+    attempted_scopes = [list(d["table_name"] for d in datasets.values())]
+    failure = None
     try:
         out = await agents.answer(settings, svc.vault, tenant, list(datasets.values()), route.question,
-                                  links_text=links_text, allowed_joins=joins, source=source)
-    except agents.Failed:
-        raise HTTPException(422, explain.explain(text, None, list(datasets.values()))) from None
+                                  links_text=links_text, allowed_joins=joins, source=source, compact_schema=True)
+    except agents.Failed as first_failure:
+        failure = first_failure
+        # A large workspace can exceed a provider's input limit. Try every table in a smaller
+        # checked scope before concluding that the available data cannot answer the question.
+        words = set(re.findall(r"[a-z0-9]+", text.lower()))
+        ranked = sorted(datasets.values(), key=lambda d: -len(words & set(re.findall(
+            r"[a-z0-9]+", " ".join([d["name"]] + [c["label"] for c in d["columns"]]).lower()))))
+        out = None
+        for candidate in ranked:
+            attempted_scopes.append([candidate["table_name"]])
+            try:
+                out = await agents.answer(settings, svc.vault, tenant, [candidate], route.question,
+                                          source=source, compact_schema=True)
+                break
+            except agents.Failed as scoped_failure:
+                failure = scoped_failure
+        if out is None:
+            for link in compatible_links:
+                pair = [datasets[str(i)] for i in (link["left_dataset"], link["right_dataset"])]
+                if len({str(d["id"]) for d in pair}) != 2:
+                    continue
+                attempted_scopes.append([d["table_name"] for d in pair])
+                try:
+                    out = await agents.answer(settings, svc.vault, tenant, pair, route.question,
+                                              links_text=links.describe_for_ai([link], datasets),
+                                              allowed_joins=_allowed_joins([link], datasets), source=source,
+                                              compact_schema=True)
+                    break
+                except agents.Failed as scoped_failure:
+                    failure = scoped_failure
+    if out is None:
+        assert failure is not None
+        checks = [{"agent": c.agent, "status": c.status, "note": c.note} for c in failure.checks]
+        attempted = list(dict.fromkeys(re.findall(r"(?:no table called|not) ([a-z][a-z0-9_]*)", " ".join(c.note.lower() for c in failure.checks))))
+        available = [d["table_name"] for d in datasets.values()]
+        message = explain.explain(text, None, list(datasets.values()))
+        if attempted:
+            message = f"The query referenced {', '.join(attempted)}, which is not available here. Available tables: {', '.join(available)}."
+        elif any("too large" in c.note.lower() for c in failure.checks):
+            message = f"The model could not accept the table schema for this question. Available tables: {', '.join(available)}."
+        else:
+            message = f"{message} Available tables: {', '.join(available)}."
+        reference = await record(svc, user["tenant_id"], "analysis", "error", "answer_checks_failed",
+                                 reference=getattr(request.state, "diagnostic_reference", None),
+                                 details={"checks": checks, "attempted_tables": attempted, "available_tables": available,
+                                          "attempted_scopes": attempted_scopes})
+        raise HTTPException(422, {"message": message, "checks": checks,
+                                  "attempted_tables": attempted, "available_tables": available},
+                            headers={REFERENCE_HEADER: str(reference)}) from None
     pin = route.pin
+    try:
+        used_tables = {table.name.lower() for table in sqlglot.parse_one(out.result.sql, read="postgres").find_all(exp.Table)}
+    except Exception:
+        used_tables = set()
+    used_ids = [str(d["id"]) for d in datasets.values() if d["table_name"].lower() in used_tables]
     q = await save_answer(svc, tenant, user, None, text, out, route.chart, pin,
-                          [str(d["id"]) for d in datasets.values()] if source.live else None)
+                          used_ids or [str(d["id"]) for d in datasets.values()])
     if out.warning:
         await record(svc, user["tenant_id"], "analysis", "warning", "answer_verification_incomplete",
                      elapsed_ms=round(out.seconds * 1000))

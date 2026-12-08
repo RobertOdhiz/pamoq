@@ -54,7 +54,7 @@ def can_fail_over(error: Exception) -> bool:
     if isinstance(error, ModelRequestRejectedError):
         return True
     if isinstance(error, ModelHTTPError):
-        return error.status_code in {401, 402, 403, 404, 408, 429} or error.status_code >= 500
+        return error.status_code in {401, 402, 403, 404, 408, 413, 429} or error.status_code >= 500
     return isinstance(error, (ModelAPIError, APIConnectionError, TimeoutError))
 
 
