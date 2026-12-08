@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowLeftRight, Check, Eye, Layers3, Plus, RefreshCw, Trash2, TriangleAlert, WandSparkles, X } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Check, ChevronDown, Eye, Layers3, List, MessageSquare, Network, Plus, RefreshCw, Rows3, TriangleAlert, WandSparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Answer, type CompareItem, type Dataset, type DatasetLink } from "@/lib/api";
 import { AnswerCard, AskPanel } from "@/components/ask-panel";
 import { DashboardGrid } from "@/components/dashboard-grid";
-import { PageHeader, Section } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, LoadingCards, Spinner } from "@/components/ui";
 
 const STARTERS = [
@@ -19,6 +19,7 @@ export function CompareView() {
   const [datasets, setDatasets] = useState<Dataset[] | null>(null);
   const [links, setLinks] = useState<DatasetLink[] | null>(null);
   const [pinVersion, setPinVersion] = useState(0);
+  const [view, setView] = useState<"ask" | "links" | "compare" | "merge">("ask");
 
   const loadLinks = useCallback(() => api<DatasetLink[]>("/links").then(setLinks).catch(() => setLinks([])), []);
   useEffect(() => {
@@ -34,7 +35,11 @@ export function CompareView() {
   // Honour /app/compare#links once the sections exist
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (datasets && id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+    if (!datasets || !id) return;
+    if (id === "links") setView("links");
+    if (id === "side-by-side") setView("compare");
+    if (id === "merge") setView("merge");
+    if (["links", "side-by-side", "merge"].includes(id)) document.getElementById("compare-workspace")?.scrollIntoView({ block: "start" });
   }, [datasets]);
 
   if (!datasets) return <div className="flex flex-col gap-8"><PageHeader title="Compare" /><LoadingCards count={3} label="Loading your data" /></div>;
@@ -49,32 +54,45 @@ export function CompareView() {
     </div>
   );
 
+  const views = [
+    { id: "ask" as const, label: "Ask", detail: "Questions across your data", icon: MessageSquare },
+    { id: "links" as const, label: "Connections", detail: `${links?.length ?? 0} suggested links`, icon: Network },
+    { id: "compare" as const, label: "Compare", detail: "Side-by-side totals", icon: BarChart3 },
+    { id: "merge" as const, label: "Merge", detail: "Append compatible tables", icon: Layers3 },
+  ];
   return (
-    <div className="flex flex-col gap-10">
-      <PageHeader title="Compare"
-        description="Ask questions that span your datasets, see how they connect, and put them side by side." />
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Compare" description={`${datasets.length} datasets · ask, connect, compare, or merge in one focused view.`} />
 
-      <AskPanel sqlDatasetId={datasets[0]?.id} label="Ask across all your data" placeholder="e.g. Which branch's orders were delivered late most often?"
-        starters={STARTERS} onPinned={() => setPinVersion((v) => v + 1)} />
+      <section id="compare-workspace" className="scroll-mt-5 overflow-hidden rounded-2xl border border-line bg-surface">
+        <nav aria-label="Compare tools" role="tablist" className="grid grid-cols-2 border-b border-line sm:grid-cols-4">
+          {views.map((item) => {
+            const Icon = item.icon;
+            const active = view === item.id;
+            return <button key={item.id} type="button" role="tab" aria-selected={active} aria-controls={`compare-panel-${item.id}`}
+              onClick={() => setView(item.id)} className={`flex min-h-16 items-center gap-3 border-b-2 px-4 py-3 text-left transition sm:px-5 ${active ? "border-accent bg-accent/5" : "border-transparent text-muted hover:bg-background hover:text-foreground"}`}>
+              <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} aria-hidden />
+              <span className="min-w-0"><span className={`block text-sm font-semibold ${active ? "text-foreground" : ""}`}>{item.label}</span><span className="hidden truncate text-xs text-muted sm:block">{item.detail}</span></span>
+            </button>;
+          })}
+        </nav>
 
-      <Section id="combined" title="Combined dashboard" description="Answers and comparisons you pinned. Numbers refresh every time you open it.">
-        <DashboardGrid endpoint="/across/dashboard" layoutEndpoint="/across/layout" version={pinVersion}
-          empty={<p className="text-sm text-muted">Nothing pinned yet. Pin an answer or a comparison and it appears here.</p>} />
-      </Section>
+        <div id={`compare-panel-${view}`} role="tabpanel" className="p-4 sm:p-6">
+          {view === "ask" && <div className="mx-auto max-w-4xl"><AskPanel sqlDatasetId={datasets[0]?.id} label="Ask across your data" placeholder="e.g. Which branch's orders were delivered late most often?" starters={STARTERS} onPinned={() => setPinVersion((v) => v + 1)} /></div>}
+          {view === "links" && <div id="links"><div className="mb-5"><h2 className="text-lg font-semibold">Connections</h2><p className="mt-1 text-sm text-muted">Review shared values. Only confirmed links allow row joins.</p></div><LinksPanel links={links} onChange={loadLinks} /></div>}
+          {view === "compare" && <div id="side-by-side"><div className="mb-5"><h2 className="text-lg font-semibold">Compare side by side</h2><p className="mt-1 text-sm text-muted">Each table is totalled on its own, so the result does not multiply rows.</p></div><CompareBuilder datasets={datasets} links={links ?? []} onPinned={() => setPinVersion((v) => v + 1)} /></div>}
+          {view === "merge" && <div id="merge"><div className="mb-5"><h2 className="text-lg font-semibold">Merge tables</h2><p className="mt-1 text-sm text-muted">Append rows from compatible tables. Preview every mapping before saving.</p></div><MergeBuilder datasets={datasets} onPinned={() => setPinVersion((v) => v + 1)} /></div>}
+        </div>
+      </section>
 
-      <Section id="links" title="How your data connects"
-        description="pamoq looks for values your datasets share. Confirm the links that are real; questions only join datasets on confirmed links.">
-        <LinksPanel links={links} onChange={loadLinks} />
-      </Section>
-
-      <Section id="merge" title="Merge tables" description="Append compatible tables into a live, read-only table on your combined dashboard. Review every mapping before saving.">
-        <MergeBuilder datasets={datasets} onPinned={() => setPinVersion((v) => v + 1)} />
-      </Section>
-
-      <Section id="side-by-side" title="Compare side by side"
-        description="Each dataset is totalled on its own, then shown together. Nothing is joined, so nothing is double counted.">
-        <CompareBuilder datasets={datasets} links={links ?? []} onPinned={() => setPinVersion((v) => v + 1)} />
-      </Section>
+      <details id="combined" className="group scroll-mt-5 rounded-2xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+          <span><span className="block font-semibold">Combined dashboard</span><span className="text-sm text-muted">Your saved workspace-wide answers and comparisons</span></span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="border-t border-line p-4 sm:p-5"><DashboardGrid endpoint="/across/dashboard" layoutEndpoint="/across/layout" version={pinVersion}
+          empty={<p className="text-sm text-muted">Nothing pinned yet. Pin an answer or comparison to keep it here.</p>} /></div>
+      </details>
     </div>
   );
 }
@@ -105,6 +123,8 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
   const [busy, setBusy] = useState<"suggest" | "preview" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [pickerView, setPickerView] = useState<"cards" | "table">("cards");
+  const [previewView, setPreviewView] = useState<"table" | "cards">("table");
   const selectedDatasets = datasets.filter((d) => selected.includes(d.id));
   const selectedSource = selectedDatasets[0] ? (selectedDatasets[0].source === "live" ? `live:${selectedDatasets[0].connection_id}` : "warehouse") : null;
   const sourceKey = (d: Dataset) => d.source === "live" ? `live:${d.connection_id}` : "warehouse";
@@ -144,17 +164,28 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
     finally { setBusy(null); }
   }
   const select = "w-full rounded-lg border border-line bg-background px-2.5 py-2 text-sm";
+  const modeButton = (active: boolean) => `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium ${active ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"}`;
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted"><span className="font-semibold text-foreground">{selected.length}</span> of 6 tables selected</p>
+        <div role="tablist" aria-label="Table picker view" className="flex rounded-lg border border-line bg-background p-0.5">
+          <button role="tab" aria-selected={pickerView === "cards"} onClick={() => setPickerView("cards")} className={modeButton(pickerView === "cards")}><Rows3 className="h-3.5 w-3.5" aria-hidden />Cards</button>
+          <button role="tab" aria-selected={pickerView === "table"} onClick={() => setPickerView("table")} className={modeButton(pickerView === "table")}><List className="h-3.5 w-3.5" aria-hidden />Table</button>
+        </div>
+      </div>
+      {pickerView === "cards" ? <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {datasets.map((d) => (
-          <label key={d.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${selected.includes(d.id) ? "border-accent bg-accent/5" : "border-line bg-surface hover:border-accent/50"}`}>
-          <input type="checkbox" checked={selected.includes(d.id)} onChange={() => choose(d.id)} disabled={(!selected.includes(d.id) && selected.length >= 6) || (!!selectedSource && sourceKey(d) !== selectedSource)} className="mt-1 accent-[var(--accent)]" />
-            <span className="min-w-0"><span className="block font-medium">{d.name}</span><span className="mt-1 block text-xs text-muted">{d.columns.length} columns · {d.source === "live" ? "live source" : "workspace data"}</span></span>
+          <label key={d.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${selected.includes(d.id) ? "border-accent bg-accent/5" : "border-line hover:border-accent/50"}`}>
+            <input type="checkbox" checked={selected.includes(d.id)} onChange={() => choose(d.id)} disabled={(!selected.includes(d.id) && selected.length >= 6) || (!!selectedSource && sourceKey(d) !== selectedSource)} className="mt-1 accent-[var(--accent)]" />
+            <span className="min-w-0"><span className="block text-sm font-medium">{d.name}</span><span className="mt-1 block text-xs text-muted">{d.columns.length} columns · {d.source === "live" ? "live" : "workspace"}</span></span>
           </label>
         ))}
-      </div>
-      {selectedDatasets.length > 0 && <p className="text-xs text-muted">Choose 2–6 tables from the same source. Rows are read from their current source; pamoq does not copy them.</p>}
+      </div> : <div className="overflow-x-auto rounded-lg border border-line"><table className="min-w-full text-left text-sm">
+        <thead className="bg-background text-xs text-muted"><tr><th className="w-10 px-3 py-2">Select</th><th className="px-3 py-2">Table</th><th className="px-3 py-2">Columns</th><th className="px-3 py-2">Source</th></tr></thead>
+        <tbody>{datasets.map((d) => <tr key={d.id} className="border-t border-line/70"><td className="px-3 py-2"><input type="checkbox" aria-label={`Select ${d.name}`} checked={selected.includes(d.id)} onChange={() => choose(d.id)} disabled={(!selected.includes(d.id) && selected.length >= 6) || (!!selectedSource && sourceKey(d) !== selectedSource)} className="accent-[var(--accent)]" /></td><td className="px-3 py-2 font-medium">{d.name}</td><td className="px-3 py-2 text-muted">{d.columns.length}</td><td className="px-3 py-2 text-muted">{d.source === "live" ? "Live" : "Workspace"}</td></tr>)}</tbody>
+      </table></div>}
+      {selectedDatasets.length > 0 && <p className="text-xs text-muted">Select 2–6 tables from one source. Rows are read where they live; pamoq does not copy them.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={suggest} disabled={busy !== null || selected.length < 2}><WandSparkles className="h-4 w-4" aria-hidden />{busy === "suggest" ? "Finding compatible tables…" : "Suggest a merge"}</Button>
         {plan && <span className="text-sm text-muted">{plan.note}</span>}
@@ -168,12 +199,13 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
         </div>}
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Output columns</h3><p className="text-sm text-muted">Matching columns are suggested together. Choose the source field for each table; leave it blank to output an empty value.</p></div><Button variant="secondary" onClick={() => { setFields((list) => [...list, { name: `field_${list.length + 1}`, label: `Field ${list.length + 1}`, mappings: Object.fromEntries(selected.map((id) => [id, null])) }]); setPreview(null); }}><Plus className="h-4 w-4" aria-hidden />Add output column</Button></div>
-          {fields.map((field, index) => <div key={`${field.name}-${index}`} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+          {fields.map((field, index) => <details key={`${field.name}-${index}`} open={index === 0} className="group rounded-xl border border-line bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden"><span className="min-w-0"><span className="block font-medium">{field.label || field.name}</span><span className="block truncate text-xs text-muted">{Object.values(field.mappings).filter(Boolean).length} source columns aligned{field.reason ? ` · ${field.reason}` : ""}</span></span><span className="flex items-center gap-2">{field.confidence === "review" && <Badge tone="warn">Review</Badge>}<ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden /></span></summary>
+            <div className="flex flex-col gap-3 border-t border-line p-4">
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
               <label className="flex flex-col gap-1 text-xs text-muted">Output label<input className={select} value={field.label} onChange={(e) => updateField(index, { label: e.target.value })} /></label>
               <label className="flex flex-col gap-1 text-xs text-muted">Output column name<input className={select} value={field.name} onChange={(e) => updateField(index, { name: e.target.value })} /></label>
             </div>
-            {field.reason && <p className="text-xs text-muted">{field.reason} {field.confidence === "review" && <span className="text-warn">Review mapping</span>}</p>}
             <div className="grid gap-3 md:grid-cols-2">
               {selectedDatasets.map((d) => {
                 const current = field.mappings[d.id] ?? "";
@@ -195,7 +227,8 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
                 </div>;
               })}
             </div>
-          </div>)}
+            </div>
+          </details>)}
           {fields.length === 0 && <p className="rounded-xl border border-dashed border-line p-5 text-sm text-muted">No shared fields found yet. Add output columns and select which source columns belong in each one.</p>}
           {plan.conflicts.length > 0 && <div className="rounded-xl border border-warn/30 bg-warn/5 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><TriangleAlert className="h-4 w-4" aria-hidden />Review before merging</h3><ul className="mt-2 list-disc pl-5 text-sm text-muted">{plan.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></div>}
           <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={previewMerge} disabled={busy !== null || fields.length === 0}><Eye className="h-4 w-4" aria-hidden />{busy === "preview" ? "Building preview…" : "Preview merged rows"}</Button>
@@ -203,8 +236,9 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
         </div>
       </>}
       {preview && <div className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="border-b border-line p-4"><h3 className="font-semibold">Preview · {preview.row_count} sample rows</h3><p className="text-xs text-muted">The preview is limited to 50 rows. The dashboard card refreshes from the sources.</p><ul className="mt-2 list-disc pl-5 text-sm text-warn">{preview.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>
-        <div className="overflow-x-auto"><table className="min-w-full text-left text-xs"><thead><tr>{preview.columns.map((c) => <th key={c.name} className="whitespace-nowrap px-3 py-2 font-semibold">{c.name}</th>)}</tr></thead><tbody>{preview.rows.slice(0, 12).map((row, i) => <tr key={i} className="border-t border-line/70">{row.map((value, j) => <td key={j} className="max-w-56 truncate px-3 py-2">{value == null ? "—" : String(value)}</td>)}</tr>)}</tbody></table></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4"><div><h3 className="font-semibold">Preview · {preview.row_count} sample rows</h3><p className="text-xs text-muted">The preview is limited to 50 rows. The dashboard card refreshes from the sources.</p></div><div role="tablist" aria-label="Preview layout" className="flex rounded-lg border border-line bg-background p-0.5"><button type="button" role="tab" aria-selected={previewView === "table"} onClick={() => setPreviewView("table")} className={modeButton(previewView === "table")}><List className="h-3.5 w-3.5" aria-hidden />Table</button><button type="button" role="tab" aria-selected={previewView === "cards"} onClick={() => setPreviewView("cards")} className={modeButton(previewView === "cards")}><Rows3 className="h-3.5 w-3.5" aria-hidden />Cards</button></div></div>
+        {preview.warnings.length > 0 && <ul className="border-b border-line bg-warn/5 px-4 py-3 text-sm text-warn">{preview.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+        {previewView === "table" ? <div className="overflow-x-auto"><table className="min-w-full text-left text-xs"><thead className="bg-background"><tr>{preview.columns.map((c) => <th key={c.name} className="whitespace-nowrap px-3 py-2 font-semibold">{c.name}</th>)}</tr></thead><tbody>{preview.rows.slice(0, 12).map((row, i) => <tr key={i} className="border-t border-line/70">{row.map((value, j) => <td key={j} className="max-w-56 truncate px-3 py-2">{value == null ? <span className="text-muted">—</span> : String(value)}</td>)}</tr>)}</tbody></table></div> : <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3">{preview.rows.slice(0, 12).map((row, i) => <article key={i} className="rounded-lg border border-line p-3"><h4 className="mb-2 text-xs font-semibold text-muted">Row {i + 1}</h4><dl className="flex flex-col gap-2">{preview.columns.map((column, j) => <div key={column.name} className="flex min-w-0 items-start justify-between gap-3 text-xs"><dt className="shrink-0 text-muted">{column.name}</dt><dd className="min-w-0 truncate text-right font-medium">{row[j] == null ? <span className="text-muted">—</span> : String(row[j])}</dd></div>)}</dl></article>)}</div>}
       </div>}
     </div>
   );
@@ -213,6 +247,9 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
 // --- Links -----------------------------------------------------------------------------------------
 
 function LinksPanel({ links, onChange }: { links: DatasetLink[] | null; onChange: () => void }) {
+  const [status, setStatus] = useState<DatasetLink["status"]>("suggested");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<number | null>(null);
@@ -230,94 +267,66 @@ function LinksPanel({ links, onChange }: { links: DatasetLink[] | null; onChange
     }
   }
 
-  async function decide(l: DatasetLink, status: DatasetLink["status"]) {
-    await api(`/links/${l.id}`, { method: "POST", body: JSON.stringify({ status }) }).catch(() => {});
-    onChange();
+  async function decide(ids: string[], next: DatasetLink["status"]) {
+    if (!ids.length) return;
+    setBusy(true); setError(null);
+    try {
+      await Promise.all(ids.map((id) => api(`/links/${id}`, { method: "POST", body: JSON.stringify({ status: next }) })));
+      setSelected(new Set());
+      onChange();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't update these links");
+    } finally { setBusy(false); }
   }
 
   if (!links) return <LoadingCards count={2} label="Loading links" />;
   const suggested = links.filter((l) => l.status === "suggested");
   const confirmed = links.filter((l) => l.status === "confirmed");
   const rejected = links.filter((l) => l.status === "rejected");
+  const counts = { suggested: suggested.length, confirmed: confirmed.length, rejected: rejected.length };
+  const visible = links.filter((l) => l.status === status &&
+    `${l.left.dataset} ${l.left.label} ${l.right.dataset} ${l.right.label} ${l.description}`.toLowerCase().includes(search.toLowerCase()));
+  const tabClass = (active: boolean) => `rounded-md px-3 py-2 text-sm ${active ? "bg-surface font-semibold text-foreground shadow-sm" : "text-muted hover:text-foreground"}`;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={detect} disabled={busy}>
-          {busy ? <><Spinner /> Comparing values…</> : <><RefreshCw className="h-4 w-4" aria-hidden /> Look for links again</>}
-        </Button>
-        <span className="text-sm text-muted" aria-live="polite">
-          {busy ? "This reads every dataset and can take up to a minute." : found !== null ? `${found} possible link${found === 1 ? "" : "s"} found.` : "pamoq also looks each time new data arrives."}
-        </span>
-      </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted">{suggested.length} need review · {confirmed.length} confirmed</p>
+        <Button variant="secondary" onClick={detect} disabled={busy}>{busy ? <><Spinner /> Scanning…</> : <><RefreshCw className="h-4 w-4" aria-hidden /> Scan for links</>}</Button></div>
+      <p className="text-xs text-muted" aria-live="polite">{busy ? "Reading shared values from your available tables. This may take a little while." : found !== null ? `${found} possible links found in the last scan.` : "Live tables are scanned only when you ask, to avoid repeated reads from your database."}</p>
       {error && <Alert>{error}</Alert>}
-
-      {links.length === 0 && <p className="text-sm text-muted">No links found yet. Datasets link when they share values, like the same order numbers or the same branch names.</p>}
-
-      {suggested.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Suggested <span className="font-normal text-muted">· confirm the ones that are right</span></h3>
-          <ul className="flex flex-col gap-2">
-            {suggested.map((l) => (
-              <LinkRow key={l.id} link={l} actions={<>
-                <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => decide(l, "confirmed")}><Check className="h-4 w-4" aria-hidden /> Confirm</Button>
-                <Button variant="ghost" className="px-3 py-1.5 text-sm" onClick={() => decide(l, "rejected")}>Not related</Button>
-              </>} />
-            ))}
-          </ul>
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-background p-3">
+        <div role="tablist" aria-label="Link status" className="flex w-fit max-w-full flex-wrap rounded-lg border border-line bg-surface p-0.5">
+          {(["suggested", "confirmed", "rejected"] as const).map((s) => <button key={s} type="button" role="tab" aria-selected={status === s} onClick={() => { setStatus(s); setSelected(new Set()); }} className={tabClass(status === s)}>{s === "suggested" ? "Needs review" : s[0].toUpperCase() + s.slice(1)} <span className="ml-1 tabular-nums text-muted">{counts[s]}</span></button>)}
         </div>
-      )}
-
-      {confirmed.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Confirmed</h3>
-          <ul className="flex flex-col gap-2">
-            {confirmed.map((l) => (
-              <LinkRow key={l.id} link={l} actions={
-                <Button variant="ghost" className="px-3 py-1.5 text-sm" onClick={() => decide(l, "suggested")}>Undo</Button>} />
-            ))}
-          </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by table or column" aria-label="Filter links" className="min-w-48 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+          <Button variant="ghost" className="px-2 py-1.5 text-xs" onClick={() => setSelected(new Set(visible.map((l) => l.id)))} disabled={!visible.length}>Select visible</Button>
+          {selected.size > 0 && <><span className="text-xs text-muted">{selected.size} selected</span>
+            {status === "suggested" && <><Button className="px-3 py-1.5 text-xs" onClick={() => decide([...selected], "confirmed")} disabled={busy}><Check className="h-3.5 w-3.5" aria-hidden />Confirm</Button><Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => decide([...selected], "rejected")} disabled={busy}>Not related</Button></>}
+            {status !== "suggested" && <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => decide([...selected], "suggested")} disabled={busy}>Undo decisions</Button>}
+            <Button variant="ghost" className="px-2 py-1.5 text-xs" onClick={() => setSelected(new Set())}>Clear</Button></>}
         </div>
-      )}
-
-      {rejected.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted hover:text-foreground">{rejected.length} marked not related</summary>
-          <ul className="mt-2 flex flex-col gap-2">
-            {rejected.map((l) => (
-              <LinkRow key={l.id} link={l} actions={
-                <Button variant="ghost" className="px-3 py-1.5 text-sm" onClick={() => decide(l, "suggested")}>Undo</Button>} />
-            ))}
-          </ul>
-        </details>
-      )}
+      </div>
+      {links.length === 0 && <p className="rounded-lg border border-dashed border-line p-5 text-sm text-muted">No links found yet. Scan to find shared order numbers, branches, and other values.</p>}
+      {visible.length === 0 && links.length > 0 && <p className="py-4 text-sm text-muted">No {status} links match this filter.</p>}
+      <ul className="flex flex-col gap-2">{visible.map((l) => <LinkRow key={l.id} link={l} selected={selected.has(l.id)} onSelect={(checked) => setSelected((prev) => { const next = new Set(prev); checked ? next.add(l.id) : next.delete(l.id); return next; })} onDecide={(next) => decide([l.id], next)} />)}</ul>
     </div>
   );
 }
 
-function LinkRow({ link: l, actions }: { link: DatasetLink; actions: React.ReactNode }) {
+function LinkRow({ link: l, selected, onSelect, onDecide }: { link: DatasetLink; selected: boolean; onSelect: (checked: boolean) => void; onDecide: (status: DatasetLink["status"]) => void }) {
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <Link href={`/app/datasets/${l.left.dataset_id}`} className="font-medium hover:text-accent hover:underline">{l.left.dataset}</Link>
-          <span className="text-muted">{l.left.label}</span>
-          <ArrowLeftRight className="h-4 w-4 text-muted" aria-label="links to" />
-          <Link href={`/app/datasets/${l.right.dataset_id}`} className="font-medium hover:text-accent hover:underline">{l.right.dataset}</Link>
-          <span className="text-muted">{l.right.label}</span>
-          <Badge tone={l.kind === "key" ? "accent" : "neutral"}>{l.kind === "key" ? "Same records" : "Same groups"}</Badge>
-        </p>
-        <p className="text-sm text-muted">{l.description}</p>
-        <p className="text-xs text-muted tabular-nums">
-          {l.matched.toLocaleString()} values match ({Math.round(l.match_pct * 100)}%){l.normalise === "digits" ? " · compared by their digits" : ""}
-        </p>
-        {!l.plausible && (
-          <p className="flex items-center gap-1.5 text-xs text-warn">
-            <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> pamoq&apos;s AI thinks this may be a coincidence.
-          </p>
-        )}
-      </div>
-      <div className="flex shrink-0 gap-1">{actions}</div>
+    <li className={`flex gap-3 rounded-xl border p-3 ${selected ? "border-accent/50 bg-accent/5" : "border-line bg-surface"}`}>
+      <input type="checkbox" checked={selected} onChange={(e) => onSelect(e.target.checked)} aria-label={`Select link between ${l.left.dataset} and ${l.right.dataset}`} className="mt-1 accent-[var(--accent)]" />
+      <details className="group min-w-0 flex-1">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="truncate font-medium">{l.left.dataset}</span><span className="text-muted">{l.left.label}</span><ArrowLeftRight className="h-3.5 w-3.5 text-muted" aria-hidden /><span className="truncate font-medium">{l.right.dataset}</span><span className="text-muted">{l.right.label}</span></span><span className="flex items-center gap-2"><Badge tone={l.kind === "key" ? "accent" : "neutral"}>{l.kind === "key" ? "Records" : "Groups"}</Badge><ChevronDown className="h-4 w-4 text-muted transition group-open:rotate-180" aria-hidden /></span></summary>
+        <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3"><p className="text-sm text-muted">{l.description}</p><p className="text-xs text-muted tabular-nums">{l.matched.toLocaleString()} values match · {Math.round(l.match_pct * 100)}%{l.normalise === "digits" ? " · matched by digits" : ""}</p>
+          {!l.plausible && <p className="flex items-center gap-1.5 text-xs text-warn"><TriangleAlert className="h-3.5 w-3.5" aria-hidden />Possible coincidence; review before confirming.</p>}
+          <div className="flex flex-wrap gap-2"><Link href={`/app/datasets/${l.left.dataset_id}`} className="text-xs font-medium text-accent hover:underline">Open {l.left.dataset}</Link><Link href={`/app/datasets/${l.right.dataset_id}`} className="text-xs font-medium text-accent hover:underline">Open {l.right.dataset}</Link>
+            {l.status === "suggested" && <><Button className="px-3 py-1.5 text-xs" onClick={() => onDecide("confirmed")}><Check className="h-3.5 w-3.5" aria-hidden />Confirm</Button><Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => onDecide("rejected")}>Not related</Button></>}
+            {l.status !== "suggested" && <Button variant="ghost" className="px-3 py-1.5 text-xs" onClick={() => onDecide("suggested")}>Undo decision</Button>}</div>
+        </div>
+      </details>
     </li>
   );
 }
@@ -381,15 +390,16 @@ function CompareBuilder({ datasets, links, onPinned }: { datasets: Dataset[]; li
     setItems((list) => list.map((it, j) => (j === i ? { ...it, ...patch } : it)));
   }
 
-  function chooseDataset(i: number, id: string) {
-    const d = byId.get(id);
-    const next = defaults(d);
-    const first = items[0];
-    if (i > 0 && first) {
-      const l = sharedFor(first.dataset_id, id);
-      if (l) next.category_column = l.left.dataset_id === id ? l.left.column : l.right.column;
+  function toggleDataset(id: string) {
+    const current = items.some((it) => it.dataset_id === id);
+    if (current) {
+      if (items.length <= 2) return;
+      setItems((list) => list.filter((it) => it.dataset_id !== id));
+    } else if (items.length < 6) {
+      const d = byId.get(id);
+      if (d) setItems((list) => [...list, defaults(d, list[0])]);
     }
-    setItems((list) => list.map((it, j) => (j === i ? next : it)));
+    setResult(null);
   }
 
   async function run() {
@@ -404,10 +414,20 @@ function CompareBuilder({ datasets, links, onPinned }: { datasets: Dataset[]; li
   }
 
   const select = "w-full rounded-lg border border-line bg-background px-2.5 py-2 text-sm";
-  const unused = datasets.filter((d) => !items.some((it) => it.dataset_id === d.id));
-
   return (
     <div className="flex flex-col gap-4">
+      <details open className="rounded-xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden"><span><span className="block text-sm font-semibold">Datasets <span className="font-normal text-muted">· {items.length} selected</span></span><span className="text-xs text-muted">Choose two to six tables</span></span><ChevronDown className="h-4 w-4 text-muted" aria-hidden /></summary>
+        <div className="grid gap-2 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
+          {datasets.map((d) => {
+            const checked = items.some((it) => it.dataset_id === d.id);
+            return <label key={d.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${checked ? "border-accent/50 bg-accent/5" : "border-line"}`}>
+              <input type="checkbox" checked={checked} disabled={checked ? items.length <= 2 : items.length >= 6} onChange={() => toggleDataset(d.id)} className="mt-0.5 accent-[var(--accent)]" />
+              <span className="min-w-0"><span className="block truncate font-medium">{d.name}</span><span className="text-xs text-muted">{numberCols(d).length} measures · {dateCols(d).length} dates</span></span>
+            </label>;
+          })}
+        </div>
+      </details>
       <div role="radiogroup" aria-label="Compare by" className="flex flex-wrap gap-1.5">
         {([["month", "By month"], ["category", "By a shared column"], ["total", "Totals only"]] as const).map(([v, label]) => (
           <button key={v} type="button" role="radio" aria-checked={by === v} onClick={() => setBy(v)}
@@ -421,12 +441,8 @@ function CompareBuilder({ datasets, links, onPinned }: { datasets: Dataset[]; li
         {items.map((it, i) => {
           const d = byId.get(it.dataset_id);
           return (
-            <li key={i} className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[1.3fr_1.3fr_1fr_1.2fr_auto] sm:items-end">
-              <label className="flex flex-col gap-1 text-xs text-muted">Dataset
-                <select className={select} value={it.dataset_id} onChange={(e) => chooseDataset(i, e.target.value)}>
-                  {datasets.filter((x) => x.id === it.dataset_id || !items.some((o) => o.dataset_id === x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-              </label>
+            <li key={i} className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="flex items-center justify-between gap-2 sm:col-span-2 lg:col-span-4"><h3 className="truncate text-sm font-semibold">{d?.name ?? "Dataset"}</h3><Button variant="ghost" className="px-2 py-1" disabled={items.length <= 2} onClick={() => toggleDataset(it.dataset_id)} aria-label={`Remove ${d?.name ?? "dataset"}`}><X className="h-4 w-4" aria-hidden /></Button></div>
               <label className="flex flex-col gap-1 text-xs text-muted">Measure
                 <select className={select} value={it.measure ?? ""} onChange={(e) => update(i, { measure: e.target.value || null, agg: e.target.value ? (it.agg === "count" ? "sum" : it.agg) : "count" })}>
                   <option value="">Number of rows</option>
@@ -453,10 +469,6 @@ function CompareBuilder({ datasets, links, onPinned }: { datasets: Dataset[]; li
                   </select>
                 </label>
               ) : <span className="hidden sm:block" />}
-              <Button variant="ghost" className="px-2.5 py-2" disabled={items.length <= 2}
-                onClick={() => setItems((list) => list.filter((_, j) => j !== i))} aria-label={`Remove ${d?.name ?? "dataset"} from the comparison`}>
-                <Trash2 className="h-4 w-4" aria-hidden />
-              </Button>
             </li>
           );
         })}
@@ -467,11 +479,6 @@ function CompareBuilder({ datasets, links, onPinned }: { datasets: Dataset[]; li
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={run} disabled={busy}>{busy ? <><Spinner /> Comparing…</> : "Compare"}</Button>
-        {items.length < 6 && unused.length > 0 && (
-          <Button variant="ghost" onClick={() => setItems((list) => [...list, defaults(unused[0], list[0])])}>
-            <Plus className="h-4 w-4" aria-hidden /> Add a dataset
-          </Button>
-        )}
       </div>
       {error && <Alert>{error}</Alert>}
       {result && (
