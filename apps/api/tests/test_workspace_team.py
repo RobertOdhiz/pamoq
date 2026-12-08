@@ -64,7 +64,7 @@ def test_workspaces_invite_switch_isolate_and_revoke(monkeypatch):
             assert owner_account["workspace_role"] == "owner"
             invited = owner.post("/workspace/invitations", json={"email": f" {member_email.upper()} "})
             assert invited.status_code == 201 and invited.json()["email_sent"]
-            assert deliveries == [(member_email, "You’re invited to a pamoq workspace")]
+            assert deliveries == [(member_email, "Invitation to Owner workspace on pamoq")]
             invite_id = owner.get("/workspace/team").json()["sent"][0]["id"]
 
             member_account = signup(member, member_email, "Member workspace")
