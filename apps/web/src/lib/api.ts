@@ -1,4 +1,5 @@
 // Small typed client for the pamoq API (proxied at /api/v1).
+import { activityArea, beginActivity, endActivity } from "@/lib/activity";
 
 export type AgentCheck = { agent: string; status: "passed" | "revised" | "failed" | "skipped"; note: string };
 
@@ -54,6 +55,20 @@ export async function reportBrowserIssue(event: "browser_error" | "network_error
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const area = activityArea(path, init.method ?? "GET");
+  if (area) beginActivity(area);
+  try {
+    const value = await request<T>(path, init);
+    if (area) endActivity(area, true);
+    return value;
+  } catch (error) {
+    if (area && !init.signal?.aborted) endActivity(area, false);
+    else if (area) endActivity(area, true);
+    throw error;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isForm = init.body instanceof FormData;
   const headers = new Headers(init.headers);
   if (!isForm && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");

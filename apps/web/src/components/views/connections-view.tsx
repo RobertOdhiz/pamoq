@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, Fragment } from "react";
+import { Search } from "lucide-react";
 import { api, type Connection, type ConnectorInfo, type Schedule, type Workspace } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { useMe } from "@/components/session";
@@ -51,6 +52,9 @@ export function ConnectionsView() {
   const [tz, setTz] = useState("UTC");
   const [focus, setFocus] = useState<string | null>(null);
   const [view, setView] = useListView("connections");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "attention">("all");
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(() => api<Connection[]>("/connections").then(setConnections).catch(() => setConnections([])), []);
 
@@ -80,18 +84,24 @@ export function ConnectionsView() {
     return () => clearInterval(t);
   }, [busy, load]);
 
+  const filtered = (connections ?? []).filter((c) => {
+    const matches = `${c.name} ${c.kind} ${c.datasets.map((d) => d.name).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase());
+    const state = filter === "all" || (filter === "attention" ? c.status === "error" : ["new", "queued", "syncing"].includes(c.status));
+    return matches && state;
+  });
+  const activeCount = connections?.filter((c) => ["new", "queued", "syncing"].includes(c.status)).length ?? 0;
+  const errorCount = connections?.filter((c) => c.status === "error").length ?? 0;
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Connections"
-        description="Tools pamoq keeps in sync for you. Each one refreshes its dashboards on its schedule."
-        actions={connections?.length ? (
-          <>
-            <ViewToggle view={view} onChange={setView} label="Show connections as" />
-            {owner && <ButtonLink href="/app/new?source=google_sheets" variant="secondary">Add connection</ButtonLink>}
-          </>
-        ) : null}
+        description="Monitor your sources, sync data, and manage schedules."
+        actions={owner && <ButtonLink href="/app/new?source=google_sheets">Add connection</ButtonLink>}
       />
+      {actionError && <Alert>{actionError}</Alert>}
+
+      {!!connections?.length && <><div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Connections</p><p className="mt-1 text-2xl font-semibold tabular-nums">{connections.length}</p></div><div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Syncing or queued</p><p className="mt-1 text-2xl font-semibold tabular-nums">{activeCount}</p></div><div className={`rounded-xl border p-4 ${errorCount ? "border-bad/40 bg-bad/5" : "border-line bg-surface"}`}><p className="text-xs text-muted">Needs attention</p><p className="mt-1 text-2xl font-semibold tabular-nums">{errorCount}</p></div></div><div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3"><label className="relative min-w-48 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden /><span className="sr-only">Search connections</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search sources or tables" className="w-full rounded-lg border border-line bg-background py-2 pl-9 pr-3 text-sm" /></label><label htmlFor="connection-filter" className="sr-only">Filter connections</label><select id="connection-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="rounded-lg border border-line bg-background px-3 py-2 text-sm"><option value="all">All statuses</option><option value="active">Syncing or queued</option><option value="attention">Needs attention</option></select><ViewToggle view={view} onChange={setView} label="Show connections as" /></div></>}
 
       {connections === null ? <LoadingCards count={2} label="Loading connections" /> : connections.length === 0 ? (
         owner ? <section aria-labelledby="first-title" className="flex flex-col gap-4">
@@ -108,9 +118,9 @@ export function ConnectionsView() {
             ))}
           </ul>
         </section> : <p className="text-sm text-muted">No tools are connected to this workspace.</p>
-      ) : view === "table" ? (
+      ) : filtered.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center"><p className="font-medium">No connections match these filters</p><button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-2 text-sm font-medium text-accent hover:underline">Clear filters</button></div> : view === "table" ? (
         <ListTable<Connection>
-          caption="Your connections" rows={connections} rowKey={(c) => c.id}
+          caption="Your connections" rows={filtered} rowKey={(c) => c.id}
           columns={[
             { key: "name", label: "Name", sortValue: (c) => c.name.toLowerCase(), render: (c) => {
               const others = c.datasets.filter((d) => d.name !== c.name);
@@ -134,7 +144,7 @@ export function ConnectionsView() {
             { key: "actions", label: "Actions", nowrap: true, align: "right", render: (c) => owner && (
               <span className="flex justify-end gap-1">
                 <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={["new", "queued", "syncing"].includes(c.status)}
-                  onClick={() => api(`/connections/${c.id}/sync`, { method: "POST" }).then(load).catch(() => {})}>Sync now</Button>
+                  onClick={() => { setActionError(null); void api(`/connections/${c.id}/sync`, { method: "POST" }).then(load).catch((e) => setActionError(e instanceof Error ? e.message : "Could not start sync")); }}>Sync now</Button>
                 <Button variant="ghost" className="px-3 py-1.5 text-xs"
                   onClick={() => { setView("cards"); window.location.hash = c.id; }}>Edit</Button>
               </span>) },
@@ -142,7 +152,7 @@ export function ConnectionsView() {
         />
       ) : (
         <ul className="grid items-start gap-4 lg:grid-cols-2" aria-label="Your connections">
-          {connections.map((c) => (
+          {filtered.map((c) => (
             <ConnectionCard key={c.id} c={c} tz={tz} focused={owner && focus === c.id} owner={owner}
               title={catalog.find((k) => k.kind === c.kind)?.title ?? c.kind} onChange={load} />
           ))}
@@ -164,16 +174,16 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
     if (focused) document.getElementById(c.id)?.scrollIntoView({ block: "start" });
   }, [focused, c.id]);
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(fn: () => Promise<unknown>): Promise<boolean> {
     setError(null);
-    try { await fn(); onChange(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); }
+    try { await fn(); onChange(); return true; } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); return false; }
   }
 
   async function saveSchedule() {
     setSaving(true);
-    await act(() => api(`/connections/${c.id}`, { method: "PATCH", body: JSON.stringify({ schedule: draft }) }));
+    const saved = await act(() => api(`/connections/${c.id}`, { method: "PATCH", body: JSON.stringify({ schedule: draft }) }));
     setSaving(false);
-    setPanel(null);
+    if (saved) setPanel(null);
   }
 
   return (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { PageHeader, Section } from "@/components/page-header";
+import { Clock3, Mail, ShieldCheck, Users } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { useMe, useSetMe } from "@/components/session";
 import { Alert, Button, Field, Spinner } from "@/components/ui";
 import { api, type Me } from "@/lib/api";
@@ -20,6 +21,7 @@ export function TeamView() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [removeId, setRemoveId] = useState<string | null>(null);
   const owner = me.workspace_role === "owner";
 
   useEffect(() => {
@@ -54,19 +56,22 @@ export function TeamView() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <PageHeader title="Workspace team" description={me.workspace} />
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Team" description={`Manage access to ${me.workspace}.`} />
       {error && <Alert>{error}</Alert>}
-      {notice && <p role="status" className="break-words text-sm">{notice}</p>}
+      {notice && <p role="status" className="break-words rounded-xl border border-ok/30 bg-ok/5 p-4 text-sm">{notice}</p>}
       {!team && !error && <Spinner />}
       {team && (
         <>
-          <Section id="invitations" title="Invitations to you">
-            {team.incoming.length === 0 && <p className="text-sm text-muted">No pending invitations.</p>}
-            {team.incoming.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
-                <p className="min-w-0 break-words font-medium">{item.workspace}</p>
-                <div className="flex gap-2">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-line bg-surface p-4"><Users className="h-4 w-4 text-muted" aria-hidden /><p className="mt-3 text-2xl font-semibold tabular-nums">{team.members.length}</p><p className="text-xs text-muted">Members</p></div>
+            <div className="rounded-xl border border-line bg-surface p-4"><Mail className="h-4 w-4 text-muted" aria-hidden /><p className="mt-3 text-2xl font-semibold tabular-nums">{team.sent.length}</p><p className="text-xs text-muted">Sent invitations</p></div>
+            <div className={`rounded-xl border p-4 ${team.incoming.length ? "border-accent/40 bg-accent/5" : "border-line bg-surface"}`}><Clock3 className="h-4 w-4 text-muted" aria-hidden /><p className="mt-3 text-2xl font-semibold tabular-nums">{team.incoming.length}</p><p className="text-xs text-muted">Invitations to you</p></div>
+          </div>
+          {team.incoming.length > 0 && <section id="invitations" className="rounded-2xl border border-accent/30 bg-accent/5 p-4 sm:p-5"><h2 className="font-semibold">Invitations to you</h2><p className="mb-4 mt-1 text-sm text-muted">Accept to join another workspace, or decline to clear an invitation.</p><div className="flex flex-col gap-2">{team.incoming.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
+                <div><p className="min-w-0 break-words font-medium">{item.workspace}</p><p className="text-xs text-muted">Expires {new Date(item.expires_at).toLocaleDateString()}</p></div>
+                <div className="flex flex-wrap gap-2">
                   <Button disabled={busy} onClick={() => void update(
                     `/workspace/invitations/${item.id}/accept`, { method: "POST" },
                     "Invitation accepted. Select the workspace from the switcher to open it.",
@@ -76,30 +81,27 @@ export function TeamView() {
                   )}>Decline</Button>
                 </div>
               </div>
-            ))}
-          </Section>
-          <Section id="members" title="Members">
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface px-4">
+            ))}</div></section>}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
+          <section id="members" className="overflow-hidden rounded-2xl border border-line bg-surface"><div className="border-b border-line p-4 sm:p-5"><h2 className="font-semibold">Members</h2><p className="mt-1 text-sm text-muted">People who can access this workspace.</p></div>
+            <ul className="divide-y divide-line px-4 sm:px-5">
               {team.members.map((member) => (
-                <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div className="min-w-0 break-words text-sm">
-                    <p className="font-medium">{member.name}</p>
-                    <p className="text-muted">{member.email} · {member.owned ? "Owner" : "Member"}</p>
+                    <p className="font-semibold">{member.name}</p>
+                    <p className="text-muted">{member.email}</p>
                   </div>
+                  {member.owned && <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />Owner</span>}
                   {owner && !member.owned && (
-                    <Button variant="ghost" disabled={busy} onClick={() => {
-                      if (window.confirm(`Remove ${member.name} from this workspace?`)) {
-                        void update(`/workspace/members/${member.id}`, { method: "DELETE" }, "Member removed.");
-                      }
-                    }}>Remove</Button>
+                    removeId === member.id ? <span className="flex flex-wrap items-center gap-2 text-xs"><span>Remove this member?</span><Button variant="secondary" className="text-bad" disabled={busy} onClick={() => { void update(`/workspace/members/${member.id}`, { method: "DELETE" }, "Member removed.").then((ok) => { if (ok) setRemoveId(null); }); }}>Remove</Button><Button variant="ghost" onClick={() => setRemoveId(null)}>Keep</Button></span> : <Button variant="ghost" disabled={busy} onClick={() => setRemoveId(member.id)}>Remove</Button>
                   )}
                 </li>
               ))}
             </ul>
-          </Section>
+          </section>
           {owner && (
-            <Section id="send-invitation" title="Invite someone">
-              <form onSubmit={invite} className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-4">
+            <section id="send-invitation" className="rounded-2xl border border-line bg-surface p-4 sm:p-5"><h2 className="font-semibold">Invite someone</h2><p className="mt-1 text-sm text-muted">Send an invitation to their email address.</p>
+              <form onSubmit={invite} className="mt-4 flex flex-col items-start gap-3">
                 <div className="w-full">
                   <Field label="Email address" type="email" maxLength={254} required value={email}
                     onChange={(event) => setEmail(event.target.value)} />
@@ -107,19 +109,20 @@ export function TeamView() {
                 <Button type="submit" disabled={busy || !email.trim()}>Send invitation</Button>
               </form>
               {team.sent.length > 0 && (
-                <ul className="divide-y divide-line text-sm">
+                <details className="mt-5 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-medium">Pending invitations · {team.sent.length}</summary><ul className="mt-3 divide-y divide-line text-sm">
                   {team.sent.map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                      <span className="min-w-0 break-all">{item.email}</span>
+                      <span className="min-w-0 break-all">{item.email}<span className="block text-xs text-muted">Expires {new Date(item.expires_at).toLocaleDateString()}</span></span>
                       <Button variant="ghost" disabled={busy} onClick={() => void update(
                         `/workspace/invitations/${item.id}`, { method: "DELETE" }, "Invitation cancelled.",
                       )}>Cancel invitation</Button>
                     </li>
                   ))}
-                </ul>
+                </ul></details>
               )}
-            </Section>
+            </section>
           )}
+          </div>
         </>
       )}
     </div>

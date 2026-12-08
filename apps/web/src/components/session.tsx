@@ -9,6 +9,7 @@ import { CommandPalette, openPalette } from "@/components/command-palette";
 import { AccountMenu } from "@/components/account-menu";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { Alert, ButtonLink, Logo, Spinner } from "@/components/ui";
+import { useActivity, type ActivityArea, type ActivityState } from "@/lib/activity";
 
 const SessionContext = createContext<{ me: Me; setMe: (m: Me) => void } | null>(null);
 
@@ -33,6 +34,8 @@ export function SessionShell({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const [openNavigation, setOpenNavigation] = useState(false);
+  const activity = useActivity();
+  const [background, setBackground] = useState<{ data?: ActivityState; connections?: ActivityState }>({});
 
   useEffect(() => {
     api<Me>("/auth/me")
@@ -59,6 +62,47 @@ export function SessionShell({ children }: { children: ReactNode }) {
     };
   }, [me]);
 
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    const refresh = async () => {
+      const [connections, datasets, session] = await Promise.allSettled([
+        api<{ status: string; datasets: { status: string }[] }[]>("/connections"),
+        api<{ status: string; improving: boolean }[]>("/datasets"),
+        api<Me>("/auth/me"),
+      ]);
+      if (!active) return;
+      const connectionRows = connections.status === "fulfilled" ? connections.value : [];
+      const dataRows = datasets.status === "fulfilled" ? datasets.value : [];
+      setBackground({
+        connections: connectionRows.some((c) => c.status === "error") ? "error" : connectionRows.some((c) => ["new", "queued", "syncing"].includes(c.status)) ? "running" : undefined,
+        data: dataRows.some((d) => d.status === "error") ? "error" : dataRows.some((d) => !["ready", "error"].includes(d.status) || d.improving) || connectionRows.some((c) => c.datasets.some((d) => !["ready", "error"].includes(d.status))) ? "running" : undefined,
+      });
+      if (session.status === "fulfilled") setMe((current) => current?.workspace_id === session.value.workspace_id ? { ...current, pending_invitations: session.value.pending_invitations } : current);
+    };
+    void refresh();
+    const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 12000);
+    return () => { active = false; clearInterval(timer); };
+  }, [me?.workspace_id]);
+
+  const states: Partial<Record<ActivityArea, ActivityState>> = {
+    data: activity.data === "running" ? "running" : background.data ?? activity.data,
+    connections: activity.connections === "running" ? "running" : background.connections ?? activity.connections,
+    compare: activity.compare,
+    team: activity.team,
+  };
+  const tabState = Object.values(states).includes("error") ? "error" : Object.values(states).includes("running") ? "running" : Object.values(states).includes("success") ? "success" : undefined;
+
+  useEffect(() => {
+    if (!me || !tabState) return;
+    const icon = document.createElement("link");
+    icon.rel = "icon";
+    const color = { error: "#e34e5c", running: "#f59e0b", success: "#22a76b" }[tabState];
+    icon.href = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#221944"/><circle cx="236" cy="228" r="92" fill="none" stroke="white" stroke-width="58"/><rect x="115" y="136" width="58" height="268" rx="29" fill="white"/><circle cx="384" cy="376" r="40" fill="#b8a5ff"/><circle cx="423" cy="423" r="75" fill="white"/><circle cx="423" cy="423" r="57" fill="${color}"/>${tabState === "error" ? '<path d="M403 403l40 40m0-40l-40 40" stroke="white" stroke-width="13" stroke-linecap="round"/>' : ""}</svg>`)}`;
+    document.head.appendChild(icon);
+    return () => { icon.remove(); };
+  }, [me, tabState]);
+
   if (!me) {
     return (
       <div className="flex flex-1 items-center justify-center gap-3 text-muted">
@@ -68,10 +112,10 @@ export function SessionShell({ children }: { children: ReactNode }) {
   }
 
   const links = [
-    { href: "/app", label: "Your data", icon: Database, active: pathname === "/app" || pathname.startsWith("/app/datasets") || pathname === "/app/new" },
-    { href: "/app/connections", label: "Connections", icon: Plug, active: pathname.startsWith("/app/connections") },
-    { href: "/app/compare", label: "Compare", icon: Columns2, active: pathname.startsWith("/app/compare") },
-    { href: "/app/team", label: "Team", icon: Users, active: pathname === "/app/team" },
+    { href: "/app", label: "Your data", icon: Database, area: "data" as const, active: pathname === "/app" || pathname.startsWith("/app/datasets") || pathname === "/app/new" },
+    { href: "/app/connections", label: "Connections", icon: Plug, area: "connections" as const, active: pathname.startsWith("/app/connections") },
+    { href: "/app/compare", label: "Compare", icon: Columns2, area: "compare" as const, active: pathname.startsWith("/app/compare") },
+    { href: "/app/team", label: "Team", icon: Users, area: "team" as const, active: pathname === "/app/team" },
   ];
 
   async function switchWorkspace(id: string) {
@@ -100,7 +144,7 @@ export function SessionShell({ children }: { children: ReactNode }) {
 
           <nav id="workspace-navigation" aria-label="Main navigation"
             className={`order-last col-span-2 grid-cols-2 gap-1 border-t border-line py-2.5 lg:order-none lg:col-span-1 lg:inline-flex lg:items-center lg:rounded-xl lg:border lg:bg-background/70 lg:p-1 ${openNavigation ? "grid" : "hidden"}`}>
-            {links.map(({ href, label, active, icon: Icon }) => (
+            {links.map(({ href, label, active, icon: Icon, area }) => (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}
                 onClick={() => setOpenNavigation(false)}
                 className={`flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition lg:min-h-8 lg:py-1.5 ${active
@@ -108,6 +152,7 @@ export function SessionShell({ children }: { children: ReactNode }) {
                   : "text-muted hover:bg-background hover:text-foreground lg:hover:bg-surface"}`}>
                 <Icon className="size-4 shrink-0 lg:hidden" aria-hidden />
                 {label}
+                {states[area] && <span title={`${label}: ${states[area]}`} aria-label={`${label}: ${states[area]}`} className={`inline-flex shrink-0 items-center justify-center rounded-full ${states[area] === "error" ? "size-3.5 bg-bad text-white" : states[area] === "running" ? "size-2.5 animate-pulse bg-warn" : "size-2.5 bg-ok"}`}>{states[area] === "error" ? <X className="size-2.5" aria-hidden /> : <span className="sr-only">{states[area]}</span>}</span>}
                 {href === "/app/team" && me.pending_invitations > 0 && (
                   <span className="rounded-full bg-accent/10 px-1.5 text-xs tabular-nums text-accent"
                     aria-label={`${me.pending_invitations} pending invitations`}>
@@ -144,6 +189,7 @@ export function SessionShell({ children }: { children: ReactNode }) {
               {!openNavigation && me.pending_invitations > 0 && (
                 <span className="absolute right-1 top-1 size-1.5 rounded-full bg-accent" aria-hidden />
               )}
+              {!openNavigation && tabState && !me.pending_invitations && <span className={`absolute right-1 top-1 size-1.5 rounded-full ${tabState === "error" ? "bg-bad" : tabState === "running" ? "bg-warn" : "bg-ok"}`} aria-hidden />}
             </button>
             <AccountMenu me={me} />
           </div>
