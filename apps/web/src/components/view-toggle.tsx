@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 export type ListView = "cards" | "table";
 
 // Cards for browsing, a table for scanning and comparing. The choice is remembered per list.
-export function useListView(key: string): [ListView, (v: ListView) => void] {
-  const [view, setView] = useState<ListView>("cards");
+export function useListView(key: string, initial: ListView = "cards"): [ListView, (v: ListView) => void] {
+  const [view, setView] = useState<ListView>(initial);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(`pamoq:view:${key}`);
