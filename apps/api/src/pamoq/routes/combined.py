@@ -6,11 +6,11 @@ import re
 import uuid
 from typing import Annotated, Literal
 
+import sqlglot
 from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
-import sqlglot
 from sqlglot import exp
 
 from pamoq import (
@@ -22,8 +22,8 @@ from pamoq import (
     layout,
     links,
     model_providers,
-    sqlguard,
     sources,
+    sqlguard,
     titles,
 )
 from pamoq.deps import Services, current_user, load_tenant, services
@@ -463,7 +463,7 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
                                  links_text, joins, source=source,
                                  source_dataset_ids=[str(d["id"]) for d in datasets.values()] if source.live else None)
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
-    attempted_scopes = [list(d["table_name"] for d in datasets.values())]
+    attempted_scopes = [[d["table_name"] for d in datasets.values()]]
     failure = None
     try:
         out = await agents.answer(settings, svc.vault, tenant, list(datasets.values()), route.question,
@@ -520,7 +520,7 @@ async def ask_across(body: AskBody, svc: Annotated[Services, Depends(services)],
     pin = route.pin
     try:
         used_tables = {table.name.lower() for table in sqlglot.parse_one(out.result.sql, read="postgres").find_all(exp.Table)}
-    except Exception:
+    except Exception:  # noqa: BLE001 - invalid stored SQL should not hide a checked answer
         used_tables = set()
     used_ids = [str(d["id"]) for d in datasets.values() if d["table_name"].lower() in used_tables]
     q = await save_answer(svc, tenant, user, None, text, out, route.chart, pin,

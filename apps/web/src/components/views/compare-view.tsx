@@ -14,12 +14,19 @@ const STARTERS = [
   "Which dataset has the most records?",
 ];
 
+function initialView(): "ask" | "links" | "compare" | "merge" {
+  if (typeof window === "undefined") return "ask";
+  const hash = window.location.hash.slice(1);
+  if (hash === "links" || hash === "merge") return hash;
+  return hash === "side-by-side" ? "compare" : "ask";
+}
+
 // Working across datasets: one place to ask, see links, compare side by side and keep the results.
 export function CompareView() {
   const [datasets, setDatasets] = useState<Dataset[] | null>(null);
   const [links, setLinks] = useState<DatasetLink[] | null>(null);
   const [pinVersion, setPinVersion] = useState(0);
-  const [view, setView] = useState<"ask" | "links" | "compare" | "merge">("ask");
+  const [view, setView] = useState<"ask" | "links" | "compare" | "merge">(initialView);
 
   const loadLinks = useCallback(() => api<DatasetLink[]>("/links").then(setLinks).catch(() => setLinks([])), []);
   useEffect(() => {
@@ -36,9 +43,6 @@ export function CompareView() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!datasets || !id) return;
-    if (id === "links") setView("links");
-    if (id === "side-by-side") setView("compare");
-    if (id === "merge") setView("merge");
     if (["links", "side-by-side", "merge"].includes(id)) document.getElementById("compare-workspace")?.scrollIntoView({ block: "start" });
   }, [datasets]);
 

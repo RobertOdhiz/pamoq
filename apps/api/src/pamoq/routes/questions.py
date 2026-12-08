@@ -6,10 +6,10 @@ import uuid
 from dataclasses import asdict
 from typing import Annotated
 
+import sqlglot
 from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
-import sqlglot
 from sqlglot import exp
 
 from pamoq import agents, ask, autodash, commands, explain, model_providers, sources, sqlguard
@@ -31,7 +31,7 @@ def public(q: dict, rows: list | None = None) -> dict:
         parsed = sqlglot.parse_one(q["sql"], read="postgres")
         ctes = {cte.alias_or_name.lower() for cte in parsed.find_all(exp.CTE)}
         used_tables = list(dict.fromkeys(t.name for t in parsed.find_all(exp.Table) if t.name.lower() not in ctes))
-    except Exception:
+    except Exception:  # noqa: BLE001 - tolerate older answers with invalid SQL
         used_tables = []
     return {
         "id": str(q["id"]), "question": q["question"], "title": q["title"], "subtitle": q.get("subtitle"),
