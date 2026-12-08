@@ -74,6 +74,7 @@ async def schema(svc: Annotated[Services, Depends(services)],
 class SqlIn(BaseModel):
     sql: str = Field(min_length=1, max_length=20_000)
     dataset_id: uuid.UUID | None = None     # where a run is saved; any workspace table can be queried
+    source_dataset_id: uuid.UUID | None = None  # source context for a workspace-wide query
     title: str | None = Field(default=None, max_length=120)
 
 
@@ -93,7 +94,7 @@ async def check_sql(body: SqlIn, svc: Annotated[Services, Depends(services)],
                     user: Annotated[dict, Depends(current_user)]) -> dict:
     """Never runs the query: safety rules, then PostgreSQL plans it (EXPLAIN) to find errors with
     their exact line and column."""
-    _, tenant, tables, joins, source = await _context(svc, user, body.dataset_id)
+    _, tenant, tables, joins, source = await _context(svc, user, body.source_dataset_id or body.dataset_id)
     result, _ = await sqlwork.check(ask.reader_conninfo(svc.settings, svc.vault, tenant), body.sql,
                                     tenant["slug"], tables, joins, source)
     return result.public()
@@ -102,17 +103,26 @@ async def check_sql(body: SqlIn, svc: Annotated[Services, Depends(services)],
 @router.post("/sql/suggest")
 async def suggest_sql(body: SqlIn, svc: Annotated[Services, Depends(services)],
                       user: Annotated[dict, Depends(current_user)]) -> dict:
-    datasets, tenant, tables, joins, source = await _context(svc, user, body.dataset_id)
+    datasets, tenant, tables, joins, source = await _context(svc, user, body.source_dataset_id or body.dataset_id)
     conninfo = ask.reader_conninfo(svc.settings, svc.vault, tenant)
     result, _ = await sqlwork.check(conninfo, body.sql, tenant["slug"], tables, joins, source)
     described = await (source.describe(list(datasets.values())) if source
                        else ask.describe_tables(conninfo, tenant["slug"], list(datasets.values())))
+    settings = None
     try:
         settings = await model_providers.for_tenant(svc, user["tenant_id"])
         out = await sqlwork.suggest(settings, described, body.sql, valid=result.ok)
     except Exception as e:  # noqa: BLE001
-        log.info("sql suggestions unavailable: %s", e.__class__.__name__)
-        raise HTTPException(503, "Suggestions aren't available right now. The check above still applies.") from None
+        if getattr(settings, "_linked_model", None) is not None:
+            log.info("workspace model rejected SQL suggestions; trying platform AI: %s", e.__class__.__name__)
+            try:
+                out = await sqlwork.suggest(svc.settings, described, body.sql, valid=result.ok)
+            except Exception as fallback_error:  # noqa: BLE001
+                log.info("platform SQL suggestions unavailable: %s", fallback_error.__class__.__name__)
+                raise HTTPException(503, "The connected AI provider rejected this suggestion request. The SQL check still applies; try another AI provider in Settings.") from None
+        else:
+            log.info("sql suggestions unavailable: %s", e.__class__.__name__)
+            raise HTTPException(503, "The AI provider rejected this suggestion request. The SQL check still applies; try another AI provider in Settings.") from None
     return {**result.public(), "suggestions": [s.model_dump() for s in out.suggestions],
             "improved_sql": out.improved_sql}
 
@@ -128,7 +138,7 @@ async def run_sql(body: SqlIn, svc: Annotated[Services, Depends(services)],
                   user: Annotated[dict, Depends(current_user)]) -> dict:
     """Checks, then runs as the read-only role in a transaction that is always rolled back. The run is
     saved like an answer, so it can be re-opened, charted any way and pinned."""
-    _, tenant, tables, joins, source = await _context(svc, user, body.dataset_id)
+    _, tenant, tables, joins, source = await _context(svc, user, body.source_dataset_id or body.dataset_id)
     ds = await _get_owned(svc, user, body.dataset_id) if body.dataset_id else None
     conninfo = ask.reader_conninfo(svc.settings, svc.vault, tenant)
     result, checked = await sqlwork.check(conninfo, body.sql, tenant["slug"], tables, joins, source)

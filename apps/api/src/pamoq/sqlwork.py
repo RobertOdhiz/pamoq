@@ -108,6 +108,13 @@ async def check(conninfo: str, sql_text: str, schema: str, tables: set[str],
         except sqlguard.UnsafeSQL as e:
             return CheckResult(False, [Problem(str(e), kind="safety")]), None
         except QueryError as e:
+            message = str(e).lower()
+            if getattr(source, "engine", None) == "mysql" and (
+                    "lacking privileges for underlying table" in message
+                    or ("explain" in message and "denied" in message)):
+                return CheckResult(True, [Problem(
+                    "MySQL denied EXPLAIN access, so pamoq skipped the plan check. The query will still need SELECT permission when you run it.",
+                    kind="warning")]), checked
             return CheckResult(False, [Problem(f"The database rejected it: {e}")]), None
     else:
         failed = await _dry_run_problem(conninfo, text)

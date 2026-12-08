@@ -112,23 +112,24 @@ async def read_live_columns(source, ds: dict) -> list[ColumnValues]:
         table = sql.Identifier(ds["table_name"])
         name = sql.Identifier(col["name"])
         # Values are sampled for overlap; distinct count is computed over the whole source column.
-        queries.append(sql.SQL("SELECT lower(trim({c})) AS v FROM {t} WHERE {c} IS NOT NULL AND trim({c}) <> '' GROUP BY 1 LIMIT {n}")
-                       .format(c=name, t=table, n=sql.Literal(MAX_VALUES)).as_string())
-        queries.append(sql.SQL("SELECT COUNT({c}) AS filled, COUNT(DISTINCT lower(trim({c}))) AS n_distinct FROM {t}")
-                       .format(c=name, t=table).as_string())
+        queries.append(sql.SQL(
+            "SELECT lower(trim({c})) AS v, (SELECT COUNT({c}) FROM {t}) AS filled, "
+            "(SELECT COUNT(DISTINCT lower(trim({c}))) FROM {t}) AS n_distinct "
+            "FROM {t} WHERE {c} IS NOT NULL AND trim({c}) <> '' GROUP BY 1 LIMIT {n}")
+            .format(c=name, t=table, n=sql.Literal(MAX_VALUES)).as_string())
         specs.append((col, role))
     results = await source.run_many(queries) if queries else []
     out = []
     for i, (col, role) in enumerate(specs):
-        values_result, count_result = results[i * 2:i * 2 + 2]
-        if isinstance(values_result, str) or isinstance(count_result, str):
+        values_result = results[i]
+        if isinstance(values_result, str):
             log.info("skipping inaccessible live link column %s.%s", ds["name"], col["label"])
             continue
         values = {str(r[0]) for r in values_result.rows if r and r[0] is not None}
         if not values:
             continue
-        filled = int(count_result.rows[0][0] or 0) if count_result.rows else 0
-        distinct = int(count_result.rows[0][1] or 0) if count_result.rows else 0
+        filled = int(values_result.rows[0][1] or 0)
+        distinct = int(values_result.rows[0][2] or 0)
         out.append(ColumnValues(str(ds["id"]), ds["name"], ds["table_name"], col["name"], col["label"], role,
                                 filled, values, {d for d in map(_digits, values) if len(d) >= 3}, distinct))
     return out

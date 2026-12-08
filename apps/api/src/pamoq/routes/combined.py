@@ -49,6 +49,25 @@ class MergePreviewIn(BaseModel):
     fields: list[MergeFieldIn] = Field(min_length=1, max_length=40)
 
 
+async def _merge_model_output(svc: Services, tenant_id, output_type, instructions: str, prompt: str):
+    from pydantic_ai import Agent
+
+    settings = await model_providers.for_tenant(svc, tenant_id)
+
+    async def run_with(model_settings):
+        agent = Agent(ask.make_model(model_settings), output_type=ask.output_spec(model_settings, output_type),
+                      instructions=instructions, retries=1)
+        return (await agent.run(prompt)).output
+
+    try:
+        return await run_with(settings)
+    except Exception:
+        if getattr(settings, "_linked_model", None) is None:
+            raise
+        log.info("workspace model rejected merge suggestions; trying platform AI")
+        return await run_with(svc.settings)
+
+
 def _normal_name(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", value.lower())
 
@@ -144,25 +163,24 @@ async def suggest_merge(body: MergeSuggestIn, svc: Annotated[Services, Depends(s
         transforms = {str(c["dataset_id"]): "country_code_to_name" for c in country_columns
                       if "code" in _normal_name(c["label"]) or "iso" in _normal_name(c["label"])}
         fields.append({"name": "country", "label": "Country", "mappings": mappings, "transforms": transforms,
-                       "value_maps": {}, "confidence": "review", "reason": "Country columns can be aligned; code-to-name conversion needs an explicit mapping.",
+                       "value_maps": {}, "confidence": "review", "reason": "Country columns can be aligned; verify that their values use the same representation.",
                        "country_code_candidates": [c for c in country_columns if str(c["dataset_id"]) in transforms],
                        "country_name_candidates": [c for c in country_columns if str(c["dataset_id"]) not in transforms],
                        "types": list(dict.fromkeys(c["type"] for c in country_columns))})
     # Ask the configured model to identify semantically related table pairs from schema metadata.
     model_note = "Suggestions use column names and types; confirm mappings in the preview."
     try:
-        from pydantic_ai import Agent
         class TablePair(BaseModel):
             left: str
             right: str
             reason: str
         class PairList(BaseModel):
             pairs: list[TablePair]
-        settings = await model_providers.for_tenant(svc, user["tenant_id"])
         payload = [{"id": str(d["id"]), "name": d["name"], "columns": [c["label"] for c in d["columns"]]} for d in selected]
-        agent = Agent(ask.make_model(settings), output_type=ask.output_spec(settings, PairList),
-                      instructions="Suggest only table pairs that could be safely combined as appended rows (same kind of records). Never infer certainty from names alone.", retries=1)
-        model_result = (await agent.run(str(payload))).output
+        model_result = await _merge_model_output(
+            svc, user["tenant_id"], PairList,
+            "Suggest only table pairs that could be safely combined as appended rows (same kind of records). Never infer certainty from names alone.",
+            str(payload))
         valid = {str(d["id"]) for d in selected}
         pairs = [{"left": p.left, "right": p.right, "reason": p.reason} for p in model_result.pairs
                  if p.left in valid and p.right in valid and p.left != p.right]
@@ -185,20 +203,33 @@ async def suggest_merge(body: MergeSuggestIn, svc: Annotated[Services, Depends(s
         for item, result in zip(country_columns, samples, strict=True):
             if not isinstance(result, str):
                 country_samples[item["dataset_id"]] = [str(row[0]) for row in result.rows if row and row[0] is not None]
+    code_dataset_ids = {dataset_id for dataset_id, values in country_samples.items() if values and
+                        all(re.fullmatch(r"[A-Za-z]{2,3}", value.strip()) for value in values)}
+    for field in fields:
+        if "country" in _normal_name(field["label"]):
+            transforms = dict(field.get("transforms", {}))
+            for dataset_id in code_dataset_ids:
+                transforms[dataset_id] = "country_code_to_name"
+            field["transforms"] = transforms
+            if code_dataset_ids:
+                field["reason"] += " Country-code suggestions need your review."
+            else:
+                field["reason"] += " Values such as numeric country IDs are kept as provided."
     country_suggestions = {}
     if country_samples:
         try:
-            from pydantic_ai import Agent
             class CountryMapProposal(BaseModel):
                 mappings: dict[str, dict[str, str]]
-            settings = await model_providers.for_tenant(svc, user["tenant_id"])
-            agent = Agent(ask.make_model(settings), output_type=ask.output_spec(settings, CountryMapProposal),
-                          instructions="Map only recognized ISO country codes in the supplied sample to their common English country names. Do not guess unknown values. Return only codes actually present, preserving each dataset ID.", retries=1)
-            proposed = (await agent.run(str(country_samples))).output.mappings
+            country_map = await _merge_model_output(
+                svc, user["tenant_id"], CountryMapProposal,
+                "Map only recognized ISO country codes in the supplied sample to their common English country names. Do not guess unknown values. Return only codes actually present, preserving each dataset ID.",
+                str(country_samples))
+            proposed = country_map.mappings
             for dataset_id, mapping in proposed.items():
                 observed = {v.lower() for v in country_samples.get(dataset_id, [])}
                 country_suggestions[dataset_id] = {k.lower(): v for k, v in mapping.items()
-                                                   if k.lower() in observed and len(k) <= 20 and len(v) <= 80}
+                                                   if k.lower() in observed and re.fullmatch(r"[A-Za-z]{2,3}", k)
+                                                   and len(v) <= 80}
             for field in fields:
                 if "country" in _normal_name(field["label"]):
                     field["value_maps"] = country_suggestions

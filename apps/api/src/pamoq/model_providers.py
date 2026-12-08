@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from openai import APIConnectionError, AsyncOpenAI
-from pydantic_ai.exceptions import FallbackExceptionGroup, ModelAPIError, ModelHTTPError
+from pydantic_ai.exceptions import FallbackExceptionGroup, ModelAPIError, ModelHTTPError, ModelRequestRejectedError
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -51,6 +51,8 @@ def platform_connections(settings: "Settings") -> list[Connection]:
 
 
 def can_fail_over(error: Exception) -> bool:
+    if isinstance(error, ModelRequestRejectedError):
+        return True
     if isinstance(error, ModelHTTPError):
         return error.status_code in {401, 402, 403, 404, 408, 429} or error.status_code >= 500
     return isinstance(error, (ModelAPIError, APIConnectionError, TimeoutError))

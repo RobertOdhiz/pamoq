@@ -54,7 +54,7 @@ export function CompareView() {
       <PageHeader title="Compare"
         description="Ask questions that span your datasets, see how they connect, and put them side by side." />
 
-      <AskPanel label="Ask across all your data" placeholder="e.g. Which branch's orders were delivered late most often?"
+      <AskPanel sqlDatasetId={datasets[0]?.id} label="Ask across all your data" placeholder="e.g. Which branch's orders were delivered late most often?"
         starters={STARTERS} onPinned={() => setPinVersion((v) => v + 1)} />
 
       <Section id="combined" title="Combined dashboard" description="Answers and comparisons you pinned. Numbers refresh every time you open it.">
@@ -178,7 +178,9 @@ function MergeBuilder({ datasets, onPinned }: { datasets: Dataset[]; onPinned: (
               {selectedDatasets.map((d) => {
                 const current = field.mappings[d.id] ?? "";
                 const transform = field.transforms?.[d.id] ?? "identity";
-                const codeLike = /country|nation/i.test(field.label) || /country|nation/i.test(current);
+                const samples = plan.country_samples[d.id] ?? [];
+                const codeLike = /code|iso/i.test(field.label) || /code|iso/i.test(current) ||
+                  (samples.length > 0 && samples.every((value) => /^[a-z]{2,3}$/i.test(value.trim())));
                 return <div key={d.id} className="flex flex-col gap-2 rounded-lg border border-line/70 p-3">
                   <label className="flex flex-col gap-1 text-xs text-muted">{d.name}<select className={select} value={current} onChange={(e) => updateField(index, { mappings: { ...field.mappings, [d.id]: e.target.value || null } })}>
                     <option value="">No source column</option>{d.columns.map((c) => <option key={c.name} value={c.name}>{c.label} · {c.type}</option>)}

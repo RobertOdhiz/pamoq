@@ -9,8 +9,8 @@ const MONO = "font-mono text-[13px] leading-6";
 
 // A SQL editor for people who prefer writing queries: line numbers, errors underlined where they
 // are, a check on every pause (never runs anything), AI suggestions on request, and the table structure.
-export function SqlEditor({ datasetId, table, onResult }: {
-  datasetId?: string; table?: string; onResult: (a: Answer) => void;
+export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
+  datasetId?: string; contextDatasetId?: string; table?: string; onResult: (a: Answer) => void;
 }) {
   const [sql, setSql] = useState(() => (table ? `SELECT *\nFROM ${table}\nLIMIT 100` : "SELECT\n  \nFROM "));
   const [check, setCheck] = useState<SqlCheck | null>(null);
@@ -30,13 +30,13 @@ export function SqlEditor({ datasetId, table, onResult }: {
     let stop = false;
     const t = setTimeout(() => {
       setChecking(true);
-      api<SqlCheck>("/sql/check", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId }) })
+      api<SqlCheck>("/sql/check", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId, source_dataset_id: contextDatasetId }) })
         .then((r) => { if (!stop) setCheck(r); })
         .catch(() => {})
         .finally(() => { if (!stop) setChecking(false); });
     }, 600);
     return () => { stop = true; clearTimeout(t); };
-  }, [sql, datasetId]);
+  }, [sql, datasetId, contextDatasetId]);
 
   const errors = (check?.problems ?? []).filter((p) => p.kind !== "warning");
   const marked = errors.find((p) => p.start !== null && p.end !== null);
@@ -67,7 +67,7 @@ export function SqlEditor({ datasetId, table, onResult }: {
   async function run() {
     setRunning(true); setError(null);
     try {
-      const a = await api<Answer>("/sql/run", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId, title: title || undefined }) });
+      const a = await api<Answer>("/sql/run", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId, source_dataset_id: contextDatasetId, title: title || undefined }) });
       onResult(a);
     } catch (e) {
       setError(e instanceof ApiError || e instanceof Error ? e.message : "Couldn't run the query");
@@ -79,7 +79,7 @@ export function SqlEditor({ datasetId, table, onResult }: {
   async function askSuggestions() {
     setSuggesting(true); setError(null);
     try {
-      setSuggest(await api<SqlSuggestions>("/sql/suggest", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId }) }));
+      setSuggest(await api<SqlSuggestions>("/sql/suggest", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId, source_dataset_id: contextDatasetId }) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Suggestions aren't available right now");
     } finally {
@@ -163,7 +163,7 @@ export function SqlEditor({ datasetId, table, onResult }: {
         )}
         <p className="text-xs text-muted">Queries run read-only and are always rolled back: they can&apos;t change your data. One SELECT on your own tables, up to 5,000 rows.</p>
       </div>
-      <SchemaBrowser preferred={table} datasetId={datasetId} onInsert={insert} />
+      <SchemaBrowser preferred={table} datasetId={contextDatasetId ?? datasetId} onInsert={insert} />
     </div>
   );
 }

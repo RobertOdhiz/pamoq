@@ -15,8 +15,8 @@ import { Alert, Button, Spinner } from "@/components/ui";
 const THINKING = ["Writing a query…", "Checking it safely…", "Dry-running it…", "Reviewing the logic…", "Verifying the result…", "Preparing the chart…"];
 
 // One dataset (datasetId) or the whole workspace (no datasetId: questions may span datasets)
-export function AskPanel({ datasetId, table, onPinned, label = "Ask a question about this data", placeholder, starters = [] }: {
-  datasetId?: string; table?: string; onPinned: () => void; label?: string; placeholder?: string; starters?: string[];
+export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "Ask a question about this data", placeholder, starters = [] }: {
+  datasetId?: string; sqlDatasetId?: string; table?: string; onPinned: () => void; label?: string; placeholder?: string; starters?: string[];
 }) {
   // Ask in words, or write SQL yourself; remembered per browser
   const [mode, setModeState] = useState<"words" | "sql">(() => {
@@ -158,7 +158,7 @@ export function AskPanel({ datasetId, table, onPinned, label = "Ask a question a
       </div>
       {mode === "sql" ? (
         <div className="rounded-xl border border-line bg-surface p-4">
-          <SqlEditor datasetId={datasetId} table={table} onResult={(a) => { setHasAsked(true); trackOnboarding("workspace_answer"); setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
+          <SqlEditor datasetId={datasetId} contextDatasetId={sqlDatasetId} table={table} onResult={(a) => { setHasAsked(true); trackOnboarding("workspace_answer"); setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
         </div>
       ) : (
       <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
