@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, ChevronRight, Database, EyeOff, Lightbulb, Play, ShieldAlert, XCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api, ApiError, type Answer, type SchemaTable, type SqlCheck, type SqlProblem, type SqlSuggestions } from "@/lib/api";
 import { Alert, Button, Spinner } from "@/components/ui";
 
@@ -23,6 +23,7 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
   const area = useRef<HTMLTextAreaElement>(null);
   const mirror = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
+  const statusId = useId();
 
   // Check on every pause in typing. Checking plans the query; it never runs it.
   useEffect(() => {
@@ -107,7 +108,7 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
             </pre>
             <textarea ref={area} value={sql} onChange={(e) => setSql(e.target.value)} onScroll={syncScroll}
               rows={Math.min(Math.max(lines, 6), 13)} spellCheck={false} autoCapitalize="off" autoCorrect="off"
-              aria-label="SQL query" aria-invalid={errors.length > 0} aria-describedby="sql-status"
+              aria-label="SQL query" aria-invalid={errors.length > 0} aria-describedby={statusId}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); if (check?.ok) run(); }
                 if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); insert("  "); }
@@ -116,7 +117,7 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
           </div>
         </div>
 
-        <div id="sql-status" aria-live="polite" className="flex flex-col gap-1.5 text-sm">
+        <div id={statusId} aria-live="polite" className="flex flex-col gap-1.5 text-sm">
           {checking && !check && <span className="flex items-center gap-2 text-muted"><Spinner /> Checking…</span>}
           {check?.ok && errors.length === 0 && (
             <span className="text-ok">Valid: checked against your tables without running it.{checking ? " Re-checking…" : ""}</span>

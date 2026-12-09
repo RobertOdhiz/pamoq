@@ -88,7 +88,7 @@ export function WorkspaceHome() {
   if (datasets === null) {
     return (
       <div className="flex flex-col gap-10">
-        <PageHeader title="Your data" description="Open a dataset to see its dashboard and ask questions about it." />
+        <PageHeader title="Your data" description="Find a table and inspect its rows." />
         <LoadingCards count={3} label="Loading your data" />
       </div>
     );
@@ -123,7 +123,7 @@ export function WorkspaceHome() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Your data"
-        description="Find a table, inspect its rows, or open its dashboard."
+        description="Find a table and inspect its rows."
         actions={<ButtonLink href="/app/new">Add data</ButtonLink>}
       />
 

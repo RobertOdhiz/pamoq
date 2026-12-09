@@ -3,44 +3,56 @@
 import { Layers } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { Alert, Badge, Spinner } from "@/components/ui";
+import { Alert, Badge, Button, Spinner } from "@/components/ui";
 
 export type TabsSetting = { mode: "auto" | "pick" | "link"; gids: number[]; combine: boolean };
-export const DEFAULT_TABS: TabsSetting = { mode: "auto", gids: [], combine: true };
+export const DEFAULT_TABS: TabsSetting = { mode: "auto", gids: [], combine: false };
 
 type Tab = { gid: number; title: string; hidden: boolean; header: string[]; rows: number; more: boolean;
   columns: number; fill: number; relevant: boolean; reason: string; group: string | null };
+type TabList = { title: string; tabs: Tab[] };
 
-// Which tabs of a spreadsheet to use. pamoq reads every tab and suggests the ones with real data;
-// tabs with the same columns can become one dataset.
-export function SheetTabsPicker({ url, account, value, onChange }: {
-  url: string; account: string; value: TabsSetting; onChange: (v: TabsSetting) => void;
-}) {
-  const [tabs, setTabs] = useState<Tab[] | null>(null);
-  const [title, setTitle] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function useSheetTabs(url: string, account: string) {
+  const [result, setResult] = useState<{ key: string; data?: TabList; error?: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const ready = /docs\.google\.com\/spreadsheets\/d\//.test(url) && !!account && account !== "pending";
+  const key = JSON.stringify([url, account, attempt]);
 
   useEffect(() => {
     if (!ready) return;
-    let stop = false;
+    const controller = new AbortController();
     const t = setTimeout(() => {
-      setLoading(true); setError(null);
-      api<{ title: string; tabs: Tab[] }>("/connections/sheet-tabs", {
-        method: "POST", body: JSON.stringify({ kind: "google_sheets", values: { url, service_account: account } }),
-      }).then((r) => { if (!stop) { setTabs(r.tabs); setTitle(r.title); } })
-        .catch((e) => { if (!stop) { setTabs(null); setError(e instanceof Error ? e.message : "Couldn't read the tabs"); } })
-        .finally(() => { if (!stop) setLoading(false); });
+      api<TabList>("/connections/sheet-tabs", {
+        method: "POST", signal: controller.signal,
+        body: JSON.stringify({ kind: "google_sheets", values: { url, service_account: account } }),
+      }).then((data) => { if (!controller.signal.aborted) setResult({ key, data }); })
+        .catch((e) => {
+          if (!controller.signal.aborted) setResult({ key, error: e instanceof Error ? e.message : "Couldn't read the tabs" });
+        });
     }, 500);
-    return () => { stop = true; clearTimeout(t); };
-  }, [url, account, ready]);
+    return () => { controller.abort(); clearTimeout(t); };
+  }, [url, account, ready, key]);
 
+  const current = result?.key === key ? result : null;
+  return { ready, data: current?.data, error: current?.error, loading: ready && !current,
+    retry: () => setAttempt((value) => value + 1) };
+}
+
+export function SheetTabsPicker({ account, discovery, value, allowCombine, onChange }: {
+  account: string; discovery: ReturnType<typeof useSheetTabs>; value: TabsSetting;
+  allowCombine: boolean; onChange: (v: TabsSetting) => void;
+}) {
+  const { data, loading, error, ready, retry } = discovery;
+  const tabs = data?.tabs;
   const groups = useMemo(() => {
     const m = new Map<string, string[]>();
-    for (const t of tabs ?? []) if (t.group) m.set(t.group, [...(m.get(t.group) ?? []), t.title]);
+    for (const t of tabs ?? []) {
+      const used = value.mode === "auto" ? t.relevant : value.gids.includes(t.gid);
+      if (t.group && used) m.set(t.group, [...(m.get(t.group) ?? []), t.title]);
+    }
     return m;
-  }, [tabs]);
+  }, [tabs, value]);
+  const matchingGroups = [...groups.values()].filter((group) => group.length > 1);
   const used = (t: Tab) => (value.mode === "auto" ? t.relevant : value.mode === "pick" ? value.gids.includes(t.gid) : false);
 
   if (!ready) {
@@ -54,7 +66,7 @@ export function SheetTabsPicker({ url, account, value, onChange }: {
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 flex items-center gap-2 text-sm font-medium"><Layers className="h-4 w-4 text-muted" aria-hidden /> Which tabs?{title && <span className="font-normal text-muted">in “{title}”</span>}</legend>
+      <legend className="mb-1 flex items-center gap-2 text-sm font-medium"><Layers className="h-4 w-4 text-muted" aria-hidden /> Which tabs?{data?.title && <span className="font-normal text-muted">in “{data.title}”</span>}</legend>
       <div role="radiogroup" aria-label="Which tabs" className="flex flex-col gap-1.5 text-sm">
         {([
           ["auto", "Tabs with data (recommended)", "pamoq checks again on every sync, so new tabs (next month's) join automatically."],
@@ -70,7 +82,7 @@ export function SheetTabsPicker({ url, account, value, onChange }: {
       </div>
 
       {loading && <span className="flex items-center gap-2 text-sm text-muted"><Spinner /> Reading the tabs…</span>}
-      {error && <Alert>{error}</Alert>}
+      {error && value.mode !== "link" && <Alert>{error} <Button type="button" variant="ghost" onClick={retry}>Retry</Button></Alert>}
       {tabs && value.mode !== "link" && (
         <ul aria-label="Tabs in this spreadsheet" className="flex flex-col divide-y divide-line rounded-lg border border-line text-sm">
           {tabs.map((t) => (
@@ -82,7 +94,7 @@ export function SheetTabsPicker({ url, account, value, onChange }: {
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-foreground">{t.title}</span>
                   {t.hidden && <Badge>Hidden</Badge>}
-                  {t.group && value.combine && (groups.get(t.group)?.length ?? 0) > 1 && <Badge tone="accent">Combined</Badge>}
+                  {t.group && used(t) && allowCombine && value.combine && (groups.get(t.group)?.length ?? 0) > 1 && <Badge tone="accent">Combined</Badge>}
                 </span>
                 <span className="text-xs tabular-nums">
                   {t.rows.toLocaleString()}{t.more ? "+" : ""} rows · {t.columns} columns · {t.relevant ? "Has data" : t.reason}
@@ -93,11 +105,11 @@ export function SheetTabsPicker({ url, account, value, onChange }: {
           ))}
         </ul>
       )}
-      {tabs && value.mode !== "link" && groups.size > 0 && (
+      {allowCombine && value.mode !== "link" && matchingGroups.length > 0 && (
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={value.combine} onChange={(e) => onChange({ ...value, combine: e.target.checked })} />
           <span>Combine tabs that have the same columns into one dataset
-            <span className="block text-xs text-muted">{[...groups.values()].map((g) => g.join(", ")).join("; ")}. A “Sheet tab” column says which tab each row came from.</span>
+            <span className="block text-xs text-muted">{matchingGroups.map((g) => g.join(", ")).join("; ")}. A “Sheet tab” column says which tab each row came from.</span>
           </span>
         </label>
       )}

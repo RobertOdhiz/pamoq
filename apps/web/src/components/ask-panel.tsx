@@ -6,7 +6,7 @@ import { IssueActions } from "@/components/issue-actions";
 import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
 import { SqlEditor } from "@/components/sql-editor";
 import { ChartControls } from "@/components/chart-controls";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, api, type AgentCheck, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
 import { trackOnboarding } from "@/lib/onboarding";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
@@ -36,6 +36,7 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
   const [errorReference, setErrorReference] = useState<string | null>(null);
   const [failedChecks, setFailedChecks] = useState<AgentCheck[]>([]);
   const input = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   useEffect(() => {
     if (datasetId) api<string[]>(`/datasets/${datasetId}/suggestions`).then((items) => {
@@ -173,7 +174,7 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
         </div>
       ) : (
       <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-        <label htmlFor="ask" className="font-medium">{label}</label>
+        <label htmlFor={inputId} className="font-medium">{label}</label>
         {firstQuestion && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-accent/5 p-3">
             <span className="text-sm font-medium">Try your first question</span>
@@ -185,7 +186,7 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
-            id="ask"
+            id={inputId}
             ref={input}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}

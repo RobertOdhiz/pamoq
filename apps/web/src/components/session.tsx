@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, reportBrowserIssue, ApiError, setActiveWorkspace, type Me } from "@/lib/api";
-import { Columns2, Database, Menu, Plug, Plus, Search, Users, X } from "lucide-react";
+import { Columns2, Database, LayoutDashboard, Menu, Plug, Plus, Search, Users, X } from "lucide-react";
 import { CommandPalette, openPalette } from "@/components/command-palette";
 import { AccountMenu } from "@/components/account-menu";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { Alert, ButtonLink, Logo, Spinner } from "@/components/ui";
 import { useActivity, type ActivityArea, type ActivityState } from "@/lib/activity";
+import { DASHBOARDS_PATH } from "@/lib/dashboards";
 
 const SessionContext = createContext<{ me: Me; setMe: (m: Me) => void } | null>(null);
 
@@ -117,6 +118,7 @@ export function SessionShell({ children }: { children: ReactNode }) {
     { href: "/app/compare", label: "Compare", icon: Columns2, area: "compare" as const, active: pathname.startsWith("/app/compare") },
     { href: "/app/team", label: "Team", icon: Users, area: "team" as const, active: pathname === "/app/team" },
   ];
+  const dashboardsActive = pathname.startsWith(DASHBOARDS_PATH);
 
   async function switchWorkspace(id: string) {
     if (id === me?.workspace_id || switching) return;
@@ -144,6 +146,10 @@ export function SessionShell({ children }: { children: ReactNode }) {
 
           <nav id="workspace-navigation" aria-label="Main navigation"
             className={`order-last col-span-2 grid-cols-2 gap-1 border-t border-line py-2.5 lg:order-none lg:col-span-1 lg:inline-flex lg:items-center lg:rounded-xl lg:border lg:bg-background/70 lg:p-1 ${openNavigation ? "grid" : "hidden"}`}>
+            <Link href={DASHBOARDS_PATH} aria-current={dashboardsActive ? "page" : undefined}
+              className={`hidden min-h-8 items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition lg:flex ${dashboardsActive
+                ? "bg-surface text-foreground shadow-sm ring-1 ring-line"
+                : "text-muted hover:bg-surface hover:text-foreground"}`}>Dashboards</Link>
             {links.map(({ href, label, active, icon: Icon, area }) => (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}
                 onClick={() => setOpenNavigation(false)}
@@ -172,6 +178,12 @@ export function SessionShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex shrink-0 items-center justify-self-end gap-1.5 py-3 sm:gap-2.5">
+            <Link href={DASHBOARDS_PATH} aria-label="Dashboards" aria-current={dashboardsActive ? "page" : undefined}
+              onClick={() => setOpenNavigation(false)}
+              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition lg:hidden ${dashboardsActive
+                ? "bg-accent/10 text-accent" : "text-muted hover:bg-background hover:text-foreground"}`}>
+              <LayoutDashboard className="size-4 shrink-0" aria-hidden /> Dashboards
+            </Link>
             <button type="button" onClick={openPalette} aria-label="Search" aria-keyshortcuts="Control+K Meta+K"
               className="hidden size-9 items-center justify-center rounded-lg border border-line text-muted transition hover:bg-background hover:text-foreground sm:flex">
               <Search className="size-4" aria-hidden />

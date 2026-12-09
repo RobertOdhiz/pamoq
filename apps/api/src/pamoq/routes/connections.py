@@ -4,7 +4,8 @@ import asyncio
 import json
 import logging
 import uuid
-from typing import Annotated, Any
+from collections import defaultdict
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.types.json import Jsonb
@@ -20,6 +21,8 @@ from pamoq.sync_queue import NOW
 
 router = APIRouter(tags=["connections"])
 log = logging.getLogger(__name__)
+DashboardMode = Literal["grouped", "separate"]
+DATASET_SUMMARY = "id, connection_id, name, status, table_name, row_count, detail, updated_at, improving"
 
 
 def check_schedule(kind: str, config: dict, schedule) -> None:
@@ -33,6 +36,7 @@ def public(c: dict, datasets: list[dict] | None = None, queue=None) -> dict:
     return {
         "queue_position": queue.position(str(c["id"])) if queue else None,
         "id": str(c["id"]), "kind": c["kind"], "name": c["name"],
+        "dashboard_mode": c["config"].get("_dashboard_mode", "grouped"),
         "config": {k: v for k, v in c["config"].items() if not k.startswith("_")},
         "secret_hint": c["secret_hint"], "status": c["status"], "detail": c["detail"],
         "request_text": request.summary(c["config"]) if "request" in c["config"] else None,
@@ -41,7 +45,9 @@ def public(c: dict, datasets: list[dict] | None = None, queue=None) -> dict:
         "next_sync_at": c["next_sync_at"], "last_sync_at": c["last_sync_at"],
         "created_at": c["created_at"],
         "datasets": [{"id": str(d["id"]), "name": d["name"], "status": d["status"],
-                      "row_count": d["row_count"]} for d in (datasets or [])],
+                      "table_name": d["table_name"], "row_count": d["row_count"],
+                      "detail": d["detail"], "updated_at": d["updated_at"],
+                      "improving": d["improving"]} for d in (datasets or [])],
     }
 
 
@@ -55,6 +61,7 @@ class NewConnection(BaseModel):
     name: str | None = Field(default=None, max_length=80)
     values: dict[str, Any] = Field(default_factory=dict)
     schedule: Schedule = Field(default_factory=lambda: DEFAULT_SCHEDULE)
+    dashboard_mode: DashboardMode = "grouped"
 
 
 @router.post("/connections/test")
@@ -107,6 +114,9 @@ async def create_connection(body: NewConnection,
     try:
         c = connectors.get(body.kind)
         split = connectors.split_fields(c, body.values)
+        split.config["_dashboard_mode"] = body.dashboard_mode
+        if body.dashboard_mode == "separate" and body.kind == "google_sheets" and "tabs" in split.config:
+            split.config["tabs"]["combine"] = False
         secrets = await resolve_secrets(svc, user["tenant_id"], body.kind, split.config,
                                         split.secrets)
         await c.test(split.config, secrets)  # never save a connection that doesn't work
@@ -155,9 +165,12 @@ async def list_connections(svc: Annotated[Services, Depends(services)],
             "SELECT * FROM connections WHERE tenant_id = %s ORDER BY created_at DESC",
             (user["tenant_id"],))).fetchall()
         ds = await (await conn.execute(
-            "SELECT * FROM datasets WHERE tenant_id = %s AND connection_id IS NOT NULL "
+            f"SELECT {DATASET_SUMMARY} FROM datasets WHERE tenant_id = %s AND connection_id IS NOT NULL "
             "ORDER BY name", (user["tenant_id"],))).fetchall()
-    return [public(c, [d for d in ds if d["connection_id"] == c["id"]], svc.queue) for c in cs]
+    by_connection = defaultdict(list)
+    for d in ds:
+        by_connection[d["connection_id"]].append(d)
+    return [public(c, by_connection[c["id"]], svc.queue) for c in cs]
 
 
 @router.get("/connections/{connection_id}")
@@ -165,8 +178,9 @@ async def get_connection(connection_id: uuid.UUID, svc: Annotated[Services, Depe
                          user: Annotated[dict, Depends(current_user)]) -> dict:
     c = await _owned(svc, user, connection_id)
     async with svc.app_db.connection() as conn:
-        ds = await (await conn.execute("SELECT * FROM datasets WHERE connection_id = %s ORDER BY name",
-                                       (c["id"],))).fetchall()
+        ds = await (await conn.execute(
+            f"SELECT {DATASET_SUMMARY} FROM datasets WHERE tenant_id = %s AND connection_id = %s ORDER BY name",
+            (user["tenant_id"], c["id"]))).fetchall()
     return public(c, ds, svc.queue)
 
 
@@ -182,7 +196,8 @@ async def sync_now(connection_id: uuid.UUID,
 
 
 class UpdateConnection(BaseModel):
-    schedule: Schedule
+    schedule: Schedule | None = None
+    dashboard_mode: DashboardMode | None = None
 
 
 @router.patch("/connections/{connection_id}")
@@ -190,15 +205,25 @@ async def update_connection(connection_id: uuid.UUID, body: UpdateConnection,
                             svc: Annotated[Services, Depends(services)],
                             user: Annotated[dict, Depends(workspace_owner)]) -> dict:
     c = await _owned(svc, user, connection_id)
-    check_schedule(c["kind"], c["config"], body.schedule)
-    tenant = await load_tenant(svc, user["tenant_id"])
-    c["schedule"] = body.schedule.model_dump()
-    nxt = sync.next_sync(c, tenant["timezone"], c["last_sync_at"])
+    if body.schedule is not None:
+        check_schedule(c["kind"], c["config"], body.schedule)
+        tenant = await load_tenant(svc, user["tenant_id"])
+        c["schedule"] = body.schedule.model_dump()
+        nxt = sync.next_sync(c, tenant["timezone"], c["last_sync_at"])
     async with svc.app_db.connection() as conn:
-        cur = await conn.execute(
-            "UPDATE connections SET schedule = %s, next_sync_at = %s WHERE id = %s RETURNING *",
-            (Jsonb(c["schedule"]), nxt, connection_id))
-        return public(await cur.fetchone(), queue=svc.queue)
+        if body.schedule is not None:
+            cur = await conn.execute(
+                "UPDATE connections SET schedule = %s, next_sync_at = %s WHERE id = %s RETURNING *",
+                (Jsonb(c["schedule"]), nxt, connection_id))
+            c = await cur.fetchone()
+        if body.dashboard_mode is not None:
+            cur = await conn.execute(
+                "UPDATE connections SET config = config || %s WHERE id = %s RETURNING *",
+                (Jsonb({"_dashboard_mode": body.dashboard_mode}), connection_id))
+            c = await cur.fetchone()
+        if not c:
+            raise HTTPException(404, "Connection not found")
+        return public(c, queue=svc.queue)
 
 
 @router.delete("/connections/{connection_id}", status_code=204)

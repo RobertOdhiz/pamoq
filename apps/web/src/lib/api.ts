@@ -223,10 +223,13 @@ export type ConnectorField = {
   options: [string, string, boolean][];   // choices: value, label, ticked by default
 };
 export type ConnectorInfo = { kind: string; title: string; description: string; fields: ConnectorField[] };
+export type DashboardMode = "grouped" | "separate";
+export type ConnectionDataset = Pick<Dataset, "id" | "name" | "status" | "table_name" | "row_count" | "detail" | "updated_at" | "improving">;
 export type Connection = {
   id: string;
   kind: string;
   name: string;
+  dashboard_mode: DashboardMode;
   config: Record<string, string>;
   secret_hint: string | null;
   request_text?: string | null;    // "GET · API key in the X-Key header · 2 headers" (never secrets)
@@ -239,7 +242,7 @@ export type Connection = {
   queue_position: number | null;
   last_sync_at: string | null;
   created_at: string;
-  datasets: { id: string; name: string; status: DatasetStatus; row_count: number | null }[];
+  datasets: ConnectionDataset[];
 };
 
 export type Schedule =

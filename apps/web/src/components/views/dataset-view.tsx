@@ -6,15 +6,15 @@ import { useMe } from "@/components/session";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Connection, type Dataset, type DatasetStatus } from "@/lib/api";
-import { AskPanel } from "@/components/ask-panel";
 import { CleaningRecord } from "@/components/cleaning-record";
-import { DashboardGrid } from "@/components/dashboard-grid";
+import { DatasetDashboard } from "@/components/dataset-dashboard";
 import { DataPreview } from "@/components/data-preview";
 import { DatasetColumns } from "@/components/dataset-columns";
 import { PageHeader } from "@/components/page-header";
 import { Check } from "lucide-react";
 import { Alert, Button, Skeleton, Spinner } from "@/components/ui";
 import { ago } from "@/components/views/connections-view";
+import { connectionDashboardPath, DASHBOARDS_PATH } from "@/lib/dashboards";
 
 const TABS = [
   { id: "dashboard" as const, label: "Dashboard" },
@@ -29,9 +29,13 @@ const STEPS: { status: DatasetStatus; label: string }[] = [
   { status: "building", label: "Building your dashboard" },
 ];
 
-export function DatasetView() {
-  const owner = useMe().workspace_role === "owner";
+export function DatasetView({ dashboardPage = false }: { dashboardPage?: boolean }) {
   const { id } = useParams<{ id: string }>();
+  return <DatasetDetails key={id} id={id} dashboardPage={dashboardPage} />;
+}
+
+function DatasetDetails({ id, dashboardPage }: { id: string; dashboardPage: boolean }) {
+  const owner = useMe().workspace_role === "owner";
   const router = useRouter();
   const [ds, setDs] = useState<Dataset | null>(null);
   const [conn, setConn] = useState<Connection | null>(null);
@@ -39,7 +43,7 @@ export function DatasetView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [dashVersion, setDashVersion] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [tab, setTab] = useState<"dashboard" | "data" | "columns" | "cleaning">("dashboard");
+  const [selectedTab, setTab] = useState<"dashboard" | "data" | "columns" | "cleaning">("dashboard");
   const [reload, setReload] = useState(0);
   const [cleaningFocus, setCleaningFocus] = useState<string | null>(null);
 
@@ -112,7 +116,12 @@ export function DatasetView() {
     }
   }
 
-  const crumbs = [{ href: "/app", label: "Your data" }];
+  const grouped = conn && conn.dashboard_mode !== "separate";
+  useEffect(() => {
+    if (dashboardPage && grouped) router.replace(connectionDashboardPath(conn.id));
+  }, [conn, dashboardPage, grouped, router]);
+  const tab = grouped && selectedTab === "dashboard" ? "data" : selectedTab;
+  const crumbs = [dashboardPage ? { href: DASHBOARDS_PATH, label: "Dashboards" } : { href: "/app", label: "Your data" }];
   if (error) return <div className="flex flex-col gap-6"><PageHeader crumbs={crumbs} title="Dashboard" /><Alert>{error}</Alert></div>;
   if (!ds) return (
     <div role="status" aria-label="Loading dataset" className="flex flex-col gap-8">
@@ -128,7 +137,7 @@ export function DatasetView() {
   const settled = ds.status === "ready" || ds.status === "error";
 
   // Live data isn't copied, so nothing is cleaned
-  const tabs = TABS.filter((t) => !(t.id === "cleaning" && ds.source === "live"));
+  const tabs = TABS.filter((t) => !(t.id === "cleaning" && ds.source === "live") && !(t.id === "dashboard" && grouped));
   const description = conn ? (
     <span className="flex flex-wrap items-center gap-x-1.5">
       {size && <>{size} ·</>}
@@ -151,6 +160,7 @@ export function DatasetView() {
 
   const actions = conn ? (
     <>
+      {grouped && <Link href={connectionDashboardPath(conn.id)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-accent hover:underline">Open dashboard</Link>}
       {download}
       {owner && <>
       <Button variant="secondary" onClick={syncNow} disabled={!!syncing}>
@@ -224,13 +234,8 @@ export function DatasetView() {
             ))}
           </div>
           <div id={`dpanel-${tab}`} role="tabpanel" aria-labelledby={`dtab-${tab}`}>
-            {tab === "dashboard" && ds.status === "ready" && ds.improving && (
-              <p role="status" className="mb-3 flex items-center gap-2 text-sm text-muted">
-                <Spinner className="h-4 w-4 text-accent" /> pamoq&apos;s AI is refining this dashboard. You can use it already; it updates on its own.
-              </p>
-            )}
-            {tab === "dashboard" && ds.status === "ready" && <div className="flex flex-col gap-8"><AskPanel key={ds.id} datasetId={ds.id} table={ds.table_name}
-              starters={ds.row_count ? ["How many rows are in this dataset?"] : []} onPinned={() => setDashVersion((v) => v + 1)} /><DashboardGrid datasetId={ds.id} version={`${ds.updated_at}-${dashVersion}`} onRebuild={rebuildNow} /></div>}
+            {tab === "dashboard" && ds.status === "ready" && (!ds.connection_id || conn) && <DatasetDashboard
+              data={ds} version={dashVersion} onRebuild={rebuildNow} />}
             {tab === "data" && <DataPreview datasetId={ds.id} version={ds.updated_at} />}
             {tab === "columns" && <DatasetColumns ds={ds} onChanged={setDs} onShowCleaning={(label) => { setCleaningFocus(label); setTab("cleaning"); }}
               onRebuilt={() => { setTab("dashboard"); setReload((k) => k + 1); }} />}
@@ -253,8 +258,8 @@ function BuildNote() {
   return (
     <li className="pt-2 text-sm text-muted">
       {slow
-        ? "This is taking longer than usual. You can reopen this dashboard from Your data."
-        : "You can leave this page and reopen the dashboard from Your data."}
+        ? "This is taking longer than usual. You can reopen it from Dashboards."
+        : "You can leave this page and reopen it from Dashboards."}
     </li>
   );
 }

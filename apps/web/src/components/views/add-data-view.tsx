@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type Connection, type ConnectorInfo, type Workspace } from "@/lib/api";
+import { connectionDashboardPath, DASHBOARDS_PATH, datasetDashboardPath } from "@/lib/dashboards";
 import { trackOnboarding } from "@/lib/onboarding";
 import { ConnectForm } from "@/components/connect-form";
 import { PageHeader } from "@/components/page-header";
@@ -25,7 +26,6 @@ const SOURCES: { id: Source; title: string; hint: string; icon: LucideIcon }[] =
 ];
 
 // Every way to add data on one page: pick a source on the left, finish on the right.
-// Click budget to a dashboard: Add data (1) → source (2) → Create / Connect (3).
 export function AddDataView() {
   const params = useSearchParams();
   const router = useRouter();
@@ -38,7 +38,6 @@ export function AddDataView() {
   const [catalog, setCatalog] = useState<ConnectorInfo[]>([]);
   const [tz, setTz] = useState("UTC");
   const [building, setBuilding] = useState<Connection | null>(null);
-  const [formKey, setFormKey] = useState(0);
   const connectionId = building?.id;
   const connectionDone = building?.status === "error" || building?.status === "ok";
 
@@ -54,10 +53,9 @@ export function AddDataView() {
     async function check() {
       const connection = await api<Connection>(`/connections/${connectionId}`).catch(() => null);
       if (stopped) return;
-      if (connection?.datasets[0]) {
+      if ((connection?.status === "ok" || connection?.status === "error") && connection.datasets.length) {
         setBuilding(null);
-        setFormKey((key) => key + 1);
-        router.push(`/app/datasets/${connection.datasets[0].id}`);
+        router.push(connection.datasets.length === 1 ? datasetDashboardPath(connection.datasets[0].id) : DASHBOARDS_PATH);
         return;
       }
       if (connection) setBuilding(connection);
@@ -136,7 +134,7 @@ export function AddDataView() {
               ) : (
                 <p className="text-muted">{building.status === "ok"
                   ? "No dataset was created. Open the connection to check which data is available."
-                  : "You can leave this page. Open the connection later to check its progress and find the dashboard."}</p>
+                  : "You can leave this page and find your dashboards in the navigation."}</p>
               )}
               <div className="flex flex-wrap items-center gap-3">
                 <Link href={`/app/connections#${building.id}`} className="font-medium text-accent hover:underline">View connection</Link>
@@ -144,11 +142,10 @@ export function AddDataView() {
               </div>
             </div>
           ) : connector ? (
-            <ConnectForm key={`${connector.kind}-${formKey}`} connector={connector} tz={tz} onCreated={(connection) => {
+            <ConnectForm key={connector.kind} connector={connector} tz={tz} onCreated={(connection) => {
               trackOnboarding("data_added");
-              if (connection.datasets[0]) {
-                setFormKey((key) => key + 1);
-                router.push(`/app/datasets/${connection.datasets[0].id}`);
+              if (connection.dashboard_mode !== "separate") {
+                router.push(connectionDashboardPath(connection.id));
               } else {
                 setBuilding(connection);
               }

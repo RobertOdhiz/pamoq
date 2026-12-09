@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, Fragment } from "react";
 import { ArrowRight, Clock3, Database, Search } from "lucide-react";
 import { api, type Connection, type ConnectorInfo, type Schedule, type Workspace } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
+import { connectionDashboardPath, datasetDashboardPath } from "@/lib/dashboards";
 import { useMe } from "@/components/session";
 import { PageHeader } from "@/components/page-header";
 import { ScheduleEditor } from "@/components/schedule-editor";
@@ -177,12 +178,14 @@ export function ConnectionsView() {
 }
 
 function ConnectionCard({ c, title, tz, focused, owner, onChange }:
-  { c: Connection; title: string; tz: string; focused: boolean; owner: boolean; onChange: () => void }) {
+  { c: Connection; title: string; tz: string; focused: boolean; owner: boolean; onChange: () => Promise<void> }) {
   const [panel, setPanel] = useState<null | "schedule" | "remove">(focused ? "schedule" : null);
   const [draft, setDraft] = useState<Schedule>(c.schedule);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingLayout, setSavingLayout] = useState(false);
   const working = ["new", "queued", "syncing"].includes(c.status);
+  const separate = c.dashboard_mode === "separate";
 
   useEffect(() => {
     if (focused) document.getElementById(c.id)?.scrollIntoView({ block: "start" });
@@ -190,7 +193,7 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
 
   async function act(fn: () => Promise<unknown>): Promise<boolean> {
     setError(null);
-    try { await fn(); onChange(); return true; } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); return false; }
+    try { await fn(); await onChange(); return true; } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); return false; }
   }
 
   async function saveSchedule() {
@@ -198,6 +201,14 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
     const saved = await act(() => api(`/connections/${c.id}`, { method: "PATCH", body: JSON.stringify({ schedule: draft }) }));
     setSaving(false);
     if (saved) setPanel(null);
+  }
+
+  async function changeDashboardLayout() {
+    setSavingLayout(true);
+    await act(() => api(`/connections/${c.id}`, {
+      method: "PATCH", body: JSON.stringify({ dashboard_mode: separate ? "grouped" : "separate" }),
+    }));
+    setSavingLayout(false);
   }
 
   return (
@@ -208,6 +219,13 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
           <h2 className="mt-1 break-words text-xl font-semibold">{c.name}</h2>
         </div>
         <ConnectionStatus c={c} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {!separate && <ButtonLink href={connectionDashboardPath(c.id)} variant="secondary">Open dashboard</ButtonLink>}
+        {owner && (separate || c.datasets.length > 1) &&
+          <Button variant="ghost" disabled={savingLayout} onClick={changeDashboardLayout}>
+            {savingLayout && <Spinner />} {separate ? "Use one dashboard" : "Use separate dashboards"}
+          </Button>}
       </div>
 
       {c.status === "error" && c.detail && <Alert>{c.detail}</Alert>}
@@ -226,6 +244,8 @@ function ConnectionCard({ c, title, tz, focused, owner, onChange }:
                   <span className="text-xs text-muted">{d.row_count != null ? `${d.row_count.toLocaleString()} rows` : "Rows pending"}</span>
                   {d.status !== "ready" && <StatusBadge status={d.status} />}
                 </Link>
+                {separate && <Link href={datasetDashboardPath(d.id)}
+                  className="inline-block px-3 pb-2.5 text-sm font-medium text-accent hover:underline">Open dashboard<span className="sr-only"> for {d.name}</span></Link>}
               </li>
             ))}
           </ul>

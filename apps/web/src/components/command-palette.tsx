@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Connection, type Dataset } from "@/lib/api";
+import { DASHBOARDS_PATH } from "@/lib/dashboards";
 
 type Item = { id: string; group: string; label: string; hint?: string; href?: string; run?: () => void };
 
@@ -14,6 +15,7 @@ const ACTIONS: Item[] = [
   { id: "a-api", group: "Add data", label: "Connect an API with several routes", href: "/app/new?source=api" },
   { id: "a-sample", group: "Add data", label: "Try sample data", href: "/app/new?source=sample" },
   { id: "p-data", group: "Go to", label: "Your data", href: "/app" },
+  { id: "p-dashboards", group: "Go to", label: "Dashboards", href: DASHBOARDS_PATH },
   { id: "p-conn", group: "Go to", label: "Connections", href: "/app/connections" },
   { id: "p-compare", group: "Go to", label: "Compare datasets and ask across all your data", href: "/app/compare" },
   { id: "p-links", group: "Go to", label: "How your data connects (links)", href: "/app/compare#links" },
