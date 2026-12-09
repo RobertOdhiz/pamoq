@@ -21,11 +21,13 @@ remote() {
 
 build() {
   docker buildx build --platform "$platform" -t "pamoq-api:$tag" --load apps/api
-  docker buildx build --platform "$platform" -t "pamoq-web:$tag" --load +    -f apps/web/Dockerfile.prod --build-arg NEXT_PUBLIC_SITE_URL=https://pamoq.com apps/web
+  docker buildx build --platform "$platform" -t "pamoq-web:$tag" --load \
+    -f apps/web/Dockerfile.prod --build-arg NEXT_PUBLIC_SITE_URL=https://pamoq.com apps/web
 }
 
 stage() {
-  tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile infra/postgres/init.sh +    scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh |
+  tar -cf - docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile infra/postgres/init.sh \
+    scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh |
     remote stage "$tag"
   docker save "pamoq-api:$tag" "pamoq-web:$tag" | gzip -1 | remote load "$tag"
 }

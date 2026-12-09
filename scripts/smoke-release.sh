@@ -25,12 +25,19 @@ wait_for() {
 }
 
 docker network create "$name" >/dev/null
-docker run -d --name "$name-postgres" --network "$name" --network-alias postgres +  -e POSTGRES_USER=pamoq -e POSTGRES_PASSWORD=ci-only +  -v "$PWD/infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-pamoq.sh:ro" postgres:17 >/dev/null
+docker run -d --name "$name-postgres" --network "$name" --network-alias postgres \
+  -e POSTGRES_USER=pamoq -e POSTGRES_PASSWORD=ci-only \
+  -v "$PWD/infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-pamoq.sh:ro" postgres:17 >/dev/null
 wait_for docker exec "$name-postgres" pg_isready -h 127.0.0.1 -U pamoq -d pamoq_app
 
 master_key=$(python3 -c 'import base64, secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())')
-docker run -d --name "$name-api" --network "$name" --network-alias api +  -e "MASTER_KEY=$master_key" -e SYNC_RUNNER=worker +  -e APP_DATABASE_URL=postgresql://pamoq:ci-only@postgres:5432/pamoq_app +  -e WAREHOUSE_DATABASE_URL=postgresql://pamoq:ci-only@postgres:5432/pamoq_warehouse +  "pamoq-api:$tag" >/dev/null
-docker run -d --name "$name-web" --network "$name" -p 127.0.0.1::3000 +  -e API_URL_INTERNAL=http://api:8000 "pamoq-web:$tag" >/dev/null
+docker run -d --name "$name-api" --network "$name" --network-alias api \
+  -e "MASTER_KEY=$master_key" -e SYNC_RUNNER=worker \
+  -e APP_DATABASE_URL=postgresql://pamoq:ci-only@postgres:5432/pamoq_app \
+  -e WAREHOUSE_DATABASE_URL=postgresql://pamoq:ci-only@postgres:5432/pamoq_warehouse \
+  "pamoq-api:$tag" >/dev/null
+docker run -d --name "$name-web" --network "$name" -p 127.0.0.1::3000 \
+  -e API_URL_INTERNAL=http://api:8000 "pamoq-web:$tag" >/dev/null
 base="http://$(docker port "$name-web" 3000/tcp)"
 
 health() {
@@ -45,5 +52,6 @@ curl -fsS --max-time 15 "$base/login" >/dev/null
 curl -fsS --max-time 15 "$base/app/dashboards" >/dev/null
 curl -fsS --max-time 15 "$base/app/invitations/00000000-0000-0000-0000-000000000000" >/dev/null
 test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$base/api/v1/connections")" = 401
-docker exec "$name-postgres" psql -U pamoq -d pamoq_app -XAtqc +  "SELECT to_regclass('workspace_invitation_receipts') IS NOT NULL" | grep -qx t
+docker exec "$name-postgres" psql -U pamoq -d pamoq_app -XAtqc \
+  "SELECT to_regclass('workspace_invitation_receipts') IS NOT NULL" | grep -qx t
 echo "Container smoke tests passed for sign-in, dashboards, API access and database migrations."

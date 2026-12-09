@@ -23,7 +23,9 @@ release="$root/releases/$tag"
 case "$1" in
   stage)
     mkdir -m 700 -- "$release"
-    tar --no-overwrite-dir -xf - -C "$release" +      docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile infra/postgres/init.sh +      scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh
+    tar --no-overwrite-dir -xf - -C "$release" \
+      docker-compose.prod.yml docker-compose.vps.yml infra/caddy/Caddyfile infra/postgres/init.sh \
+      scripts/activate-release.sh scripts/activate-live-release.sh scripts/retire-live-slot.sh
     printf 'PAMOQ_API_IMAGE=pamoq-api:%s\nPAMOQ_WEB_IMAGE=pamoq-web:%s\n' "$tag" "$tag" > "$release/images.env"
     ;;
   load)
