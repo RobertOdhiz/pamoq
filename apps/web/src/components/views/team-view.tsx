@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Clock3, Mail, ShieldCheck, Users } from "lucide-react";
+import { Clock3, Copy, Mail, ShieldCheck, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { useMe, useSetMe } from "@/components/session";
-import { Alert, Button, Field, Spinner } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field, Spinner } from "@/components/ui";
 import { api, type Me } from "@/lib/api";
+import { invitationPath } from "@/lib/invitations";
 
 type Team = {
   members: { id: string; name: string; email: string; owned: boolean }[];
@@ -20,6 +21,7 @@ export function TeamView() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [latestLink, setLatestLink] = useState("");
   const [error, setError] = useState("");
   const [removeId, setRemoveId] = useState<string | null>(null);
   const owner = me.workspace_role === "owner";
@@ -31,14 +33,16 @@ export function TeamView() {
   async function update(path: string, init: RequestInit, message: string) {
     setBusy(true);
     setNotice("");
+    setLatestLink("");
     setError("");
     try {
       const result = await api<{ email_sent: boolean; url: string } | undefined>(path, init);
       const [updated, session] = await Promise.all([api<Team>("/workspace/team"), api<Me>("/auth/me")]);
       setTeam(updated);
       setMe(session);
+      if (result) setLatestLink(result.url);
       setNotice(result && !result.email_sent
-        ? `Invitation saved. Share ${result.url} with the recipient so they can accept it.`
+        ? "Invitation ready to share."
         : message);
       return true;
     } catch (e) {
@@ -55,11 +59,26 @@ export function TeamView() {
       "Invitation emailed.")) setEmail("");
   }
 
+  async function copyInvitation(path: string) {
+    const url = new URL(path, window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice("Invitation link copied.");
+    } catch {
+      setNotice(`Share this invitation link with the recipient: ${url}`);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Team" description={`Manage access to ${me.workspace}.`} />
       {error && <Alert>{error}</Alert>}
-      {notice && <p role="status" className="break-words rounded-xl border border-ok/30 bg-ok/5 p-4 text-sm">{notice}</p>}
+      {notice && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ok/30 bg-ok/5 px-4 py-2 text-sm">
+        <p role="status" className="min-w-0 break-words">{notice}</p>
+        {latestLink && <Button type="button" variant="ghost" onClick={() => void copyInvitation(latestLink)}>
+          <Copy className="size-4" aria-hidden /> Copy link
+        </Button>}
+      </div>}
       {!team && !error && <Spinner />}
       {team && (
         <>
@@ -72,10 +91,7 @@ export function TeamView() {
               <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
                 <div><p className="min-w-0 break-words font-medium">{item.workspace}</p><p className="text-xs text-muted">Expires {new Date(item.expires_at).toLocaleDateString()}</p></div>
                 <div className="flex flex-wrap gap-2">
-                  <Button disabled={busy} onClick={() => void update(
-                    `/workspace/invitations/${item.id}/accept`, { method: "POST" },
-                    "Invitation accepted. Select the workspace from the switcher to open it.",
-                  )}>Accept</Button>
+                  <ButtonLink href={invitationPath(item.id)}>Review invitation</ButtonLink>
                   <Button variant="secondary" disabled={busy} onClick={() => void update(
                     `/workspace/invitations/${item.id}`, { method: "DELETE" }, "Invitation declined.",
                   )}>Decline</Button>
@@ -113,9 +129,12 @@ export function TeamView() {
                   {team.sent.map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <span className="min-w-0 break-all">{item.email}<span className="block text-xs text-muted">Expires {new Date(item.expires_at).toLocaleDateString()}</span></span>
-                      <Button variant="ghost" disabled={busy} onClick={() => void update(
-                        `/workspace/invitations/${item.id}`, { method: "DELETE" }, "Invitation cancelled.",
-                      )}>Cancel invitation</Button>
+                      <span className="flex flex-wrap gap-1">
+                        <Button variant="ghost" className="px-2" onClick={() => void copyInvitation(invitationPath(item.id))}>Copy link</Button>
+                        <Button variant="ghost" className="px-2" disabled={busy} onClick={() => void update(
+                          `/workspace/invitations/${item.id}`, { method: "DELETE" }, "Invitation cancelled.",
+                        )}>Cancel invitation</Button>
+                      </span>
                     </li>
                   ))}
                 </ul></details>

@@ -63,12 +63,26 @@ docker exec "$api_name" python -c "import urllib.request; urllib.request.urlopen
 docker run -d --name "$web_name" --network "$network" --restart unless-stopped --memory 256m \
   -e NODE_OPTIONS=--max-old-space-size=160 -e API_URL_INTERNAL=http://api:8000 \
   -p "172.22.1.1:$next:3000" "$PAMOQ_WEB_IMAGE" >/dev/null
+
+candidate="http://172.22.1.1:$next"
+candidate_ready() {
+  local options=(--noproxy '*' -fsS --max-time 8)
+  curl "${options[@]}" "$candidate/login" >/dev/null &&
+    curl "${options[@]}" "$candidate/app/dashboards" >/dev/null &&
+    curl "${options[@]}" "$candidate/api/health" |
+      python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; sys.exit(not all(s.get(k,{}).get("ok") for k in ("app_db","warehouse")))' &&
+    [[ "$(curl --noproxy '*' -sS --max-time 8 -o /dev/null -w '%{http_code}' "$candidate/api/v1/connections")" == 401 ]]
+}
 for ((i=0;i<45;i++)); do
-  if curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/login" >/dev/null 2>&1 &&
-     curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/api/health" >/dev/null 2>&1; then break; fi
+  if candidate_ready >/dev/null 2>&1; then break; fi
   sleep 2
 done
-curl --noproxy '*' -fsS --max-time 5 "http://172.22.1.1:$next/api/health" >/dev/null
+if ! candidate_ready; then
+  echo "Candidate failed readiness checks on port $next." >&2
+  docker inspect --format '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' \
+    "$api_name" "$web_name" >&2
+  exit 1
+fi
 
 cp -p "$route" "$release/pamoq-origin.conf.backup"
 python3 - "$route" "$active" "$next" <<'PY'

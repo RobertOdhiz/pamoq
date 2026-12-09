@@ -95,16 +95,20 @@ async def invite(body: Invitation, svc: Svc, user: Owner) -> dict:
         )).fetchone()
         if existing:
             raise HTTPException(409, "This person is already in the workspace.")
-        await conn.execute(
+        invitation = await (await conn.execute(
             """INSERT INTO workspace_invitations (id, tenant_id, email, expires_at) VALUES (%s,%s,%s,%s)
-               ON CONFLICT (tenant_id, email) DO UPDATE SET expires_at = excluded.expires_at""",
+               ON CONFLICT (tenant_id, email) DO UPDATE SET
+                 id = CASE WHEN workspace_invitations.expires_at <= now() THEN excluded.id
+                           ELSE workspace_invitations.id END,
+                 expires_at = excluded.expires_at
+               RETURNING id""",
             (uuid.uuid4(), tenant_id, body.email, datetime.now(UTC) + timedelta(days=7)),
-        )
-    url = f"{svc.settings.public_url.rstrip('/')}/app/team"
+        )).fetchone()
+    url = f"{svc.settings.public_url.rstrip('/')}/app/invitations/{invitation['id']}"
     sent = False
     if email_signin.enabled(svc.settings):
         try:
-            text, html = email_signin.invitation_email(svc.settings.public_url, user["name"], user["tenant_name"])
+            text, html = email_signin.invitation_email(url, user["name"], user["tenant_name"])
             await email_signin.send_message(
                 svc.settings, body.email, f"Invitation to {user['tenant_name']} on pamoq",
                 text, html,
@@ -113,6 +117,24 @@ async def invite(body: Invitation, svc: Svc, user: Owner) -> dict:
         except httpx.HTTPError:
             await record(svc, tenant_id, "team", "warning", "invite_email_failed")
     return {"email_sent": sent, "url": url}
+
+
+@router.get("/invitations/{invitation_id}")
+async def invitation_status(invitation_id: uuid.UUID, svc: Svc, user: User) -> dict:
+    async with svc.app_db.connection() as conn:
+        row = await (await conn.execute(
+            """SELECT 'pending' AS status, t.id AS workspace_id, t.name AS workspace, i.expires_at
+               FROM workspace_invitations i JOIN tenants t ON i.tenant_id = t.id
+               WHERE i.id = %s AND i.email = %s AND i.expires_at > now()
+               UNION ALL
+               SELECT 'accepted', t.id, t.name, NULL
+               FROM workspace_invitation_receipts r JOIN tenants t ON r.tenant_id = t.id
+               WHERE r.id = %s AND r.user_id = %s""",
+            (invitation_id, user["email"], invitation_id, user["id"]),
+        )).fetchone()
+    if not row:
+        raise HTTPException(404, "Invitation not found or expired.")
+    return row
 
 
 @router.post("/invitations/{invitation_id}/accept", status_code=204)
@@ -134,6 +156,10 @@ async def accept(invitation_id: uuid.UUID, request: Request, svc: Svc, user: Use
         await conn.execute(
             "INSERT INTO workspace_members (tenant_id, user_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
             (accepted["tenant_id"], user["id"]),
+        )
+        await conn.execute(
+            "INSERT INTO workspace_invitation_receipts (id, tenant_id, user_id) VALUES (%s,%s,%s)",
+            (invitation_id, accepted["tenant_id"], user["id"]),
         )
     request.state.diagnostic_tenant = accepted["tenant_id"]
 

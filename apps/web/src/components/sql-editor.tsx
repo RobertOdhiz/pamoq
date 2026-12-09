@@ -1,8 +1,9 @@
 "use client";
 
 import { AlertTriangle, ChevronRight, Database, EyeOff, Lightbulb, Play, ShieldAlert, XCircle } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { api, ApiError, type Answer, type SchemaTable, type SqlCheck, type SqlProblem, type SqlSuggestions } from "@/lib/api";
+import { sqlCompletions, sqlIdentifier, starterSql } from "@/lib/sql-completion";
 import { Alert, Button, Spinner } from "@/components/ui";
 
 const MONO = "font-mono text-[13px] leading-6";
@@ -12,8 +13,14 @@ const MONO = "font-mono text-[13px] leading-6";
 export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
   datasetId?: string; contextDatasetId?: string; table?: string; onResult: (a: Answer) => void;
 }) {
-  const [sql, setSql] = useState(() => (table ? `SELECT *\nFROM ${table}\nLIMIT 100` : "SELECT\n  \nFROM "));
-  const [check, setCheck] = useState<SqlCheck | null>(null);
+  const [draft, setSql] = useState<string | null>(null);
+  const schemaId = contextDatasetId ?? datasetId;
+  const [schema, setSchema] = useState<{ id: string | undefined; tables: SchemaTable[] } | null>(null);
+  const tables = schema && schema.id === schemaId ? schema.tables : null;
+  const sql = draft ?? starterSql(table ?? tables?.[0]?.table);
+  const checkKey = JSON.stringify([datasetId, contextDatasetId, sql]);
+  const [checked, setChecked] = useState<{ key: string; result: SqlCheck } | null>(null);
+  const check = checked?.key === checkKey ? checked.result : null;
   const [checking, setChecking] = useState(false);
   const [suggest, setSuggest] = useState<SqlSuggestions | null>(null);
   const [suggesting, setSuggesting] = useState(false);
@@ -24,20 +31,32 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
   const mirror = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const statusId = useId();
+  const completionId = useId();
+  const [completion, setCompletion] = useState<{ cursor: number; index: number } | null>(null);
+  const proposals = completion ? sqlCompletions(sql, completion.cursor, tables ?? [], table) : null;
+  const candidate = proposals && completion ? proposals.items[completion.index] : undefined;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<SchemaTable[]>(`/schema${schemaId ? `?dataset_id=${schemaId}` : ""}`, { signal: controller.signal })
+      .then((tables) => { if (!controller.signal.aborted) setSchema({ id: schemaId, tables }); })
+      .catch(() => { if (!controller.signal.aborted) setSchema({ id: schemaId, tables: [] }); });
+    return () => controller.abort();
+  }, [schemaId]);
 
   // Check on every pause in typing. Checking plans the query; it never runs it.
   useEffect(() => {
     if (!sql.trim()) return;
-    let stop = false;
+    const controller = new AbortController();
     const t = setTimeout(() => {
       setChecking(true);
-      api<SqlCheck>("/sql/check", { method: "POST", body: JSON.stringify({ sql, dataset_id: datasetId, source_dataset_id: contextDatasetId }) })
-        .then((r) => { if (!stop) setCheck(r); })
+      api<SqlCheck>("/sql/check", { method: "POST", signal: controller.signal, body: JSON.stringify({ sql, dataset_id: datasetId, source_dataset_id: contextDatasetId }) })
+        .then((result) => { if (!controller.signal.aborted) setChecked({ key: checkKey, result }); })
         .catch(() => {})
-        .finally(() => { if (!stop) setChecking(false); });
+        .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     }, 600);
-    return () => { stop = true; clearTimeout(t); };
-  }, [sql, datasetId, contextDatasetId]);
+    return () => { controller.abort(); clearTimeout(t); };
+  }, [sql, datasetId, contextDatasetId, checkKey]);
 
   const errors = (check?.problems ?? []).filter((p) => p.kind !== "warning");
   const marked = errors.find((p) => p.start !== null && p.end !== null);
@@ -49,13 +68,50 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
     if (gutter.current) gutter.current.scrollTop = area.current.scrollTop;
   }
 
-  function insert(text: string) {
+  function insert(text: string, start = area.current?.selectionStart ?? 0, end = area.current?.selectionEnd ?? start) {
     const el = area.current;
     if (!el) return;
-    const { selectionStart: a, selectionEnd: b } = el;
-    const next = sql.slice(0, a) + text + sql.slice(b);
+    const next = sql.slice(0, start) + text + sql.slice(end);
     setSql(next);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + text.length, a + text.length); });
+    setCompletion(null);
+    requestAnimationFrame(() => { el.focus({ preventScroll: true }); el.setSelectionRange(start + text.length, start + text.length); });
+  }
+
+  function onEditorKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    const { key } = event;
+    if ((event.metaKey || event.ctrlKey) && key === "Enter") {
+      event.preventDefault();
+      if (check?.ok && !running) void run();
+      return;
+    }
+    if (event.ctrlKey && event.code === "Space") {
+      event.preventDefault();
+      setCompletion({ cursor: event.currentTarget.selectionStart, index: 0 });
+      return;
+    }
+    if (proposals?.items.length && completion) {
+      if (key === "Escape") {
+        event.preventDefault();
+        setCompletion(null);
+        return;
+      }
+      if (key === "ArrowUp" || key === "ArrowDown") {
+        event.preventDefault();
+        const offset = key === "ArrowDown" ? 1 : -1;
+        const index = (completion.index + offset + proposals.items.length) % proposals.items.length;
+        setCompletion({ ...completion, index });
+        return;
+      }
+      if (candidate && (key === "Enter" || (key === "Tab" && !event.shiftKey))) {
+        event.preventDefault();
+        insert(candidate.insert, proposals.start, proposals.end);
+        return;
+      }
+    }
+    if (key === "Tab" && !event.shiftKey) {
+      event.preventDefault();
+      insert("  ");
+    }
   }
 
   function jump(p: SqlProblem) {
@@ -89,7 +145,8 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+    <div className="@container/sql">
+    <div className="grid gap-4 @3xl/sql:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="relative flex overflow-hidden rounded-lg border border-line bg-background focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
           <div ref={gutter} aria-hidden className={`${MONO} max-h-80 select-none overflow-hidden border-r border-line px-2 py-2 text-right text-muted`}>
@@ -106,17 +163,39 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
                 {sql.slice(marked.end!)}
               </> : sql}{"\n"}
             </pre>
-            <textarea ref={area} value={sql} onChange={(e) => setSql(e.target.value)} onScroll={syncScroll}
+            <textarea ref={area} value={sql}
+              onChange={(e) => {
+                setSql(e.target.value);
+                setCompletion({ cursor: e.target.selectionStart, index: 0 });
+                setSuggest(null);
+              }}
+              onSelect={(e) => {
+                const position = e.currentTarget.selectionStart;
+                setCompletion((current) => current && current.cursor !== position ? null : current);
+              }}
+              onBlur={() => setCompletion(null)} onScroll={syncScroll}
               rows={Math.min(Math.max(lines, 6), 13)} spellCheck={false} autoCapitalize="off" autoCorrect="off"
               aria-label="SQL query" aria-invalid={errors.length > 0} aria-describedby={statusId}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); if (check?.ok) run(); }
-                if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); insert("  "); }
-              }}
+              aria-autocomplete="list" aria-keyshortcuts="Control+Space"
+              aria-controls={proposals?.items.length ? completionId : undefined}
+              aria-activedescendant={candidate ? `${completionId}-${completion?.index}` : undefined}
+              onKeyDown={onEditorKey}
               className={`${MONO} relative block max-h-80 w-full resize-y whitespace-pre bg-transparent px-3 py-2 text-foreground caret-[var(--accent)] outline-none`} />
           </div>
         </div>
 
+        {!!proposals?.items.length && (
+          <ul id={completionId} role="listbox" aria-label="SQL completions"
+            className="rounded-lg border border-line bg-surface p-1 text-sm shadow-sm">
+            {proposals.items.map((item, index) => (
+              <li key={item.label} id={`${completionId}-${index}`} role="option" aria-selected={completion?.index === index}
+                onPointerDown={(event) => event.preventDefault()} onClick={() => insert(item.insert, proposals.start, proposals.end)}
+                className={`flex cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-md px-2 py-1.5 hover:bg-background ${completion?.index === index ? "bg-accent/10 text-accent" : ""}`}>
+                <span className="font-mono">{item.label}</span><span className="text-xs text-muted">{item.detail}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <div id={statusId} aria-live="polite" className="flex flex-col gap-1.5 text-sm">
           {checking && !check && <span className="flex items-center gap-2 text-muted"><Spinner /> Checking…</span>}
           {check?.ok && errors.length === 0 && (
@@ -162,22 +241,19 @@ export function SqlEditor({ datasetId, contextDatasetId, table, onResult }: {
             <p className="text-xs text-muted">Suggestions come from AI and can be wrong. The check above is exact.</p>
           </div>
         )}
-        <p className="text-xs text-muted">Queries run read-only and are always rolled back: they can&apos;t change your data. One SELECT on your own tables, up to 5,000 rows.</p>
+        <p className="text-xs text-muted">Use Ctrl+Space for completions and Tab to insert. Read-only queries return up to 5,000 rows.</p>
       </div>
-      <SchemaBrowser preferred={table} datasetId={contextDatasetId ?? datasetId} onInsert={insert} />
+      <SchemaBrowser preferred={table} tables={tables} onInsert={insert} />
+    </div>
     </div>
   );
 }
 
 // Every table you can query, its columns and a few rows. Click a name to insert it at the cursor.
 // For a live database's dataset, the browser shows that database's tables (they can't be mixed with others)
-export function SchemaBrowser({ preferred, datasetId, onInsert }: { preferred?: string; datasetId?: string; onInsert: (text: string) => void }) {
-  const [tables, setTables] = useState<SchemaTable[] | null>(null);
+function SchemaBrowser({ preferred, tables, onInsert }: { preferred?: string; tables: SchemaTable[] | null; onInsert: (text: string) => void }) {
   const [showHidden, setShowHidden] = useState(false);
   const [sample, setSample] = useState<string | null>(null);
-  useEffect(() => {
-    api<SchemaTable[]>(`/schema${datasetId ? `?dataset_id=${datasetId}` : ""}`).then(setTables).catch(() => setTables([]));
-  }, [datasetId]);
   const sorted = useMemo(() => [...(tables ?? [])].sort((a, b) => Number(b.table === preferred) - Number(a.table === preferred)), [tables, preferred]);
 
   return (
@@ -200,9 +276,9 @@ export function SchemaBrowser({ preferred, datasetId, onInsert }: { preferred?: 
               <span className="ml-auto shrink-0 text-xs text-muted tabular-nums">{t.rows?.toLocaleString()}</span>
             </summary>
             <div className="flex flex-col gap-0.5 pb-2 pl-5">
-              <button type="button" onClick={() => onInsert(t.table)} className="self-start font-mono text-xs text-accent hover:underline" title="Insert table name">{t.table}</button>
+              <button type="button" onClick={() => onInsert(sqlIdentifier(t.table))} className="self-start font-mono text-xs text-accent hover:underline" title="Insert table name">{t.table}</button>
               {cols.map((c) => (
-                <button key={c.name} type="button" onClick={() => onInsert(c.name)} title={`Insert ${c.name}${c.label !== c.name ? ` (${c.label})` : ""}`}
+                <button key={c.name} type="button" onClick={() => onInsert(sqlIdentifier(c.name))} title={`Insert ${c.name}${c.label !== c.name ? ` (${c.label})` : ""}`}
                   className={`flex items-center justify-between gap-2 rounded px-1 py-0.5 text-left hover:bg-background ${c.analysed ? "" : "text-muted"}`}>
                   <span className="flex min-w-0 items-center gap-1 font-mono text-xs">
                     {!c.analysed && <EyeOff className="h-3 w-3 shrink-0" aria-label="hidden from analysis" />}

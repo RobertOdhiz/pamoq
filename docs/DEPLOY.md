@@ -40,20 +40,24 @@ port. Database migrations must remain compatible with both application versions 
 
 The workflow runs API lint and the complete API suite against PostgreSQL, plus web lint, type checks,
 and a production build. Pull requests to `main` run verification. After a push to `main` passes
-verification, the workflow builds versioned images on the runner and sends them over SSH. The
-server checks readiness before switching traffic. On the shared host, failed candidates are removed
+verification, the workflow builds versioned images, starts them against a disposable PostgreSQL
+database, and smoke-tests the built app. The next steps authenticate to the VPS, stage the verified
+images, and check the candidate before switching traffic. On the shared host, failed candidates are removed
 without switching; the previous containers remain live. Database migrations apply at startup and
 are left in place after a failed candidate or rollback.
 
-After bootstrap succeeds, set up a dedicated SSH key pair for the workflow. Add its public key to
-the VPS deployment user's `~/.ssh/authorized_keys` and verify that the user can run `docker info`
-in a fresh SSH session. The runner needs SSH access to the VPS.
+After bootstrap succeeds, install `scripts/ci-release-ssh.sh` on the VPS as
+`/opt/pamoq/bin/ci-release-ssh` with mode `0700`, owned by the deployment user. Generate a
+dedicated SSH key and put its public key in that user's `~/.ssh/authorized_keys` with the prefix
+`restrict,command="/opt/pamoq/bin/ci-release-ssh"`. Verify that the key can run
+`/opt/pamoq/bin/ci-release-ssh check` over SSH with the pinned host key. The runner needs SSH access
+to the VPS and the deployment account needs access to the Docker daemon and release directories.
 
 In the GitHub repository under **Settings → Secrets and variables → Actions**, enter:
 
 | Name | Type | Value |
 | --- | --- | --- |
-| `VPS_SSH_HOST` | Variable | SSH login, such as `deploy@pamoq.com`. Setting it enables deployment. |
+| `VPS_SSH_HOST` | Variable | SSH login using the VPS address or origin hostname, such as `deploy@origin.example.com`. |
 | `VPS_SSH_PORT` | Variable | Optional SSH port. Defaults to `22`. |
 | `VPS_PLATFORM` | Variable | Optional image architecture. Defaults to `linux/amd64`. Set `linux/arm64` for an ARM VPS. |
 | `VPS_SSH_PRIVATE_KEY` | Secret | Private key for the dedicated deploy identity. |

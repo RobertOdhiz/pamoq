@@ -36,7 +36,7 @@ export function setActiveWorkspace(id: string) {
 function diagnosticArea(path: string) {
   if (path.startsWith("/app/datasets/")) return "build";
   if (path.startsWith("/app/connections") || path.startsWith("/app/new")) return "connection";
-  if (path.startsWith("/app/team")) return "team";
+  if (path.startsWith("/app/team") || path.startsWith("/app/invitations")) return "team";
   if (path.startsWith("/app/compare")) return "analysis";
   if (path.startsWith("/app/settings")) return "settings";
   if (path === "/app") return "data";

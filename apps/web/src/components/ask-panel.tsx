@@ -6,7 +6,8 @@ import { IssueActions } from "@/components/issue-actions";
 import { CheckCircle2, Code2, Info, LayoutDashboard, MessageSquare, MinusCircle, RotateCcw, SlidersHorizontal, Undo2, X, XCircle } from "lucide-react";
 import { SqlEditor } from "@/components/sql-editor";
 import { ChartControls } from "@/components/chart-controls";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { DashboardAskLayout } from "@/components/dashboard-ask-layout";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api, type AgentCheck, type Answer, type ChartKind, type ChartView, type DashboardChange } from "@/lib/api";
 import { trackOnboarding } from "@/lib/onboarding";
 import { AnswerChart, DataTable } from "@/components/answer-chart";
@@ -16,18 +17,25 @@ import { Alert, Button, Spinner } from "@/components/ui";
 const THINKING = ["Writing a query…", "Checking it safely…", "Dry-running it…", "Reviewing the logic…", "Verifying the result…", "Preparing the chart…"];
 
 // One dataset (datasetId) or the whole workspace (no datasetId: questions may span datasets)
-export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "Ask a question about this data", placeholder, starters = [] }: {
+export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "Ask a question about this data", placeholder, starters = [], floating = false, scope }: {
   datasetId?: string; sqlDatasetId?: string; table?: string; onPinned: () => void; label?: string; placeholder?: string; starters?: string[];
+  floating?: boolean; scope?: ReactNode;
 }) {
   // Ask in words, or write SQL yourself; remembered per browser
   const [mode, setModeState] = useState<"words" | "sql">(() => {
     try { return (localStorage.getItem("pamoq.askMode") as "words" | "sql") || "words"; } catch { return "words"; }
   });
-  const setMode = (m: "words" | "sql") => { setModeState(m); try { localStorage.setItem("pamoq.askMode", m); } catch { /* private mode */ } };
+  const [sqlOpened, setSqlOpened] = useState(mode === "sql");
+  const setMode = (m: "words" | "sql") => {
+    setModeState(m);
+    if (m === "sql") setSqlOpened(true);
+    try { localStorage.setItem("pamoq.askMode", m); } catch { /* private mode */ }
+  };
   const base = datasetId ? `/datasets/${datasetId}` : "/across";
   const [question, setQuestion] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>(starters);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [resultVersion, setResultVersion] = useState(0);
   const [history, setHistory] = useState<Answer[]>([]);
   const [hasAsked, setHasAsked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,13 +47,16 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
   const inputId = useId();
 
   useEffect(() => {
+    let active = true;
     if (datasetId) api<string[]>(`/datasets/${datasetId}/suggestions`).then((items) => {
-      if (items.length > 0) setSuggestions(items);
+      if (active && items.length > 0) setSuggestions(items);
     }).catch(() => {});
     api<Answer[]>(`${base}/questions`).then((items) => {
+      if (!active) return;
       setHistory(items);
       setHasAsked((previous) => previous === true || items.length > 0);
     }).catch(() => {});
+    return () => { active = false; };
   }, [datasetId, base]);
 
   useEffect(() => {
@@ -53,6 +64,14 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
     const t = setInterval(() => setStep((s) => Math.min(s + 1, THINKING.length - 1)), 2500);
     return () => clearInterval(t);
   }, [busy]);
+
+  function addAnswer(answer: Answer) {
+    setHasAsked(true);
+    trackOnboarding("workspace_answer");
+    setAnswers((prev) => [answer, ...prev]);
+    setHistory((prev) => [answer, ...prev.filter((h) => h.id !== answer.id)]);
+    setResultVersion((version) => version + 1);
+  }
 
   async function ask(q: string) {
     const text = q.trim();
@@ -72,13 +91,11 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
         // A request to change the dashboard: show what changed (with Undo) and redraw it now
         setChanges((prev) => [{ ...a, key: `${Date.now()}`, request: text }, ...prev]);
         if (a.added.length) setHistory((prev) => [...a.added, ...prev]);
+        setResultVersion((version) => version + 1);
         onPinned();
       } else {
         const ans = a as Answer & { pinned_now?: boolean };
-        setHasAsked(true);
-        trackOnboarding("workspace_answer");
-        setAnswers((prev) => [ans, ...prev]);
-        setHistory((prev) => [ans, ...prev.filter((h) => h.id !== ans.id)]);
+        addAnswer(ans);
         if (ans.pinned_now) onPinned();
       }
       setQuestion("");
@@ -88,15 +105,19 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
       setFailedChecks(e instanceof ApiError ? e.checks : []);
     } finally {
       setBusy(false);
-      input.current?.focus();
+      input.current?.focus({ preventScroll: true });
     }
   }
 
   async function reopen(h: Answer) {
-    if (answers.some((a) => a.id === h.id)) return;
+    if (answers.some((a) => a.id === h.id)) {
+      setResultVersion((version) => version + 1);
+      return;
+    }
     try {
       const a = await api<Answer>(`/questions/${h.id}`);
       setAnswers((prev) => [a, ...prev]);
+      setResultVersion((version) => version + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load that answer");
     }
@@ -158,22 +179,25 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
 
   const firstQuestion = datasetId && hasAsked === false ? suggestions[0] : undefined;
 
-  return (
-    <section className="flex flex-col gap-4" aria-label="Ask a question">
-      <div role="radiogroup" aria-label="How to ask" className="-mb-2 flex w-fit rounded-lg border border-line p-0.5 text-sm">
+  const composer = (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="radiogroup" aria-label="How to ask" className="flex w-fit rounded-lg border border-line p-0.5 text-sm">
         {([["words", "Ask in words"], ["sql", "Write SQL"]] as const).map(([m, text]) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 ${mode === m ? "bg-surface font-medium shadow-sm" : "text-muted hover:text-foreground"}`}>
             {m === "sql" ? <Code2 className="h-3.5 w-3.5" aria-hidden /> : <MessageSquare className="h-3.5 w-3.5" aria-hidden />} {text}
           </button>
         ))}
-      </div>
-      {mode === "sql" ? (
-        <div className="rounded-xl border border-line bg-surface p-4">
-          <SqlEditor datasetId={datasetId} contextDatasetId={sqlDatasetId} table={table} onResult={(a) => { setHasAsked(true); trackOnboarding("workspace_answer"); setAnswers((prev) => [a, ...prev]); setHistory((prev) => [a, ...prev]); }} />
         </div>
-      ) : (
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+        {scope}
+      </div>
+      {sqlOpened && (
+        <div hidden={mode !== "sql"} className="rounded-xl border border-line bg-surface p-4">
+          <SqlEditor datasetId={datasetId} contextDatasetId={sqlDatasetId} table={table} onResult={addAnswer} />
+        </div>
+      )}
+      <form hidden={mode !== "words"} onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
         <label htmlFor={inputId} className="font-medium">{label}</label>
         {firstQuestion && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-accent/5 p-3">
@@ -231,8 +255,10 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
         </>}
         <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Pin to dashboard</span>.</p>
       </form>
-      )}
-
+    </div>
+  );
+  const results = (
+    <div className="flex min-w-0 flex-col gap-4">
       {changes.map((c) => (
         <div key={c.key} role="status" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-sm">
           <div className="flex items-start justify-between gap-3">
@@ -298,8 +324,12 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
           </ul>
         </div>
       )}
-    </section>
+    </div>
   );
+
+  if (floating) return <DashboardAskLayout composer={composer} results={results} resultVersion={resultVersion}
+    hasResults={!!(answers.length || changes.length || earlier.length)} />;
+  return <section className="flex flex-col gap-4" aria-label="Ask a question">{composer}{results}</section>;
 }
 
 // onPinned(true) when the answer was added to the dashboard, onPinned(false) when it was taken off

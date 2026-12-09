@@ -17,7 +17,7 @@ export function DatasetDashboard({ data, version, onRebuild, showQuestions = tru
           <Spinner className="h-4 w-4 text-accent" /> pamoq&apos;s AI is refining these charts. You can use them now.
         </p>
       )}
-      {showQuestions && <AskPanel datasetId={data.id} table={data.table_name}
+      {showQuestions && <AskPanel floating datasetId={data.id} table={data.table_name}
         starters={data.row_count ? ["How many rows are in this dataset?"] : []}
         onPinned={() => setChanges((value) => value + 1)} />}
       <DashboardGrid datasetId={data.id} version={`${data.updated_at}-${version}-${changes}`}

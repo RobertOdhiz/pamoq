@@ -24,9 +24,11 @@ def test_workspaces_invite_switch_isolate_and_revoke(monkeypatch):
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()
     deliveries = []
+    email_bodies = []
 
-    async def deliver(_settings, recipient, subject, _text, _html=None):
+    async def deliver(_settings, recipient, subject, text, html=None):
         deliveries.append((recipient, subject))
+        email_bodies.append((text, html))
 
     monkeypatch.setattr(email_signin, "send_message", deliver)
     from pamoq.main import app
@@ -66,11 +68,17 @@ def test_workspaces_invite_switch_isolate_and_revoke(monkeypatch):
             assert invited.status_code == 201 and invited.json()["email_sent"]
             assert deliveries == [(member_email, "Invitation to Owner workspace on pamoq")]
             invite_id = owner.get("/workspace/team").json()["sent"][0]["id"]
+            invite_path = f"/workspace/invitations/{invite_id}"
+            invite_url = invited.json()["url"]
+            assert invite_url.endswith(f"/app/invitations/{invite_id}")
+            assert all(invite_url in body for body in email_bodies[0])
 
             member_account = signup(member, member_email, "Member workspace")
             stranger_account = signup(stranger, stranger_email, "Stranger workspace")
             assert member_account["pending_invitations"] == 1
             assert stranger_account["pending_invitations"] == 0
+            assert member.get(invite_path).json()["status"] == "pending"
+            assert stranger.get(invite_path).status_code == 404
             assert stranger.post(f"/workspace/invitations/{invite_id}/accept").status_code == 404
             assert stranger.put("/workspace/active", json={"workspace_id": owner_id}).status_code == 404
 
@@ -84,6 +92,11 @@ def test_workspaces_invite_switch_isolate_and_revoke(monkeypatch):
             assert member.get(f"/datasets/{ds_id}").status_code == 404
             assert member.post(f"/workspace/invitations/{invite_id}/accept").status_code == 204
             assert member.post(f"/workspace/invitations/{invite_id}/accept").status_code == 404
+            assert member.get(invite_path).json() == {
+                "status": "accepted", "workspace_id": owner_id, "workspace": "Owner workspace", "expires_at": None,
+            }
+            assert member.get("/auth/me").json()["workspace_id"] == member_account["workspace_id"]
+            assert stranger.get(invite_path).status_code == 404
             assert member.put("/workspace/active", json={"workspace_id": owner_id}).status_code == 204
             active = member.get("/auth/me").json()
             assert active["workspace_id"] == owner_id and active["workspace_role"] == "member"
@@ -99,11 +112,13 @@ def test_workspaces_invite_switch_isolate_and_revoke(monkeypatch):
             assert member.get("/account/export").json()["workspace"]["name"] == "Member workspace"
 
             assert owner.delete(f"/workspace/members/{member_account['id']}").status_code == 204
+            assert member.get(invite_path).status_code == 404
             assert member.get("/auth/me").json()["workspace_id"] == member_account["workspace_id"]
             assert member.get(f"/datasets/{ds_id}").status_code == 404
 
             assert owner.post("/workspace/invitations", json={"email": member_email}).status_code == 201
             new_invite = member.get("/workspace/team").json()["incoming"][0]["id"]
+            assert new_invite != invite_id
             assert member.post(f"/workspace/invitations/{new_invite}/accept").status_code == 204
             assert member.put("/workspace/active", json={"workspace_id": owner_id}).status_code == 204
             assert member.request("DELETE", "/account", json={"confirm_email": member_email}).status_code == 204

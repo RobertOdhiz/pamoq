@@ -81,17 +81,23 @@ jobs:
       - name: Check deployment configuration
         working-directory: .
         run: |
-          for script in scripts/bootstrap-vps.sh scripts/deploy.sh scripts/activate-release.sh; do
+          for script in scripts/{bootstrap-vps,deploy,smoke-release,ci-release-ssh,activate-release,activate-live-release,retire-live-slot}.sh; do
             bash -n "$script"
           done
           POSTGRES_PASSWORD=ci-only PAMOQ_MASTER_KEY=ci-only docker compose             --env-file .env.prod.example             -f docker-compose.prod.yml -f docker-compose.vps.yml config --quiet
 
   deploy:
     name: Deploy to pamoq.com
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VPS_SSH_HOST != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [api, web]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      DEPLOY_HOST: ${{ vars.VPS_SSH_HOST }}
+      DEPLOY_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+      DEPLOY_PLATFORM: ${{ vars.VPS_PLATFORM || 'linux/amd64' }}
+      DEPLOY_REVISION: ${{ github.sha }}
+      DEPLOY_ATTEMPT: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -113,16 +119,19 @@ jobs:
           platforms: arm64
       - uses: docker/setup-buildx-action@v3
         if: steps.revision.outputs.deploy == 'true'
-      - name: Ship and verify release
+      - name: Build versioned production images
+        if: steps.revision.outputs.deploy == 'true'
+        run: bash scripts/deploy.sh build
+      - name: Smoke-test images with a disposable database
+        if: steps.revision.outputs.deploy == 'true'
+        run: bash scripts/deploy.sh smoke
+      - name: Authenticate to the VPS with the deployment key
         if: steps.revision.outputs.deploy == 'true'
         env:
-          DEPLOY_HOST: ${{ vars.VPS_SSH_HOST }}
-          DEPLOY_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
-          DEPLOY_PLATFORM: ${{ vars.VPS_PLATFORM || 'linux/amd64' }}
-          DEPLOY_REVISION: ${{ github.sha }}
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
         run: |
+          : "${DEPLOY_HOST:?Set the VPS_SSH_HOST repository variable}"
           : "${SSH_PRIVATE_KEY:?Set VPS_SSH_PRIVATE_KEY}"
           : "${SSH_KNOWN_HOSTS:?Set VPS_SSH_KNOWN_HOSTS}"
           umask 077
@@ -131,8 +140,30 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
           export DEPLOY_IDENTITY="$RUNNER_TEMP/pamoq_deploy_key"
-          export DEPLOY_ATTEMPT="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          ./scripts/deploy.sh
+          printf 'DEPLOY_IDENTITY=%s\n' "$DEPLOY_IDENTITY" >> "$GITHUB_ENV"
+          bash scripts/deploy.sh check
+      - name: Stage verified images on the VPS
+        if: steps.revision.outputs.deploy == 'true'
+        run: bash scripts/deploy.sh stage
+      - name: Confirm the candidate is still the tip of main
+        id: candidate
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            echo "activate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping a superseded candidate."
+          fi
+      - name: Check candidate and switch production traffic
+        if: steps.candidate.outputs.activate == 'true'
+        run: bash scripts/deploy.sh activate
+      - name: Verify public production endpoints
+        if: steps.candidate.outputs.activate == 'true'
+        run: |
           curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://pamoq.com/login >/dev/null
+          curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://pamoq.com/app/dashboards >/dev/null
           curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://pamoq.com/api/health |
             python3 -c 'import json, sys; s=json.load(sys.stdin)["services"]; sys.exit(not (s["app_db"]["ok"] and s["warehouse"]["ok"]))'

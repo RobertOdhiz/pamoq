@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AskPanel } from "@/components/ask-panel";
 import { DatasetDashboard } from "@/components/dataset-dashboard";
 import { PageHeader, Section } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
@@ -26,6 +27,8 @@ function ConnectionDashboard({ id }: { id: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [reload, setReload] = useState(0);
+  const [askDatasetId, setAskDatasetId] = useState<string | null>(null);
+  const [chartVersions, setChartVersions] = useState<Record<string, number>>({});
   const syncing = connection && isSyncing(connection.status);
 
   useEffect(() => {
@@ -81,6 +84,8 @@ function ConnectionDashboard({ id }: { id: string }) {
 
   const tables = connection.datasets;
   const separate = connection.dashboard_mode === "separate";
+  const readyTables = tables.filter((data) => data.status === "ready");
+  const askDataset = readyTables.find((data) => data.id === askDatasetId) ?? readyTables[0];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader crumbs={crumbs} title={connection.name}
@@ -94,6 +99,20 @@ function ConnectionDashboard({ id }: { id: string }) {
       {error && <Alert>{error}</Alert>}
       {actionError && <Alert>{actionError}</Alert>}
       {connection.status === "error" && <Alert>{connection.detail ?? "The last sync failed."}</Alert>}
+      {!separate && askDataset && (
+        <AskPanel key={askDataset.id} floating datasetId={askDataset.id} table={askDataset.table_name}
+          starters={askDataset.row_count ? ["How many rows are in this dataset?"] : []}
+          onPinned={() => setChartVersions((versions) => ({ ...versions, [askDataset.id]: (versions[askDataset.id] ?? 0) + 1 }))}
+          scope={readyTables.length > 1 && (
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-sm font-medium">
+              Table
+              <select value={askDataset.id} onChange={(event) => setAskDatasetId(event.target.value)}
+                className="min-w-0 truncate rounded-lg border border-line bg-surface py-1.5 pl-2 text-sm">
+                {readyTables.map((data) => <option key={data.id} value={data.id}>{dashboardTableName(data, connection)}</option>)}
+              </select>
+            </label>
+          )} />
+      )}
       {tables.length === 0 && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
           {syncing ? <><Spinner /> {connection.status === "queued" ? "Waiting to sync…" : "Waiting for the first tables…"}</>
@@ -116,7 +135,8 @@ function ConnectionDashboard({ id }: { id: string }) {
           actions={<><StatusBadge status={data.status} /><Link href={`/app/datasets/${data.id}`} className={linkStyle}>View data</Link></>}>
           {data.status === "error" && <Alert>{data.detail ?? "Could not prepare this table."}</Alert>}
           {isBuilding(data.status) && <p role="status" className="flex items-center gap-2 text-sm text-muted"><Spinner /> {data.detail ?? "Preparing charts…"}</p>}
-          {data.status === "ready" && <TableCharts data={data} version={connection.last_sync_at ?? ""} onRebuild={() => rebuild(data.id)} />}
+          {data.status === "ready" && <TableCharts data={data}
+            version={`${connection.last_sync_at ?? ""}-${chartVersions[data.id] ?? 0}`} onRebuild={() => rebuild(data.id)} />}
         </Section>
       ))}
     </div>
@@ -128,7 +148,6 @@ function TableCharts({ data, version, onRebuild }: {
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [questions, setQuestions] = useState(false);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -141,8 +160,7 @@ function TableCharts({ data, version, onRebuild }: {
   }, []);
   return (
     <div ref={container} className="flex flex-col gap-3">
-      <Button variant="secondary" className="self-start" aria-expanded={questions} onClick={() => setQuestions((open) => !open)}>Ask about this table</Button>
-      {visible || questions ? <DatasetDashboard data={data} version={version} onRebuild={onRebuild} showQuestions={questions} />
+      {visible ? <DatasetDashboard data={data} version={version} onRebuild={onRebuild} showQuestions={false} />
         : <Skeleton className="h-56 rounded-2xl" />}
     </div>
   );
