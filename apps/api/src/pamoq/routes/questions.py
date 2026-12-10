@@ -136,6 +136,8 @@ async def ask_question(dataset_id: uuid.UUID, body: AskBody,
     settings = await model_providers.for_tenant(svc, user["tenant_id"])
     try:
         out = await agents.answer(settings, svc.vault, tenant, [ds], route.question, source=source)
+        if out.warning:
+            raise agents.Failed(out.warning, out.checks)
     except agents.Failed as e:
         from pamoq.routes import combined
         compatible = await combined._ready_datasets(svc, user["tenant_id"], dataset_id)

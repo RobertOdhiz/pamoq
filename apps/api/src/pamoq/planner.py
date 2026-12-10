@@ -87,7 +87,11 @@ class ChartPlan(BaseModel):
 
 
 class DatasetPlan(BaseModel):
-    summary: str = Field(description="One sentence: what this dataset records")
+    summary: str = Field(description=(
+        "One sentence explaining what each row represents and the main entities, measures, and time "
+        "or status fields this dataset contains. Make it specific enough to distinguish this table "
+        "from other tables in the same database."
+    ))
     columns: list[ColumnPlan]
     charts: list[ChartPlan]
 
@@ -118,6 +122,8 @@ Then propose charts that together cover EVERY core and supporting column (as man
 - For each useful date: a line chart over time with a sensible grain.
 - Use aggregation "count" with measure null to count rows (e.g. orders), sum/avg for amounts.
 - Titles must be specific and use display names.
+- The dataset summary must identify the row-level subject and the useful business concepts in this
+  table, so another agent can choose it for a question among several tables.
 """
 
 

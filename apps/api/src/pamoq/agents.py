@@ -76,7 +76,11 @@ def _agent(settings: Settings, out, instructions: str) -> Agent:
 
 WRITER = ask.INSTRUCTIONS.replace("{tables}", "").rstrip() + """
 Also say in plain words what your query computes (intent) and what the result should look like (expected).
-If you receive feedback from reviewers, fix exactly those problems."""
+When several tables are listed, use each table's "About this data" summary to identify which table
+or tables contain the facts needed to answer the question. Choose the table from that evidence before
+writing SQL. Use multiple tables only when the question needs information from more than one table,
+and only join them using the confirmed links provided. If no table summary fits, inspect the listed
+columns and their meanings before deciding. If you receive feedback from reviewers, fix exactly those problems."""
 
 REVIEWER = """\
 You review a SQL query written to answer a business question, BEFORE it runs. Approve it only if:
@@ -146,6 +150,9 @@ def _compact_schema(datasets: list[dict]) -> str:
     parts = []
     for ds in datasets:
         lines = [f'Table {ds["table_name"]} -- "{ds["name"]}", {ds.get("row_count") or 0} rows']
+        summary = (ds.get("analysis") or {}).get("summary")
+        if summary:
+            lines.append(f"  -- About this data: {summary}")
         for col in ds["columns"]:
             label = f' -- "{col["label"]}"' if col["label"] != col["name"] else ""
             lines.append(f'  {col["name"]} {col["type"]}{label}')

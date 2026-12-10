@@ -253,7 +253,6 @@ export function AskPanel({ datasetId, sqlDatasetId, table, onPinned, label = "As
           </details>}
           {errorReference && <div className="flex flex-col gap-2"><p className="break-all text-xs text-muted">Reference <code>{errorReference}</code></p><IssueActions reference={errorReference} /></div>}
         </>}
-        <p className="text-xs text-muted">Ask a question, or change the dashboard: “add a pie chart of orders per status”, “plot sales over time”, “remove the payment method chart”, “rename Sales by branch to Branch sales”. Any chart can go on the dashboard with <span className="font-medium">Pin to dashboard</span>.</p>
       </form>
     </div>
   );
